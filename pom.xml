@@ -58,7 +58,6 @@
         <central.autoPublish>false</central.autoPublish>
         <slf4j.version>2.0.17</slf4j.version>
         <caffeine.version>3.2.3</caffeine.version>
-        <lombok.version>1.18.46</lombok.version>
     </properties>
 
     <dependencies>
@@ -126,14 +125,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Lombok (compile-time only) -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>${lombok.version}</version>
-            <scope>provided</scope>
-        </dependency>
-
     </dependencies>
 
 
@@ -159,13 +150,6 @@
                     <compilerArgs>
                         <arg>-parameters</arg>
                     </compilerArgs>
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                            <version>${lombok.version}</version>
-                        </path>
-                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
 
