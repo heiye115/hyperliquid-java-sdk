@@ -236,6 +236,21 @@ public class WebsocketManager {
     private final List<ConnectionListener> connectionListeners = Collections.synchronizedList(new ArrayList<>());
 
     /**
+     * Listeners notified by THIS manager only — not copied onto dedicated
+     * connections. Lets a caller tell the main socket apart from the per-user
+     * dedicated ones, which {@link #connectionListeners} cannot: a dedicated
+     * manager reports the same wsUrl.
+     */
+    private final List<ConnectionListener> ownConnectionListeners = Collections.synchronizedList(new ArrayList<>());
+
+    /**
+     * Listeners attached to dedicated connections only (existing and future
+     * ones), never notified by the main manager. See
+     * {@link #addDedicatedConnectionListener}.
+     */
+    private final List<ConnectionListener> dedicatedConnectionListeners = Collections.synchronizedList(new ArrayList<>());
+
+    /**
      * Invoked for each inbound JSON message whose channel matches an active subscription.
      */
     public interface MessageCallback {
@@ -298,8 +313,13 @@ public class WebsocketManager {
                 .readTimeout(Duration.ofSeconds(3))
                 .callTimeout(Duration.ofSeconds(5))
                 .build();
-        connect();
-        startPing();
+        // A dedicated manager is started by createDedicatedManager() only after it
+        // has inherited the listeners — connecting here would let its first
+        // onConnecting/onConnected fire before anyone is attached.
+        if (!isDedicated) {
+            connect();
+            startPing();
+        }
     }
 
     /**
@@ -327,6 +347,13 @@ public class WebsocketManager {
             }
         }
 
+        // Copy dedicated-connection listeners (existing and future dedicated sockets)
+        synchronized (dedicatedConnectionListeners) {
+            for (ConnectionListener l : dedicatedConnectionListeners) {
+                ws.addConnectionListener(l);
+            }
+        }
+
         // Copy callback error listeners
         synchronized (callbackErrorListeners) {
             for (CallbackErrorListener l : callbackErrorListeners) {
@@ -334,6 +361,11 @@ public class WebsocketManager {
             }
         }
 
+        // Connect only now that configuration and listeners are in place; a
+        // dedicated manager must not fire its first onConnecting/onConnected
+        // before anyone is attached to observe them.
+        ws.connect();
+        ws.startPing();
         return ws;
     }
 
@@ -649,6 +681,43 @@ public class WebsocketManager {
     }
 
     /**
+     * Whether this (main) manager's socket is currently open.
+     *
+     * @return true when the WebSocket is connected
+     */
+    public boolean isConnected() {
+        return connected;
+    }
+
+    /**
+     * Add a listener notified by this (main) connection only — unlike
+     * {@link #addConnectionListener}, it is not inherited by dedicated per-user
+     * connections, so its events always describe the main socket.
+     *
+     * @param l Connection listener (null is ignored)
+     */
+    public void addOwnConnectionListener(ConnectionListener l) {
+        if (l != null)
+            ownConnectionListeners.add(l);
+    }
+
+    /**
+     * Add a listener attached to every dedicated per-user connection
+     * (orderUpdates/userEvents) — those already open and those created later —
+     * and never notified by the main connection.
+     *
+     * @param l Connection listener (null is ignored)
+     */
+    public void addDedicatedConnectionListener(ConnectionListener l) {
+        if (l == null)
+            return;
+        dedicatedConnectionListeners.add(l);
+        for (WebsocketManager dedicated : dedicatedConnections.values()) {
+            dedicated.addConnectionListener(l);
+        }
+    }
+
+    /**
      * Remove connection status listener
      */
     public void removeConnectionListener(ConnectionListener l) {
@@ -720,14 +789,17 @@ public class WebsocketManager {
     // Listener notification wrapper (use generic method to reduce duplicate code)
     private void notifyConnecting() {
         notifyListeners(connectionListeners, l -> l.onConnecting(wsUrl));
+        notifyListeners(ownConnectionListeners, l -> l.onConnecting(wsUrl));
     }
 
     private void notifyConnected() {
         notifyListeners(connectionListeners, l -> l.onConnected(wsUrl));
+        notifyListeners(ownConnectionListeners, l -> l.onConnected(wsUrl));
     }
 
     private void notifyDisconnected(int code, String reason, Throwable cause) {
         notifyListeners(connectionListeners, l -> l.onDisconnected(wsUrl, code, reason, cause));
+        notifyListeners(ownConnectionListeners, l -> l.onDisconnected(wsUrl, code, reason, cause));
     }
 
     private void notifyReconnecting(int attempt, long nextDelayMs) {
@@ -1139,6 +1211,20 @@ public class WebsocketManager {
                 String user = extractUserString(userNode);
                 if (coinKey != null && user != null)
                     return buildIdentifier(type, coinKey + "," + user);
+                return type;
+            }
+            case "twapStates": {
+                // twapStates pushes {dex, user, states} on every update; the message
+                // carries user (+dex), so identifiers can be multiplexed per user/dex
+                // on the shared connection instead of colliding under a bare type key.
+                String user = extractUserString(userField(jsonNode, isSubscription));
+                if (user != null) {
+                    JsonNode dexNode = isSubscription ? jsonNode.get("dex") : jsonNode.path("data").path("dex");
+                    String dex = (dexNode != null && dexNode.isTextual()) ? dexNode.asText() : null;
+                    return dex == null || dex.isEmpty()
+                            ? buildIdentifier(type, user)
+                            : buildIdentifier(type, user + ":" + dex);
+                }
                 return type;
             }
             default:

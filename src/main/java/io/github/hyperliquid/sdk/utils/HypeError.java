@@ -83,4 +83,54 @@ public class HypeError extends RuntimeException {
             return statusCode;
         }
     }
+
+    /**
+     * The action failed before anything was sent to {@code /exchange} (e.g. a
+     * network error while fetching mids for a market order's slippage price, an
+     * unknown asset). Unlike a plain {@link HypeError}, the exchange provably
+     * never saw it — retry logic can act on this safely.
+     */
+    public static class NotSentHypeError extends HypeError {
+
+        /**
+         * Constructs a not-sent error.
+         *
+         * @param message Error message
+         * @param cause   Root cause
+         */
+        public NotSentHypeError(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    /**
+     * The exchange answered HTTP 200 with {@code {"status":"err","response":"<text>"}} —
+     * the whole action was turned down (bad signer, nonce, rate limit, ...), as
+     * opposed to an order-level error nested under {@code data.statuses[].error}.
+     * Carries the exchange's error text verbatim so callers can classify it.
+     */
+    public static class ActionRejectedHypeError extends HypeError {
+
+        /**
+         * Exchange error text.
+         */
+        private final String errorText;
+
+        /**
+         * Constructs an action-rejected error.
+         *
+         * @param errorText Exchange error text
+         */
+        public ActionRejectedHypeError(String errorText) {
+            super("Exchange rejected action: " + errorText);
+            this.errorText = errorText;
+        }
+
+        /**
+         * @return Exchange error text
+         */
+        public String getErrorText() {
+            return errorText;
+        }
+    }
 }

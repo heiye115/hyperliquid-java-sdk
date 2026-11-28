@@ -177,10 +177,27 @@ public class Exchange {
      *                set.
      */
     public Order order(OrderRequest req, Map<String, Object> builder) {
-        OrderContext ctx = resolveOrderContext(req);
-        Map<String, Object> wire = Signing.orderRequestToOrderActionWire(ctx.assetId(), ctx.request());
-        Map<String, Object> action = buildOrderAction(List.of(wire), builder);
+        Map<String, Object> action;
+        try {
+            OrderContext ctx = resolveOrderContext(req);
+            Map<String, Object> wire = Signing.orderRequestToOrderActionWire(ctx.assetId(), ctx.request());
+            action = buildOrderAction(List.of(wire), builder);
+        } catch (RuntimeException e) {
+            // Preparation (asset lookup, slippage price from /info mids, wire encoding)
+            // can fail with a network error of its own; /exchange has not been called
+            // yet, so tell callers the order provably never left — unlike a failure of
+            // the POST below.
+            throw new HypeError.NotSentHypeError("Order not sent, preparation failed: " + e.getMessage(), e);
+        }
         JsonNode node = postAction(action, req.getExpiresAfter());
+        if (node != null && "err".equalsIgnoreCase(node.path("status").asText())) {
+            // Request-level failure: `response` is a bare string, which Order's typed
+            // `response` cannot hold — converting used to throw an opaque Jackson error
+            // and lose the exchange's message.
+            JsonNode resp = node.get("response");
+            throw new HypeError.ActionRejectedHypeError(
+                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asText() : resp.toString()));
+        }
         return JSONUtil.convertValue(node, Order.class);
     }
 
@@ -886,6 +903,98 @@ public class Exchange {
         action.put("type", "cancelByCloid");
         action.put("cancels", cancels);
         return JSONUtil.convertValue(postAction(action), Cancel.class);
+    }
+
+    /**
+     * Place a TWAP order.
+     * <p>
+     * When either trigger or stop price is present, {@code details} must be a
+     * complete 2-key structure ({@code t} and {@code s} both written, the missing
+     * one as explicit {@code null}): the backend's Rust struct ({@code t: Option,
+     * s: Option}) serializes every field when re-hashing (None → msgpack nil), so
+     * omitting a key makes the client hash diverge and the signature recover to a
+     * nonsense address, surfacing as a confusing "User or API Wallet ... does not
+     * exist" error. A missing {@code details} entirely (plain market TWAP) is
+     * fine — the outer Option is omitted on both sides.
+     * </p>
+     *
+     * @param req TWAP order parameters
+     * @return TWAP order response (holds the assigned {@code twapId} on success)
+     */
+    public TwapOrder twapOrder(TwapOrderRequest req) {
+        int assetId = switch (req.getInstrumentType()) {
+            case PERP -> ensureAssetId(req.getCoin());
+            case SPOT -> resolveSpotAssetId(req.getCoin());
+        };
+        String sz = formatTwapSize(req.getCoin(), req.getSz());
+
+        Map<String, Object> twap = new LinkedHashMap<>();
+        twap.put("a", assetId);
+        twap.put("b", req.getIsBuy());
+        twap.put("s", sz);
+        twap.put("r", req.getReduceOnly() != null ? req.getReduceOnly() : Boolean.FALSE);
+        twap.put("m", req.getMinutes());
+        twap.put("t", req.getRandomize() != null ? req.getRandomize() : Boolean.FALSE);
+
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "twapOrder");
+        action.put("twap", twap);
+
+        boolean hasTriggerPx = req.getTriggerPx() != null && !req.getTriggerPx().isEmpty();
+        boolean hasStopPx = req.getStopPx() != null && !req.getStopPx().isEmpty();
+        if (hasTriggerPx || hasStopPx) {
+            Map<String, Object> details = new LinkedHashMap<>();
+            if (hasTriggerPx) {
+                Map<String, Object> trigger = new LinkedHashMap<>();
+                trigger.put("p", Signing.removeTrailingZeros(req.getTriggerPx()));
+                trigger.put("a", req.getTriggerAbove() != null ? req.getTriggerAbove() : Boolean.TRUE);
+                details.put("t", trigger);
+            } else {
+                details.put("t", null);
+            }
+            details.put("s", hasStopPx ? Signing.removeTrailingZeros(req.getStopPx()) : null);
+            action.put("details", details);
+        }
+
+        return JSONUtil.convertValue(postAction(action), TwapOrder.class);
+    }
+
+    /**
+     * Cancel a running TWAP order.
+     *
+     * @param coinName Name of the coin/asset (e.g., "ETH")
+     * @param twapId   The TWAP id returned by {@link #twapOrder(TwapOrderRequest)}
+     * @return TWAP cancel response
+     */
+    public TwapCancelResult twapCancel(String coinName, long twapId) {
+        int assetId = ensureAssetId(coinName);
+        return JSONUtil.convertValue(postAction(action("twapCancel", "a", assetId, "t", twapId)), TwapCancelResult.class);
+    }
+
+    /**
+     * Rounds a TWAP order's size to the asset's size precision, using the same
+     * rule {@link #formatOrderSize(OrderRequest)} applies to regular orders
+     * (flooring, since flooring never risks exceeding the requested notional),
+     * then strips trailing zeros so the signed hash matches the backend's
+     * canonical form.
+     *
+     * @param coin Coin name
+     * @param sz   Raw size string
+     * @return Canonical size string
+     */
+    private String formatTwapSize(String coin, String sz) {
+        if (sz == null || sz.isEmpty()) return sz;
+        Integer szDecimals = info.getSzDecimals(coin);
+        if (szDecimals == null) return sz;
+        try {
+            String rounded = new BigDecimal(sz).setScale(szDecimals, RoundingMode.DOWN).toPlainString();
+            // Canonical form (no trailing zeros): the backend re-hashes the "s" field
+            // with trailing zeros stripped, so "2.0000" would be signed against "2"
+            // and rejected as an unknown signer wallet.
+            return Signing.removeTrailingZeros(rounded);
+        } catch (NumberFormatException e) {
+            throw new HypeError("Invalid TWAP order size format: " + sz + ". Must be a valid number.");
+        }
     }
 
     /**

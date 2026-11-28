@@ -87,3 +87,34 @@ mvn test -Dtest=ExchangePythonParityTest
 ## 待办（降级可选）
 
 - [ ] #4 `WebData2Subscription` typed 订阅类 + 订阅解析路由注册（仅 API 完备性优化，raw `subscribe(JsonNode)` 已可用）
+
+---
+
+## TWAP 与 WS 增强同步记录（社区贡献）
+
+> 2026-11 分析社区扩展实现（11 commits，+953/-9），选择性同步如下：
+
+### ✅ 已同步
+
+| 块 | 内容 | 备注 |
+|---|---|---|
+| TWAP 功能 | `Exchange.twapOrder` / `twapCancel`、`Info.twapHistory`、`TwapOrderRequest` / `TwapOrder` / `TwapCancelResult` / `TwapHistoryEntry` / `TwapStatesSubscription` | 官方 Python SDK 亦无此功能；`details` t/s 成对 null 语义按原实现保留 |
+| 签名规范化 | `Signing.removeTrailingZeros` + `writeMsgpack` 对 "p"/"s" 字段去尾零（后端 canonical 形态 re-hash，nktkas/npm 包佐证） | 我们的 `floatToWire` 已在构造期规范化普通订单，此改动为哈希时兜底（裸 `postAction` map、TWAP 路径） |
+| order() typed errors | `HypeError.NotSentHypeError`（发出前失败）/ `ActionRejectedHypeError`（交易所拒绝，携带原文） | 原实现 err 时会抛晦涩的 Jackson 转换异常 |
+| WS 修复 | dedicated 连接改为"先挂监听器后连接"（消除事件丢失竞态）、`addOwnConnectionListener` / `addDedicatedConnectionListener` / `isConnected` | 原实现的 `TwapStatesSubscription.toIdentifier()` 在其订阅路径是死代码（走 JsonNode 转换）；移植时在 `toIdentifier` switch 补了 `twapStates:user[:dex]` case，多用户不再撞 identifier |
+
+### ⏭ 未同步
+
+- 每条 WS 消息的 `LOG.info` 调试日志（噪音）
+- `.gitignore` 中的 `CLAUDE.md`（个人偏好，本仓库刻意跟踪）
+
+### 与 Python SDK 对齐的冲突检查
+
+- `writeMsgpack` 规范化只影响"非规范输入"的哈希（这类输入原本就是坏签名），对 `floatToWire` 已规范的普通订单零影响 — 与 #1/#2/#5/#6 无冲突。
+- `order()` 的 err 拦截只影响失败路径的异常类型（原先是 Jackson 崩溃），成功路径行为不变。
+
+### 测试
+
+- `SigningTrailingZerosTest`（移植）：哈希规范化 5 用例
+- `ExchangePythonParityTest` 新增 4 个 TWAP 用例（wire 结构、details 成对 null、twapCancel、twapHistory 解析）
+- 合计 24/24 通过

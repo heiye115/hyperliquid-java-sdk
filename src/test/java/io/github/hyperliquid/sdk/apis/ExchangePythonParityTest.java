@@ -3,10 +3,14 @@ package io.github.hyperliquid.sdk.apis;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.model.info.TwapHistoryEntry;
 import io.github.hyperliquid.sdk.model.order.BulkOrder;
 import io.github.hyperliquid.sdk.model.order.Order;
 import io.github.hyperliquid.sdk.model.order.OrderRequest;
 import io.github.hyperliquid.sdk.model.order.PriorityGrouping;
+import io.github.hyperliquid.sdk.model.order.TwapCancelResult;
+import io.github.hyperliquid.sdk.model.order.TwapOrder;
+import io.github.hyperliquid.sdk.model.order.TwapOrderRequest;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
@@ -58,6 +62,7 @@ public class ExchangePythonParityTest {
     private int port;
     private final Queue<JsonNode> infoRequests = new ConcurrentLinkedQueue<>();
     private final Queue<JsonNode> exchangeRequests = new ConcurrentLinkedQueue<>();
+    private HyperliquidClient client;
     private Exchange exchange;
 
     @BeforeEach
@@ -67,7 +72,7 @@ public class ExchangePythonParityTest {
         server.start();
         port = server.getAddress().getPort();
 
-        HyperliquidClient client = HyperliquidClient.builder()
+        client = HyperliquidClient.builder()
                 .baseUrl("http://127.0.0.1:" + port)
                 .skipWs(true)
                 .disableAutoWarmUpCache()
@@ -126,6 +131,10 @@ public class ExchangePythonParityTest {
                 return "{\"ETH\":\"3000.12345\"}";
             case "clearinghouseState":
                 return "{\"assetPositions\":[{\"position\":{\"coin\":\"ETH\",\"szi\":\"1.5\"}}]}";
+            case "twapHistory":
+                return "[{\"time\":1755432100,\"twapId\":999,\"status\":{\"status\":\"finished\"},"
+                        + "\"state\":{\"coin\":\"ETH\",\"executedSz\":\"1.5\",\"executedNtl\":\"4500\","
+                        + "\"minutes\":10,\"side\":\"B\",\"sz\":\"2\",\"user\":\"0x" + "D".repeat(40) + "\"}}]";
             default:
                 return "{}";
         }
@@ -286,6 +295,65 @@ public class ExchangePythonParityTest {
         BulkOrder result = exchange.bulkOrders(List.of(req), null, "normalTpsl");
         assertEquals("ok", result.getStatus());
         assertEquals("normalTpsl", lastExchangeAction().get("grouping").asText());
+    }
+
+    // ==================== Fork sync: TWAP orders ====================
+
+    @Test
+    void testTwapOrderPlainWire() {
+        TwapOrderRequest req = TwapOrderRequest.of("ETH", true, "2", 10, null);
+        TwapOrder result = exchange.twapOrder(req);
+        assertEquals("ok", result.getStatus());
+
+        JsonNode action = lastExchangeAction();
+        assertEquals("twapOrder", action.get("type").asText());
+        JsonNode twap = action.get("twap");
+        assertEquals(0, twap.get("a").asInt()); // ETH is index 0 in the canned universe
+        assertTrue(twap.get("b").asBoolean());
+        assertEquals("2", twap.get("s").asText()); // canonical form, no trailing zeros
+        assertEquals(10, twap.get("m").asInt());
+        assertFalse(action.has("details")); // no trigger/stop -> details omitted entirely
+    }
+
+    @Test
+    void testTwapOrderDetailsPairedNulls() {
+        // Trigger present, stop absent -> t object + explicit s:null (the backend's
+        // Rust Option serialization requires both keys when hashing)
+        TwapOrderRequest triggerOnly = TwapOrderRequest.of("ETH", false, "1", 5, null);
+        triggerOnly.setTriggerPx("3000.50");
+        exchange.twapOrder(triggerOnly);
+        JsonNode details = lastExchangeAction().get("details");
+        assertEquals("3000.5", details.get("t").get("p").asText()); // canonical trigger px
+        assertTrue(details.get("t").get("a").asBoolean()); // triggerAbove defaults to true
+        assertTrue(details.get("s").isNull());
+
+        // Stop present, trigger absent -> explicit t:null + s value
+        TwapOrderRequest stopOnly = TwapOrderRequest.of("ETH", false, "1", 5, "2800.0");
+        exchange.twapOrder(stopOnly);
+        JsonNode details2 = lastExchangeAction().get("details");
+        assertTrue(details2.get("t").isNull());
+        assertEquals("2800", details2.get("s").asText()); // canonical stop px
+    }
+
+    @Test
+    void testTwapCancelWire() {
+        TwapCancelResult result = exchange.twapCancel("ETH", 999L);
+        assertEquals("ok", result.getStatus());
+
+        JsonNode action = lastExchangeAction();
+        assertEquals("twapCancel", action.get("type").asText());
+        assertEquals(0, action.get("a").asInt());
+        assertEquals(999L, action.get("t").asLong());
+    }
+
+    @Test
+    void testTwapHistoryParses() {
+        List<TwapHistoryEntry> history = client.getInfo().twapHistory("0x" + "D".repeat(40));
+        assertEquals(1, history.size());
+        assertEquals(999L, history.get(0).getTwapId());
+        assertTrue(history.get(0).getStatus().isTerminal());
+        assertEquals("ETH", history.get(0).getState().getCoin());
+        assertEquals("1.5", history.get(0).getState().getExecutedSz());
     }
 
     // ==================== Item 7: convertToMultiSigUser overload ====================
