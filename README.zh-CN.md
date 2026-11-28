@@ -179,6 +179,21 @@ meta.getUniverse().stream()
     .ifPresent(ethAsset -> LOGGER.info("ETH 的最大杠杆: {}", ethAsset.getMaxLeverage()));
 ```
 
+**获取借贷状态:**
+
+```java
+// 用户借贷持仓
+BorrowLendUserState borrowState = info.borrowLendUserState("0x您的地址");
+LOGGER.info("健康因子: {}", borrowState.getHealthFactor());
+
+// 单个代币的资金池状态（如 0 = USDC）
+BorrowLendReserveState reserve = info.borrowLendReserveState(0);
+LOGGER.info("USDC 借贷利率: {}", reserve.getBorrowYearlyRate());
+
+// 所有代币的资金池状态
+List<BorrowLendReserveStateEntry> allReserves = info.allBorrowLendReserveStates();
+```
+
 ### 交易 (`Exchange` API)
 
 `Exchange` API 处理所有需要签名的状态变更操作。
@@ -269,6 +284,10 @@ try {
         LOGGER.error("客户端错误 (status={}): {}", ce.getStatusCode(), ce.getMessage());
     } else if (e instanceof HypeError.ServerHypeError se) {
         LOGGER.error("服务端错误 (status={}): {}", se.getStatusCode(), se.getMessage());
+    } else if (e instanceof HypeError.ActionRejectedHypeError are) {
+        // 交易被交易所拒绝: {"status":"err","response":"..."}
+        // getErrorText() 携带服务端原始错误文本
+        LOGGER.error("交易被拒绝: {}", are.getErrorText());
     } else {
         LOGGER.error("SDK 错误: {}", e.getMessage());
     }

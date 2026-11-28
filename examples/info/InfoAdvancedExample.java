@@ -14,7 +14,7 @@ public class InfoAdvancedExample {
         HyperliquidClient client = HyperliquidClient.builder().testNetUrl().build();
         Info info = client.getInfo();
 
-        SpotMetaAndAssetCtxs spotMetaAndAssetCtxs = info.spotMetaAndAssetCtxsTyped();
+        SpotMetaAndAssetCtxs spotMetaAndAssetCtxs = info.spotMetaAndAssetCtxs();
         System.out.println(spotMetaAndAssetCtxs.getSpotMeta().getUniverse().size());
         System.out.println(info.fundingHistory("ETH", System.currentTimeMillis() - 3_600_000L, (Long) null));
         System.out.println(info.userNonFundingLedgerUpdates(user, System.currentTimeMillis() - 3_600_000L, (Long) null));

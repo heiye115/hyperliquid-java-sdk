@@ -126,10 +126,10 @@ public class Exchange {
      *
      * @param timeMs Millisecond timestamp for cancellation execution; null means
      *               immediate execution
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode scheduleCancel(Long timeMs) {
-        return postAction(action("scheduleCancel", "time", timeMs));
+    public DefaultResponse scheduleCancel(Long timeMs) {
+        return postDefaultAction(action("scheduleCancel", "time", timeMs));
     }
 
     /**
@@ -701,20 +701,34 @@ public class Exchange {
      *
      * @param amount   Amount in USD to add or remove (as a string)
      * @param coinName Name of the coin/asset (e.g., "ETH")
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the amount format is invalid or the request fails
      */
-    public JsonNode updateIsolatedMargin(String amount, String coinName) {
+    public DefaultResponse updateIsolatedMargin(String amount, String coinName) {
         int assetId = ensureAssetId(coinName);
         try {
             long ntli = Signing.floatToUsdInt(Double.parseDouble(amount));
-            return postAction(action("updateIsolatedMargin",
+            return postDefaultAction(action("updateIsolatedMargin",
                     "asset", assetId,
                     "isBuy", true,
                     "ntli", ntli));
         } catch (NumberFormatException e) {
             throw new HypeError("Invalid amount format: " + amount + ". Must be a valid number.");
         }
+    }
+
+    /**
+     * Target a specific leverage instead of a USDC value of margin change
+     * (topUpIsolatedOnlyMargin action).
+     *
+     * @param coin     Name of the coin/asset (e.g., "ETH")
+     * @param leverage Target leverage as a float string
+     * @return Default exchange response
+     */
+    public DefaultResponse topUpIsolatedOnlyMargin(String coin, String leverage) {
+        return postDefaultAction(action("topUpIsolatedOnlyMargin",
+                "asset", ensureAssetId(coin),
+                "leverage", leverage));
     }
 
     /**
@@ -972,6 +986,49 @@ public class Exchange {
     }
 
     /**
+     * Place a trailing stop order (trailingStop action).
+     * <p>
+     * The retracement is either a percentage (e.g. {@code "1.234%"}) or an
+     * absolute price — exactly one of {@code retracementPct} /
+     * {@code retracementPx} must be non-null.
+     * </p>
+     *
+     * @param coin            Name of the coin/asset (e.g., "ETH")
+     * @param isBuy           Whether it's a buy order
+     * @param sz              Quantity (string)
+     * @param reduceOnly      Whether the order is reduce-only
+     * @param retracementPct  Retracement as a percent string (can be null)
+     * @param retracementPx   Retracement as an absolute price string (can be null)
+     * @param activationPx    Activation price (can be null, immediate activation)
+     * @return Trailing stop order response
+     * @throws HypeError If the retracement arguments are not exactly one of pct/px
+     */
+    public TrailingStopResult trailingStop(String coin, boolean isBuy, String sz, boolean reduceOnly,
+                                           String retracementPct, String retracementPx, String activationPx) {
+        if ((retracementPct == null) == (retracementPx == null)) {
+            throw new HypeError("Exactly one of retracementPct / retracementPx must be provided");
+        }
+        Map<String, Object> retracement = new LinkedHashMap<>();
+        if (retracementPct != null) {
+            retracement.put("pct", retracementPct);
+        } else {
+            retracement.put("px", retracementPx);
+        }
+        // activationPx is an explicit nullable field of the action, unlike the
+        // key-skipping convention of the action() helper
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "trailingStop");
+        action.put("asset", ensureAssetId(coin));
+        action.put("isBuy", isBuy);
+        action.put("sz", sz);
+        action.put("reduceOnly", reduceOnly);
+        action.put("retracement", retracement);
+        action.put("activationPx", activationPx);
+        JsonNode node = postAction(action);
+        return convertDefaultOrReject(node, TrailingStopResult.class);
+    }
+
+    /**
      * Rounds a TWAP order's size to the asset's size precision, using the same
      * rule {@link #formatOrderSize(OrderRequest)} applies to regular orders
      * (flooring, since flooring never risks exceeding the requested notional),
@@ -1137,11 +1194,11 @@ public class Exchange {
      * action for L1 order placement and other operations.
      * </p>
      *
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode agentEnableDexAbstraction() {
-        return postAction(action("agentEnableDexAbstraction"));
+    public DefaultResponse agentEnableDexAbstraction() {
+        return postDefaultAction(action("agentEnableDexAbstraction"));
     }
 
     /**
@@ -1162,10 +1219,10 @@ public class Exchange {
      *
      * @param user    The user address (0x prefix)
      * @param enabled true to enable, false to disable
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode userDexAbstraction(String user, boolean enabled) {
+    public DefaultResponse userDexAbstraction(String user, boolean enabled) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "userDexAbstraction");
@@ -1178,18 +1235,18 @@ public class Exchange {
                 action,
                 isMainnet());
         // Send in line with _post_action (without redoing L1 signing)
-        return postActionWithSignature(action, signature, nonce);
+        return postDefaultActionWithSignature(action, signature, nonce);
     }
 
     /**
      * Create a new sub-account.
      *
      * @param name The name for the new sub-account
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode createSubAccount(String name) {
-        return postActionWithNullVault(action("createSubAccount", "name", name));
+    public DefaultResponse createSubAccount(String name) {
+        return postDefaultActionWithNullVault(action("createSubAccount", "name", name));
     }
 
     /**
@@ -1198,11 +1255,11 @@ public class Exchange {
      * @param subAccountUser The address of the sub-account (0x prefix)
      * @param isDeposit      true to deposit to sub-account, false to withdraw
      * @param usd            Amount in micro USDC units (e.g., 1,000,000 = 1 USDC)
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode subAccountTransfer(String subAccountUser, boolean isDeposit, long usd) {
-        return postActionWithNullVault(action("subAccountTransfer",
+    public DefaultResponse subAccountTransfer(String subAccountUser, boolean isDeposit, long usd) {
+        return postDefaultActionWithNullVault(action("subAccountTransfer",
                 "subAccountUser", safeLower(subAccountUser),
                 "isDeposit", isDeposit,
                 "usd", usd));
@@ -1213,10 +1270,10 @@ public class Exchange {
      *
      * @param amount      Amount to transfer as a string (e.g., "100.0")
      * @param destination Destination wallet address (0x prefix)
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode usdTransfer(String amount, String destination) {
+    public DefaultResponse usdTransfer(String amount, String destination) {
         long time = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "usdSend");
@@ -1229,7 +1286,7 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, time);
+        return postDefaultActionWithSignature(action, signature, time);
     }
 
     /**
@@ -1238,10 +1295,10 @@ public class Exchange {
      * @param amount      Amount to transfer (string)
      * @param destination Destination address (0x prefix)
      * @param token       Token name (e.g., "PURR", "USDC")
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode spotTransfer(String amount, String destination, String token) {
+    public DefaultResponse spotTransfer(String amount, String destination, String token) {
         long time = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotSend");
@@ -1255,7 +1312,7 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, time);
+        return postDefaultActionWithSignature(action, signature, time);
     }
 
     /**
@@ -1263,10 +1320,10 @@ public class Exchange {
      *
      * @param amount      Amount to withdraw as a string (e.g., "50.0")
      * @param destination Destination wallet address (0x prefix)
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode withdrawFromBridge(String amount, String destination) {
+    public DefaultResponse withdrawFromBridge(String amount, String destination) {
         long time = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "withdraw3");
@@ -1279,7 +1336,7 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, time);
+        return postDefaultActionWithSignature(action, signature, time);
     }
 
     /**
@@ -1288,10 +1345,10 @@ public class Exchange {
      * @param toPerp true to transfer from Spot to Perp; false to transfer from
      *               Perp to Spot
      * @param amount Amount to transfer as a string (e.g., "100.0")
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode usdClassTransfer(boolean toPerp, String amount) {
+    public DefaultResponse usdClassTransfer(boolean toPerp, String amount) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "usdClassTransfer");
@@ -1308,7 +1365,7 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, nonce);
+        return postDefaultActionWithSignature(action, signature, nonce);
     }
 
     /**
@@ -1320,10 +1377,10 @@ public class Exchange {
      * @param token          Token name (e.g., "PURR")
      * @param amount         Quantity to transfer as a string (e.g., "1.5")
      * @param fromSubAccount Optional source sub-account address (0x prefix)
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode sendAsset(String destination, String sourceDex, String destinationDex, String token, String amount,
+    public DefaultResponse sendAsset(String destination, String sourceDex, String destinationDex, String token, String amount,
                               String fromSubAccount) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
@@ -1341,7 +1398,7 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, nonce);
+        return postDefaultActionWithSignature(action, signature, nonce);
     }
 
     /**
@@ -1349,7 +1406,7 @@ public class Exchange {
      *
      * @param builder    Builder wallet address (0x prefix)
      * @param maxFeeRate Allowed maximum fee rate as a decimal string
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
     public ApproveBuilderFee approveBuilderFee(String builder, String maxFeeRate) {
@@ -1372,11 +1429,11 @@ public class Exchange {
      * Bind a referral code to the account.
      *
      * @param code The referral code to set
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode setReferrer(String code) {
-        return postActionWithNullVault(action("setReferrer", "code", code));
+    public DefaultResponse setReferrer(String code) {
+        return postDefaultActionWithNullVault(action("setReferrer", "code", code));
     }
 
     /**
@@ -1385,10 +1442,10 @@ public class Exchange {
      * @param validator    The address of the validator (0x prefix)
      * @param wei          The amount in Wei units to delegate/undelegate
      * @param isUndelegate true to undelegate, false to delegate
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode tokenDelegate(String validator, long wei, boolean isUndelegate) {
+    public DefaultResponse tokenDelegate(String validator, long wei, boolean isUndelegate) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "tokenDelegate");
@@ -1401,17 +1458,17 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, nonce);
+        return postDefaultActionWithSignature(action, signature, nonce);
     }
 
     /**
      * Convert the current user account to a multi-signature account.
      *
      * @param signersJson A JSON string defining the multi-sig configuration
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public JsonNode convertToMultiSigUser(String signersJson) {
+    public DefaultResponse convertToMultiSigUser(String signersJson) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "convertToMultiSigUser");
@@ -1422,7 +1479,7 @@ public class Exchange {
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
-        return postActionWithSignature(action, signature, nonce);
+        return postDefaultActionWithSignature(action, signature, nonce);
     }
 
     /**
@@ -1434,9 +1491,9 @@ public class Exchange {
      *
      * @param authorizedUsers Authorized signer addresses (42-character hexadecimal format)
      * @param threshold       Required number of signer approvals
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode convertToMultiSigUser(List<String> authorizedUsers, int threshold) {
+    public DefaultResponse convertToMultiSigUser(List<String> authorizedUsers, int threshold) {
         List<String> sortedUsers = new ArrayList<>(authorizedUsers);
         Collections.sort(sortedUsers);
         Map<String, Object> signers = new LinkedHashMap<>();
@@ -1457,14 +1514,41 @@ public class Exchange {
      * @param vaultAddress The address of the vault (0x prefix)
      * @param isDeposit    true to deposit to the vault, false to withdraw
      * @param usd          Amount in micro USDC units (e.g., 1,000,000 = 1 USDC)
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode vaultTransfer(String vaultAddress, boolean isDeposit, long usd) {
-        return postActionWithNullVault(action("vaultTransfer",
+    public DefaultResponse vaultTransfer(String vaultAddress, boolean isDeposit, long usd) {
+        return postDefaultActionWithNullVault(action("vaultTransfer",
                 "vaultAddress", safeLower(vaultAddress),
                 "isDeposit", isDeposit,
                 "usd", usd));
+    }
+
+    /**
+     * Deposit native tokens into staking with an agent wallet (cDeposit2 action,
+     * agent-signed L1).
+     *
+     * @param wei Amount of wei to deposit
+     * @return Default exchange response
+     */
+    public DefaultResponse cDeposit2(long wei) {
+        return postDefaultAction(action("cDeposit2", "wei", wei));
+    }
+
+    /**
+     * Deposit or withdraw from an HIP-3 DEX's backstop liquidator address
+     * (hip3LiquidatorTransfer action).
+     *
+     * @param dex       HIP-3 DEX name
+     * @param ntl       Amount in units of 1e-6 quote tokens
+     * @param isDeposit true to deposit, false to withdraw
+     * @return Default exchange response
+     */
+    public DefaultResponse hip3LiquidatorTransfer(String dex, long ntl, boolean isDeposit) {
+        return postDefaultAction(action("hip3LiquidatorTransfer",
+                "dex", dex,
+                "ntl", ntl,
+                "isDeposit", isDeposit));
     }
 
     /**
@@ -1475,10 +1559,10 @@ public class Exchange {
      * @param weiDecimals Decimals for wei/on-chain amount
      * @param maxGas      Maximum gas allowed for registration
      * @param fullName    Full name of the token (e.g., "Purr")
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployRegisterToken(String tokenName, int szDecimals, int weiDecimals, int maxGas, String fullName) {
+    public DefaultResponse spotDeployRegisterToken(String tokenName, int szDecimals, int weiDecimals, int maxGas, String fullName) {
         Map<String, Object> action = new LinkedHashMap<>();
         Map<String, Object> spec = new LinkedHashMap<>();
         spec.put("name", tokenName);
@@ -1490,7 +1574,7 @@ public class Exchange {
         registerToken2.put("fullName", fullName);
         action.put("type", "spotDeploy");
         action.put("registerToken2", registerToken2);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -1501,10 +1585,10 @@ public class Exchange {
      *                            allocation
      * @param existingTokenAndWei List of [tokenId, weiAmount] pairs for existing
      *                            tokens
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployUserGenesis(int token, List<String[]> userAndWei, List<Object[]> existingTokenAndWei) {
+    public DefaultResponse spotDeployUserGenesis(int token, List<String[]> userAndWei, List<Object[]> existingTokenAndWei) {
         List<List<Object>> userAndWeiWire = new ArrayList<>();
         if (userAndWei != null) {
             for (String[] pair : userAndWei) {
@@ -1535,17 +1619,17 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("userGenesis", userGenesis);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
      * Enable the freeze privilege for a deployed spot token.
      *
      * @param token The internal ID of the token
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployEnableFreezePrivilege(int token) {
+    public DefaultResponse spotDeployEnableFreezePrivilege(int token) {
         return spotDeployTokenActionInner("enableFreezePrivilege", token);
     }
 
@@ -1553,10 +1637,10 @@ public class Exchange {
      * Revoke the freeze privilege for a deployed spot token.
      *
      * @param token The internal ID of the token
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployRevokeFreezePrivilege(int token) {
+    public DefaultResponse spotDeployRevokeFreezePrivilege(int token) {
         return spotDeployTokenActionInner("revokeFreezePrivilege", token);
     }
 
@@ -1566,10 +1650,10 @@ public class Exchange {
      * @param token  The internal ID of the token
      * @param user   The address of the user to freeze/unfreeze (0x prefix)
      * @param freeze true to freeze, false to unfreeze
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployFreezeUser(int token, String user, boolean freeze) {
+    public DefaultResponse spotDeployFreezeUser(int token, String user, boolean freeze) {
         Map<String, Object> freezeUser = new LinkedHashMap<>();
         freezeUser.put("token", token);
         freezeUser.put("user", safeLower(user));
@@ -1577,30 +1661,30 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("freezeUser", freezeUser);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
      * Enable a token to be used as a quote token in spot pairs.
      *
      * @param token The internal ID of the token
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployEnableQuoteToken(int token) {
+    public DefaultResponse spotDeployEnableQuoteToken(int token) {
         return spotDeployTokenActionInner("enableQuoteToken", token);
     }
 
     /**
      * SpotDeploy: Generic token operation internal wrapper
      */
-    private JsonNode spotDeployTokenActionInner(String variant, int token) {
+    private DefaultResponse spotDeployTokenActionInner(String variant, int token) {
         Map<String, Object> action = new LinkedHashMap<>();
         Map<String, Object> variantObj = new LinkedHashMap<>();
         variantObj.put("token", token);
         action.put("type", "spotDeploy");
         action.put(variant, variantObj);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -1609,10 +1693,10 @@ public class Exchange {
      * @param token            The internal ID of the token
      * @param maxSupply        The maximum total supply as a string
      * @param noHyperliquidity true to disable automatic market making
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployGenesis(int token, String maxSupply, boolean noHyperliquidity) {
+    public DefaultResponse spotDeployGenesis(int token, String maxSupply, boolean noHyperliquidity) {
         Map<String, Object> genesis = new LinkedHashMap<>();
         genesis.put("token", token);
         genesis.put("maxSupply", maxSupply);
@@ -1622,7 +1706,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("genesis", genesis);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -1630,10 +1714,10 @@ public class Exchange {
      *
      * @param baseToken  The internal ID of the base token
      * @param quoteToken The internal ID of the quote token
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployRegisterSpot(int baseToken, int quoteToken) {
+    public DefaultResponse spotDeployRegisterSpot(int baseToken, int quoteToken) {
         Map<String, Object> register = new LinkedHashMap<>();
         List<Integer> tokens = new ArrayList<>();
         tokens.add(baseToken);
@@ -1642,7 +1726,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("registerSpot", register);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -1653,10 +1737,10 @@ public class Exchange {
      * @param orderSz       The size of each order level
      * @param nOrders       The number of order levels to create
      * @param nSeededLevels Optional number of levels to seed initially
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public JsonNode spotDeployRegisterHyperliquidity(int spot, double startPx, double orderSz, int nOrders,
+    public DefaultResponse spotDeployRegisterHyperliquidity(int spot, double startPx, double orderSz, int nOrders,
                                                      Integer nSeededLevels) {
         Map<String, Object> register = new LinkedHashMap<>();
         register.put("spot", spot);
@@ -1669,7 +1753,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("registerHyperliquidity", register);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -1677,16 +1761,16 @@ public class Exchange {
      *
      * @param token Token ID
      * @param share Share ratio (string decimal)
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode spotDeploySetDeployerTradingFeeShare(int token, String share) {
+    public DefaultResponse spotDeploySetDeployerTradingFeeShare(int token, String share) {
         Map<String, Object> setShare = new LinkedHashMap<>();
         setShare.put("token", token);
         setShare.put("share", share);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("setDeployerTradingFeeShare", setShare);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -1748,7 +1832,7 @@ public class Exchange {
      * - Use Signing.signL1Action to complete TypedData construction and signing.
      *
      * @param action L1 action (Map)
-     * @return JSON response
+     * @return Default exchange response
      */
     public JsonNode postAction(Map<String, Object> action) {
         return postAction(action, null);
@@ -1765,7 +1849,7 @@ public class Exchange {
      *
      * @param action       L1 action (Map)
      * @param expiresAfter Order expiration time (milliseconds), null means no expiration
-     * @return JSON response
+     * @return Default exchange response
      */
     public JsonNode postAction(Map<String, Object> action, Long expiresAfter) {
         long nonce = Signing.getTimestampMs();
@@ -1802,7 +1886,7 @@ public class Exchange {
      * @param action    Action Map containing the request data
      * @param signature Map containing the r, s, v components of the signature
      * @param nonce     The nonce used for signing (usually a timestamp)
-     * @return JSON response from the exchange
+     * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
     private JsonNode postActionWithSignature(Map<String, Object> action, Map<String, Object> signature, long nonce) {
@@ -1835,7 +1919,7 @@ public class Exchange {
      * </p>
      *
      * @param action L1 action map
-     * @return JSON response
+     * @return Default exchange response
      */
     private JsonNode postActionWithNullVault(Map<String, Object> action) {
         long nonce = Signing.getTimestampMs();
@@ -2014,7 +2098,7 @@ public class Exchange {
     /**
      * Parse Dex Abstraction enabled status from response.
      *
-     * @param node Status JSON response from the exchange
+     * @param node Status Default exchange response from the exchange
      * @return true if Dex Abstraction is enabled, false otherwise
      */
     private boolean isDexEnabled(JsonNode node) {
@@ -2391,11 +2475,11 @@ public class Exchange {
      *                       false means transfer from sub account to main account
      * @param token          Token name (e.g., "USDC", "ETH", etc.)
      * @param amount         Transfer quantity (string format)
-     * @return JSON response
+     * @return Default exchange response
      */
 
-    public JsonNode subAccountSpotTransfer(String subAccountUser, boolean isDeposit, String token, String amount) {
-        return postActionWithNullVault(action("subAccountSpotTransfer",
+    public DefaultResponse subAccountSpotTransfer(String subAccountUser, boolean isDeposit, String token, String amount) {
+        return postDefaultActionWithNullVault(action("subAccountSpotTransfer",
                 "subAccountUser", safeLower(subAccountUser),
                 "isDeposit", isDeposit,
                 "token", token,
@@ -2417,9 +2501,9 @@ public class Exchange {
      * @param signatures   List of all signers' signatures (sorted by address)
      * @param nonce        Random number/timestamp
      * @param vaultAddress Vault address (can be null)
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode multiSig(
+    public DefaultResponse multiSig(
             String multiSigUser,
             Map<String, Object> innerAction,
             List<Map<String, Object>> signatures,
@@ -2449,7 +2533,7 @@ public class Exchange {
         );
 
         // Send request
-        return postActionWithSignature(multiSigAction, signature, nonce);
+        return postDefaultActionWithSignature(multiSigAction, signature, nonce);
     }
 
     /**
@@ -2459,9 +2543,9 @@ public class Exchange {
      * @param innerAction  Inner action
      * @param signatures   Signature list
      * @param nonce        Random number/timestamp
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode multiSig(
+    public DefaultResponse multiSig(
             String multiSigUser,
             Map<String, Object> innerAction,
             List<Map<String, Object>> signatures,
@@ -2509,9 +2593,9 @@ public class Exchange {
      * @param marginTableId Margin table ID
      * @param onlyIsolated  Whether only isolated margin is allowed
      * @param schema        Optional schema map with keys: fullName, collateralToken, oracleUpdater
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode perpDeployRegisterAsset(
+    public DefaultResponse perpDeployRegisterAsset(
             String dex,
             Integer maxGas,
             String coin,
@@ -2545,7 +2629,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "perpDeploy");
         action.put("registerAsset", registerAsset);
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -2559,10 +2643,10 @@ public class Exchange {
      * @param allMarkPxs      Mark price list (each element is a map of coin to price)
      * @param externalPerpPxs External perpetual price Map (coin name -> price
      *                        string)
-     * @return JSON response
+     * @return Default exchange response
      */
 
-    public JsonNode perpDeploySetOracle(
+    public DefaultResponse perpDeploySetOracle(
             String dex,
             Map<String, String> oraclePxs,
             List<Map<String, String>> allMarkPxs,
@@ -2612,7 +2696,7 @@ public class Exchange {
         action.put("type", "perpDeploy");
         action.put("setOracle", setOracle);
 
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -2622,10 +2706,10 @@ public class Exchange {
      * </p>
      *
      * @param enable true means enable, false means disable
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode useBigBlocks(boolean enable) {
-        return postActionWithNullVault(action("evmUserModify", "usingBigBlocks", enable));
+    public DefaultResponse useBigBlocks(boolean enable) {
+        return postDefaultActionWithNullVault(action("evmUserModify", "usingBigBlocks", enable));
     }
 
     // ==================== C Validator Operations (Professional Features)
@@ -2660,12 +2744,12 @@ public class Exchange {
      *                            validators)
      * @param initialWei          Initial staking amount in wei (minimum required
      *                            stake)
-     * @return JSON response containing transaction details and validator status
+     * @return Default exchange response containing transaction details and validator status
      * @see #cValidatorChangeProfile(String, String, String, boolean, Boolean,
      * Integer, String)
      * @see #cValidatorUnregister()
      */
-    public JsonNode cValidatorRegister(
+    public DefaultResponse cValidatorRegister(
             String nodeIp,
             String name,
             String description,
@@ -2697,7 +2781,7 @@ public class Exchange {
         action.put("type", "CValidatorAction");
         action.put("register", register);
 
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -2714,9 +2798,9 @@ public class Exchange {
      * @param disableDelegations Whether to disable delegations (can be null)
      * @param commissionBps      Commission ratio (can be null)
      * @param signer             Signer address (can be null)
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode cValidatorChangeProfile(
+    public DefaultResponse cValidatorChangeProfile(
             String nodeIp,
             String name,
             String description,
@@ -2747,7 +2831,7 @@ public class Exchange {
         action.put("type", "CValidatorAction");
         action.put("changeProfile", changeProfile);
 
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -2756,14 +2840,14 @@ public class Exchange {
      * Used to unregister validator nodes.
      * </p>
      *
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode cValidatorUnregister() {
+    public DefaultResponse cValidatorUnregister() {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "CValidatorAction");
         action.put("unregister", null);
 
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -2772,9 +2856,9 @@ public class Exchange {
      * Used for validators to actively jail their own signers.
      * </p>
      *
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode cSignerJailSelf() {
+    public DefaultResponse cSignerJailSelf() {
         return cSignerInner("jailSelf");
     }
 
@@ -2784,9 +2868,9 @@ public class Exchange {
      * Used for validators to remove the jailed status of their signers.
      * </p>
      *
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode cSignerUnjailSelf() {
+    public DefaultResponse cSignerUnjailSelf() {
         return cSignerInner("unjailSelf");
     }
 
@@ -2794,14 +2878,14 @@ public class Exchange {
      * Internal implementation of C Signer operations.
      *
      * @param variant Operation type (jailSelf or unjailSelf)
-     * @return JSON response
+     * @return Default exchange response
      */
-    private JsonNode cSignerInner(String variant) {
+    private DefaultResponse cSignerInner(String variant) {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "CSignerAction");
         action.put(variant, null);
 
-        return postActionWithNullVault(action);
+        return postDefaultActionWithNullVault(action);
     }
 
     /**
@@ -2812,9 +2896,9 @@ public class Exchange {
      * </p>
      *
      * @param nonce Random number/timestamp
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode noop(long nonce) {
+    public DefaultResponse noop(long nonce) {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "noop");
 
@@ -2837,7 +2921,170 @@ public class Exchange {
                 resolveEffectiveExpiresAfter(null),
                 isMainnet());
 
-        return postActionWithSignature(action, signature, nonce);
+        return postDefaultActionWithSignature(action, signature, nonce);
+    }
+
+    /**
+     * Split quote tokens into Yes and No outcome shares (userOutcome
+     * splitOutcome).
+     *
+     * @param outcome Outcome index
+     * @param amount  Amount of quote tokens to split (string)
+     * @return Default exchange response
+     */
+    public DefaultResponse splitOutcome(int outcome, String amount) {
+        Map<String, Object> split = new LinkedHashMap<>();
+        split.put("outcome", outcome);
+        split.put("amount", amount);
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "userOutcome");
+        action.put("splitOutcome", split);
+        return postDefaultAction(action);
+    }
+
+    /**
+     * Merge Yes and No outcome shares back into quote tokens (userOutcome
+     * mergeOutcome).
+     *
+     * @param outcome Outcome index
+     * @param amount  Amount to merge (string); null means the maximum possible
+     * @return Default exchange response
+     */
+    public DefaultResponse mergeOutcome(int outcome, String amount) {
+        Map<String, Object> merge = new LinkedHashMap<>();
+        merge.put("outcome", outcome);
+        merge.put("amount", amount);
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "userOutcome");
+        action.put("mergeOutcome", merge);
+        return postDefaultAction(action);
+    }
+
+    /**
+     * Merge Yes shares of every outcome of a question into quote tokens
+     * (userOutcome mergeQuestion).
+     *
+     * @param question Question index
+     * @param amount   Amount to merge (string); null means the maximum possible
+     * @return Default exchange response
+     */
+    public DefaultResponse mergeQuestion(int question, String amount) {
+        Map<String, Object> merge = new LinkedHashMap<>();
+        merge.put("question", question);
+        merge.put("amount", amount);
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "userOutcome");
+        action.put("mergeQuestion", merge);
+        return postDefaultAction(action);
+    }
+
+    /**
+     * Convert No shares of one outcome into Yes shares of every other outcome
+     * of the same question (userOutcome negateOutcome).
+     *
+     * @param question Question index
+     * @param outcome  Outcome index to negate
+     * @param amount   Amount to convert (string)
+     * @return Default exchange response
+     */
+    public DefaultResponse negateOutcome(int question, int outcome, String amount) {
+        Map<String, Object> negate = new LinkedHashMap<>();
+        negate.put("question", question);
+        negate.put("outcome", outcome);
+        negate.put("amount", amount);
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "userOutcome");
+        action.put("negateOutcome", negate);
+        return postDefaultAction(action);
+    }
+
+    /**
+     * Reserve additional actions to increase the address-based rate limit
+     * (reserveRequestWeight action).
+     * <p>
+     * The destination field is skipped in hashing when unset (it is only
+     * included to pay for another L1 user).
+     * </p>
+     *
+     * @param weight      Amount of rate limit weight to reserve
+     * @param destination Optional L1 user to pay for (can be null)
+     * @return Default exchange response
+     */
+    public DefaultResponse reserveRequestWeight(long weight, String destination) {
+        return postDefaultAction(action("reserveRequestWeight",
+                "weight", weight,
+                "destination", destination));
+    }
+
+    /**
+     * Vote on the risk-free rate for the aligned quote asset
+     * (validatorL1Stream action, validators only).
+     *
+     * @param riskFreeRate Risk-free rate as a string (e.g. "0.04" for 4%)
+     * @return Default exchange response
+     */
+    public DefaultResponse validatorL1Stream(String riskFreeRate) {
+        return postDefaultAction(action("validatorL1Stream", "riskFreeRate", riskFreeRate));
+    }
+
+    /**
+     * Authorize an AQAv2 role for a token (authorizeAqav2Role action).
+     *
+     * @param token Token index (e.g. 0 for USDC)
+     * @param role  Role to authorize ("technical" or "treasury")
+     * @return Default exchange response
+     */
+    public DefaultResponse authorizeAqav2Role(int token, String role) {
+        return postDefaultAction(action("authorizeAqav2Role", "token", token, "role", role));
+    }
+
+    /**
+     * Claim referral/staking rewards (claimRewards action).
+     *
+     * @return Default exchange response
+     */
+    public DefaultResponse claimRewards() {
+        return postDefaultAction(action("claimRewards"));
+    }
+
+    /**
+     * Post an L1 action expecting a default response, mapping the
+     * {@code {"status":"err","response":"<message>"}} failure shape (a bare
+     * string, incompatible with the success shape) to an
+     * {@link HypeError.ActionRejectedHypeError}.
+     */
+    private DefaultResponse postDefaultAction(Map<String, Object> action) {
+        return convertDefaultOrReject(postAction(action), DefaultResponse.class);
+    }
+
+    /**
+     * Post an L1 action that must be signed with a null vault, expecting a
+     * default response.
+     */
+    private DefaultResponse postDefaultActionWithNullVault(Map<String, Object> action) {
+        return convertDefaultOrReject(postActionWithNullVault(action), DefaultResponse.class);
+    }
+
+    /**
+     * Post an action with a pre-computed signature, expecting a default
+     * response.
+     */
+    private DefaultResponse postDefaultActionWithSignature(Map<String, Object> action, Map<String, Object> signature,
+                                                           long nonce) {
+        return convertDefaultOrReject(postActionWithSignature(action, signature, nonce), DefaultResponse.class);
+    }
+
+    /**
+     * Convert a /exchange response of the default family (or reject its error
+     * shape).
+     */
+    private <T> T convertDefaultOrReject(JsonNode node, Class<T> type) {
+        if (node != null && "err".equalsIgnoreCase(node.path("status").asText())) {
+            JsonNode resp = node.get("response");
+            throw new HypeError.ActionRejectedHypeError(
+                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asText() : resp.toString()));
+        }
+        return JSONUtil.convertValue(node, type);
     }
 
     /**
@@ -2850,15 +3097,15 @@ public class Exchange {
      * @param slotId Gossip slot ID to bid on
      * @param ip     IP address associated with the bid
      * @param maxGas Maximum gas offered for the bid
-     * @return JSON response
+     * @return Default exchange response
      */
-    public JsonNode gossipPriorityBid(int slotId, String ip, int maxGas) {
+    public DefaultResponse gossipPriorityBid(int slotId, String ip, int maxGas) {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "gossipPriorityBid");
         action.put("slotId", slotId);
         action.put("ip", ip);
         action.put("maxGas", maxGas);
-        return postAction(action);
+        return postDefaultAction(action);
     }
 
     /**
@@ -2867,7 +3114,7 @@ public class Exchange {
      * @param user                User address
      * @param userAbstractionMode Abstraction level
      * @param signatureChainId    Optional EIP-712 chain ID in hexadecimal format for wallet signing context
-     * @return JSON response
+     * @return Default exchange response
      */
     public UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode userAbstractionMode, String signatureChainId) {
         Map<String, Object> action = new LinkedHashMap<>();
@@ -2891,7 +3138,7 @@ public class Exchange {
      *
      * @param user                User address
      * @param userAbstractionMode Abstraction level
-     * @return JSON response
+     * @return Default exchange response
      */
     public UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode userAbstractionMode) {
         return userSetAbstraction(user, userAbstractionMode, null);

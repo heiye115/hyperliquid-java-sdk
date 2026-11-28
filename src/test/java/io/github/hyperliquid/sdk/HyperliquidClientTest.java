@@ -224,14 +224,8 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode node = info.metaAndAssetCtxs();
+        MetaAndAssetCtxs node = info.metaAndAssetCtxs();
         assertNotNull(node);
-        assertTrue(node.isObject() || node.isArray());
-        assertHttpLogsPresent();
-
-        resetLogs();
-        MetaAndAssetCtxs typed = info.metaAndAssetCtxsTyped();
-        assertNotNull(typed);
         assertHttpLogsPresent();
     }
 
@@ -249,7 +243,7 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode node = info.spotMetaAndAssetCtxs();
+        SpotMetaAndAssetCtxs node = info.spotMetaAndAssetCtxs();
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -285,14 +279,8 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode node = info.perpDexs();
+        List<PerpDex> node = info.perpDexs();
         assertNotNull(node);
-        assertTrue(node.isArray());
-        assertHttpLogsPresent();
-
-        resetLogs();
-        List<Map<String, Object>> typed = info.perpDexsTyped();
-        assertNotNull(typed);
         assertHttpLogsPresent();
     }
 
@@ -305,13 +293,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode node = info.perpDexStatus("");
-        assertNotNull(node);
-        assertTrue(node.isObject());
-        assertHttpLogsPresent();
-
-        resetLogs();
-        PerpDexStatus status = info.perpDexStatusTyped("");
+        PerpDexStatus status = info.perpDexStatus("");
         assertNotNull(status);
         assertHttpLogsPresent();
     }
@@ -445,19 +427,19 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        JsonNode a1 = info.userFundingHistory(address, start, end);
+        List<UserFundingEntry> a1 = info.userFundingHistory(address, start, end);
         assertNotNull(a1);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode a2 = info.userFundingHistory(address, "BTC", start, end);
+        List<UserFundingEntry> a2 = info.userFundingHistory(address, "BTC", start, end);
         assertNotNull(a2);
         assertHttpLogsPresent();
 
         // Asset ID variant
         resetLogs();
         int btcId = info.nameToAsset("BTC");
-        JsonNode a3 = info.userFundingHistory(address, btcId, start, end);
+        List<UserFundingEntry> a3 = info.userFundingHistory(address, btcId, start, end);
         assertNotNull(a3);
         assertHttpLogsPresent();
     }
@@ -473,7 +455,7 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        JsonNode node = info.userNonFundingLedgerUpdates(address, start, end);
+        List<LedgerUpdate> node = info.userNonFundingLedgerUpdates(address, start, end);
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -494,7 +476,7 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode twap = info.userTwapSliceFills(address, start, end);
+        List<TwapSliceFill> twap = info.userTwapSliceFills(address, start, end);
         assertNotNull(twap);
         assertHttpLogsPresent();
     }
@@ -598,17 +580,17 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode s = info.spotDeployState(address);
+        SpotDeployState s = info.spotDeployState(address);
         assertNotNull(s);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode p = info.portfolio(address);
+        List<PortfolioEntry> p = info.portfolio(address);
         assertNotNull(p);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode r = info.userRole(address);
+        UserRole r = info.userRole(address);
         assertNotNull(r);
         assertHttpLogsPresent();
 
@@ -627,17 +609,17 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode a = info.queryReferralState(address);
+        ReferralState a = info.queryReferralState(address);
         assertNotNull(a);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode b = info.querySubAccounts(address);
+        List<SubAccount> b = info.querySubAccounts(address);
         assertNotNull(b);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode c = info.queryUserToMultiSigSigners(address);
+        List<String> c = info.queryUserToMultiSigSigners(address);
         assertNotNull(c);
         assertHttpLogsPresent();
     }
@@ -651,18 +633,17 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode p = info.queryPerpDeployAuctionStatus();
+        DeployAuctionStatus p = info.queryPerpDeployAuctionStatus();
         assertNotNull(p);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode s = info.spotDeployState(address);
+        SpotDeployState s = info.spotDeployState(address);
         assertNotNull(s);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode d = info.queryUserDexAbstractionState(address);
-        assertNotNull(d);
+        boolean d = info.queryUserDexAbstractionState(address);
         assertHttpLogsPresent();
     }
 
@@ -675,12 +656,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        JsonNode e1 = info.userVaultEquities(address);
+        List<VaultEquity> e1 = info.userVaultEquities(address);
         assertNotNull(e1);
         assertHttpLogsPresent();
 
         resetLogs();
-        JsonNode e2 = info.extraAgents(address);
+        List<ExtraAgent> e2 = info.extraAgents(address);
         assertNotNull(e2);
         assertHttpLogsPresent();
     }

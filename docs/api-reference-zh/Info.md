@@ -40,15 +40,11 @@
 | `Map<String, String> getCachedAllMids(String dex)` | 同上，可指定 dex |
 | `Meta meta()` | `type: meta`，默认 dex |
 | `Meta meta(String dex)` | 指定 dex |
-| `JsonNode metaAndAssetCtxs()` | 原始 JSON |
-| `MetaAndAssetCtxs metaAndAssetCtxsTyped()` | 类型化结果 |
+| `MetaAndAssetCtxs metaAndAssetCtxs()` | 类型化结果 |
 | `SpotMeta spotMeta()` | `type: spotMeta` |
-| `JsonNode spotMetaAndAssetCtxs()` | 原始 JSON |
-| `SpotMetaAndAssetCtxs spotMetaAndAssetCtxsTyped()` | 类型化结果 |
-| `JsonNode perpDexs()` | `type: perpDexs` |
-| `List<Map<String, Object>> perpDexsTyped()` | 列表元素可能为 `null` 或 `Map` |
-| `JsonNode perpDexStatus(String dex)` | `type: perpDexStatus`；空字符串表示第一个 perp dex |
-| `PerpDexStatus perpDexStatusTyped(String dex)` | 类型化 |
+| `SpotMetaAndAssetCtxs spotMetaAndAssetCtxs()` | 类型化结果 |
+| `List<PerpDex> perpDexs()` | `type: perpDexs` |
+| `PerpDexStatus perpDexStatus(String dex)` | `type: perpDexStatus`；空字符串表示第一个 perp dex |
 
 ## Meta / SpotMeta 缓存 API
 
@@ -99,15 +95,15 @@
 | `UserFees userFees(String address)` | `type: userFees` |
 | `List<FundingHistory> fundingHistory(String coin, long startMs, long endMs)` | 币种资金费率历史 |
 | `List<FundingHistory> fundingHistory(String coin, long startMs, Long endMs)` | `endMs` 可 null |
-| `JsonNode userFundingHistory(String address, long startMs, Long endMs)` | `type: userFunding`；`endMs` 可 null |
-| `JsonNode userFundingHistory(String address, int coin, long startMs, long endMs)` | 使用 **默认盘 meta 的 universe 下标** 转为 `@" + id`；仅适用于该 universe 内的 perp asset id |
-| `JsonNode userFundingHistory(String address, String coin, long startMs, long endMs)` | `coin` 可为名称或 `@id` 形式 |
-| `JsonNode userNonFundingLedgerUpdates(String address, long startMs, long endMs)` | 非资金费账本 |
-| `JsonNode userNonFundingLedgerUpdates(String address, long startMs, Long endMs)` | `endMs` 可 null |
-| `JsonNode historicalOrders(String address, long startMs, long endMs)` | 历史订单 |
-| `JsonNode historicalOrders(String address)` | 最新一批（服务端默认窗口） |
-| `JsonNode userTwapSliceFills(String address, long startMs, long endMs)` | TWAP 成交切片 |
-| `JsonNode userTwapSliceFills(String address)` | 最新（服务端默认窗口） |
+| `List<UserFundingEntry> userFundingHistory(String address, long startMs, Long endMs)` | `type: userFunding`；`endMs` 可 null |
+| `List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs)` | 使用 **默认盘 meta 的 universe 下标** 转为 `@" + id`；仅适用于该 universe 内的 perp asset id |
+| `List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs)` | `coin` 可为名称或 `@id` 形式 |
+| `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, long endMs)` | 非资金费账本 |
+| `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, Long endMs)` | `endMs` 可 null |
+| `List<HistoricalOrders> historicalOrders(String address)` | 历史订单（服务端默认窗口） |
+| `List<TwapSliceFill> userTwapSliceFills(String address, long startMs, long endMs)` | TWAP 成交切片 |
+| `List<TwapSliceFill> userTwapSliceFills(String address)` | 最新（服务端默认窗口） |
+| `List<TwapHistoryEntry> twapHistory(String address)` | `type: twapHistory`；可按 `twapId` 自行过滤 |
 | `OrderStatus orderStatus(String address, Long oid)` | `type: orderStatus` |
 | `OrderStatus orderStatusByCloid(String address, Cloid cloid)` | 用 cloid 作为查询字段（与 Python `query_order_by_cloid` 对齐） |
 | `OrderStatus orderStatusByCloid(String address, String cloid)` | 字符串解析为 `Cloid` |
@@ -116,25 +112,33 @@
 | `ClearinghouseState userState(String address)` | 与 `clearinghouseState(address, null)` 相同 |
 | `SpotClearinghouseState spotClearinghouseState(String user)` | `type: spotClearinghouseState` |
 | `UserRateLimit userRateLimit(String address)` | `type: userRateLimit` |
-| `JsonNode portfolio(String address)` | `type: portfolio` |
-| `JsonNode userRole(String address)` | `type: userRole` |
-| `JsonNode vaultDetails(String vaultAddress, String user)` | `type: vaultDetails`；`user` 可 null |
-| `JsonNode spotDeployState(String address)` | `type: spotDeployState` |
-| `JsonNode queryReferralState(String address)` | `type: referral` |
-| `JsonNode querySubAccounts(String address)` | `type: subAccounts` |
-| `JsonNode queryUserToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
-| `JsonNode queryPerpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
-| `JsonNode querySpotDeployAuctionStatus(String address)` | **等价于** `spotDeployState(address)` |
-| `@Deprecated JsonNode queryUserDexAbstractionState(String address)` | `type: userDexAbstraction`；建议改用 `userAbstraction` / Exchange 侧抽象设置 |
+| `List<PortfolioEntry> portfolio(String address)` | `type: portfolio` |
+| `UserRole userRole(String address)` | `type: userRole` |
+| `VaultDetails vaultDetails(String vaultAddress, String user)` | `type: vaultDetails`；`user` 可 null |
+| `SpotDeployState spotDeployState(String address)` | `type: spotDeployState` |
+| `ReferralState queryReferralState(String address)` | `type: referral` |
+| `List<SubAccount> querySubAccounts(String address)` | `type: subAccounts` |
+| `List<String> queryUserToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
+| `DeployAuctionStatus queryPerpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
+| `SpotDeployState querySpotDeployAuctionStatus(String address)` | **等价于** `spotDeployState(address)` |
+| `@Deprecated boolean queryUserDexAbstractionState(String address)` | `type: userDexAbstraction`；建议改用 `userAbstraction` / Exchange 侧抽象设置 |
 | `String userAbstraction(String user)` | `type: userAbstraction`，返回纯文本状态 |
-| `JsonNode userVaultEquities(String address)` | `type: userVaultEquities` |
-| `JsonNode extraAgents(String address)` | `type: extraAgents` |
-| `JsonNode userStakingSummary(String address)` | `type: delegatorSummary` |
-| `JsonNode userStakingDelegations(String address)` | `type: delegations` |
-| `JsonNode userStakingRewards(String address)` | `type: delegatorRewards` |
-| `JsonNode delegatorHistory(String user)` | `type: delegatorHistory` |
+| `List<VaultEquity> userVaultEquities(String address)` | `type: userVaultEquities` |
+| `List<ExtraAgent> extraAgents(String address)` | `type: extraAgents` |
+| `DelegatorSummary userStakingSummary(String address)` | `type: delegatorSummary` |
+| `List<Delegation> userStakingDelegations(String address)` | `type: delegations` |
+| `List<DelegatorReward> userStakingRewards(String address)` | `type: delegatorRewards` |
+| `List<DelegatorHistoryEntry> delegatorHistory(String user)` | `type: delegatorHistory` |
 | `List<String> approvedBuilders(String user)` | `type: approvedBuilders` |
 | `Long maxBuilderFee(String user, String builder)` | `type: maxBuilderFee`，返回数值（文本解析为 `Long`） |
+
+## Borrow / Lend 查询
+
+| 方法 | 说明 |
+|------|------|
+| `BorrowLendUserState borrowLendUserState(String user)` | `type: borrowLendUserState`；含 `tokenToState`（`[tokenId, state]` 元组列表）、`health`、`healthFactor` |
+| `BorrowLendReserveState borrowLendReserveState(int token)` | `type: borrowLendReserveState`；含 `borrowYearlyRate`、`supplyYearlyRate`、`balance`、`utilization`、`oraclePx`、`ltv`、`totalSupplied`、`totalBorrowed`（均为字符串） |
+| `List<BorrowLendReserveStateEntry> allBorrowLendReserveStates()` | `type: allBorrowLendReserveStates`；`[tokenId, state]` 元组列表 |
 
 ## WebSocket（`skipWs == false` 时可用）
 

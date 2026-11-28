@@ -400,16 +400,16 @@ public class Info {
         if (cachedOffset != null) {
             return cachedOffset;
         }
-        List<Map<String, Object>> perpDexs = perpDexsTyped();
+        List<PerpDex> perpDexs = perpDexs();
         for (int i = 1; i < perpDexs.size(); i++) {
-            Map<String, Object> perpDex = perpDexs.get(i);
+            PerpDex perpDex = perpDexs.get(i);
             if (perpDex == null) {
                 continue;
             }
-            Object name = perpDex.get("name");
-            if (name != null && dex.equalsIgnoreCase(String.valueOf(name))) {
+            String name = perpDex.getName();
+            if (name != null && dex.equalsIgnoreCase(name)) {
                 int offset = 110000 + (i - 1) * 10000;
-                perpDexOffsetCache.put(String.valueOf(name), offset);
+                perpDexOffsetCache.put(name, offset);
                 return offset;
             }
         }
@@ -801,26 +801,14 @@ public class Info {
     }
 
     /**
-     * Retrieves perpetual asset-related information from the Hyperliquid API.
-     * <p>
-     * This includes details such as pricing, current funding rates, open contracts,
-     * and other contextual data for perpetual markets. The raw JSON response is returned.
-     * </p>
-     *
-     * @return A {@link JsonNode} containing the raw JSON response with perpetual asset information.
-     */
-    public JsonNode metaAndAssetCtxs() {
-        return postInfo(payload("metaAndAssetCtxs"));
-    }
-
-    /**
-     * Get perp metadata and asset context (typed return).
+     * Retrieves perpetual asset-related information from the Hyperliquid API
+     * (metaAndAssetCtxs), including pricing, current funding rates and open
+     * contracts context for perpetual markets.
      *
      * @return Typed model MetaAndAssetCtxs
      */
-    public MetaAndAssetCtxs metaAndAssetCtxsTyped() {
-        JsonNode node = metaAndAssetCtxs();
-        return JSONUtil.convertValue(node, MetaAndAssetCtxs.class);
+    public MetaAndAssetCtxs metaAndAssetCtxs() {
+        return JSONUtil.convertValue(postInfo(payload("metaAndAssetCtxs")), MetaAndAssetCtxs.class);
     }
 
     /**
@@ -915,20 +903,10 @@ public class Info {
     /**
      * Query spot metadata and asset context (spotMetaAndAssetCtxs).
      *
-     * @return JSON response
-     */
-    public JsonNode spotMetaAndAssetCtxs() {
-        return postInfo(payload("spotMetaAndAssetCtxs"));
-    }
-
-    /**
-     * Query spot metadata and asset context (typed return).
-     *
      * @return Typed model SpotMetaAndAssetCtxs
      */
-    public SpotMetaAndAssetCtxs spotMetaAndAssetCtxsTyped() {
-        JsonNode node = spotMetaAndAssetCtxs();
-        return JSONUtil.convertValue(node, SpotMetaAndAssetCtxs.class);
+    public SpotMetaAndAssetCtxs spotMetaAndAssetCtxs() {
+        return JSONUtil.convertValue(postInfo(payload("spotMetaAndAssetCtxs")), SpotMetaAndAssetCtxs.class);
     }
 
     /**
@@ -1254,8 +1232,17 @@ public class Info {
      * @param endMs   End milliseconds (optional, can be null)
      * @return JSON response
      */
-    public JsonNode userFundingHistory(String address, long startMs, Long endMs) {
-        return postInfo(payload("userFunding", "user", address, "startTime", startMs, "endTime", endMs));
+    /**
+     * Query user funding rate history.
+     *
+     * @param address User address
+     * @param startMs Start milliseconds
+     * @param endMs   End milliseconds (optional, can be null)
+     * @return List of funding history entries
+     */
+    public List<UserFundingEntry> userFundingHistory(String address, long startMs, Long endMs) {
+        return JSONUtil.toList(postInfo(payload("userFunding", "user", address, "startTime", startMs, "endTime", endMs)),
+                UserFundingEntry.class);
     }
 
     /**
@@ -1269,9 +1256,9 @@ public class Info {
      * @param coin    Asset ID
      * @param startMs Start milliseconds
      * @param endMs   End milliseconds
-     * @return JSON response
+     * @return List of funding history entries
      */
-    public JsonNode userFundingHistory(String address, int coin, long startMs, long endMs) {
+    public List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs) {
         return this.userFundingHistory(address, this.coinIdToInfoCoinString(coin), startMs, endMs);
     }
 
@@ -1302,48 +1289,11 @@ public class Info {
      * @param coin    Coin name or internal identifier (e.g., "BTC" or "@107")
      * @param startMs Start milliseconds
      * @param endMs   End milliseconds
-     * @return JSON response
-     */
-    public JsonNode userFundingHistory(String address, String coin, long startMs, long endMs) {
-        return postInfo(payload("userFunding", "user", address, "startTime", startMs, "endTime", endMs));
-    }
-
-    /**
-     * Query user funding rate history (typed).
-     *
-     * @param address User address
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds (optional, can be null)
      * @return List of funding history entries
      */
-    public List<UserFundingEntry> userFundingHistoryTyped(String address, long startMs, Long endMs) {
-        return JSONUtil.toList(userFundingHistory(address, startMs, endMs), UserFundingEntry.class);
-    }
-
-    /**
-     * Query user funding rate history by asset ID (typed).
-     *
-     * @param address User address
-     * @param coin    Asset ID
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds
-     * @return List of funding history entries
-     */
-    public List<UserFundingEntry> userFundingHistoryTyped(String address, int coin, long startMs, long endMs) {
-        return JSONUtil.toList(userFundingHistory(address, coin, startMs, endMs), UserFundingEntry.class);
-    }
-
-    /**
-     * Query user funding rate history by coin name (typed).
-     *
-     * @param address User address
-     * @param coin    Coin name or internal identifier (e.g., "BTC" or "@107")
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds
-     * @return List of funding history entries
-     */
-    public List<UserFundingEntry> userFundingHistoryTyped(String address, String coin, long startMs, long endMs) {
-        return JSONUtil.toList(userFundingHistory(address, coin, startMs, endMs), UserFundingEntry.class);
+    public List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs) {
+        return JSONUtil.toList(postInfo(payload("userFunding", "user", address, "startTime", startMs, "endTime", endMs)),
+                UserFundingEntry.class);
     }
 
     /**
@@ -1352,9 +1302,9 @@ public class Info {
      * @param address User address
      * @param startMs Start milliseconds
      * @param endMs   End milliseconds
-     * @return JSON response
+     * @return List of ledger update entries
      */
-    public JsonNode userNonFundingLedgerUpdates(String address, long startMs, long endMs) {
+    public List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, long endMs) {
         return userNonFundingLedgerUpdates(address, startMs, Long.valueOf(endMs));
     }
 
@@ -1364,34 +1314,11 @@ public class Info {
      * @param address User address
      * @param startMs Start milliseconds
      * @param endMs   End milliseconds (optional, can be null)
-     * @return JSON response
-     */
-    public JsonNode userNonFundingLedgerUpdates(String address, long startMs, Long endMs) {
-        return postInfo(payload("userNonFundingLedgerUpdates", "user", address, "startTime", startMs, "endTime", endMs));
-    }
-
-    /**
-     * User non-funding ledger updates (typed).
-     *
-     * @param address User address
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds
      * @return List of ledger update entries
      */
-    public List<LedgerUpdate> userNonFundingLedgerUpdatesTyped(String address, long startMs, long endMs) {
-        return JSONUtil.toList(userNonFundingLedgerUpdates(address, startMs, endMs), LedgerUpdate.class);
-    }
-
-    /**
-     * User non-funding ledger updates with optional end time (typed).
-     *
-     * @param address User address
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds (optional, can be null)
-     * @return List of ledger update entries
-     */
-    public List<LedgerUpdate> userNonFundingLedgerUpdatesTyped(String address, long startMs, Long endMs) {
-        return JSONUtil.toList(userNonFundingLedgerUpdates(address, startMs, endMs), LedgerUpdate.class);
+    public List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, Long endMs) {
+        return JSONUtil.toList(postInfo(payload("userNonFundingLedgerUpdates", "user", address, "startTime", startMs, "endTime", endMs)),
+                LedgerUpdate.class);
     }
 
 
@@ -1412,42 +1339,21 @@ public class Info {
      * @param address User address
      * @param startMs Start milliseconds
      * @param endMs   End milliseconds
-     * @return JSON response
+     * @return List of TWAP slice fills
      */
-    public JsonNode userTwapSliceFills(String address, long startMs, long endMs) {
-        return postInfo(payload("userTwapSliceFills", "user", address, "startTime", startMs, "endTime", endMs));
+    public List<TwapSliceFill> userTwapSliceFills(String address, long startMs, long endMs) {
+        return JSONUtil.toList(postInfo(payload("userTwapSliceFills", "user", address, "startTime", startMs, "endTime", endMs)),
+                TwapSliceFill.class);
     }
 
     /**
      * User TWAP slice fill query (latest records, server default window).
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode userTwapSliceFills(String address) {
-        return postInfo(payload("userTwapSliceFills", "user", address));
-    }
-
-    /**
-     * User TWAP slice fill query (typed).
-     *
-     * @param address User address
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds
      * @return List of TWAP slice fills
      */
-    public List<TwapSliceFill> userTwapSliceFillsTyped(String address, long startMs, long endMs) {
-        return JSONUtil.toList(userTwapSliceFills(address, startMs, endMs), TwapSliceFill.class);
-    }
-
-    /**
-     * User TWAP slice fill query, latest records (typed).
-     *
-     * @param address User address
-     * @return List of TWAP slice fills
-     */
-    public List<TwapSliceFill> userTwapSliceFillsTyped(String address) {
-        return JSONUtil.toList(userTwapSliceFills(address), TwapSliceFill.class);
+    public List<TwapSliceFill> userTwapSliceFills(String address) {
+        return JSONUtil.toList(postInfo(payload("userTwapSliceFills", "user", address)), TwapSliceFill.class);
     }
 
     /**
@@ -1507,33 +1413,10 @@ public class Info {
     /**
      * Query all perpetual dexs (perpDexs).
      *
-     * @return JSON array
+     * @return List of PerpDex descriptors (extension fields preserved)
      */
-    public JsonNode perpDexs() {
-        return postInfo(payload("perpDexs"));
-    }
-
-    /**
-     * Query all perpetual dexs (typed return).
-     * Elements may be null or objects, use Map to receive to adapt to field
-     * changes.
-     *
-     * @return Perp dex list (elements are Map or null)
-     */
-    public List<Map<String, Object>> perpDexsTyped() {
-        JsonNode node = perpDexs();
-        return JSONUtil.convertValue(node,
-                TypeFactory.defaultInstance().constructCollectionType(List.class,
-                        TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Object.class)));
-    }
-
-    /**
-     * Perp DEX list (typed model, extension fields preserved).
-     *
-     * @return List of PerpDex descriptors
-     */
-    public List<PerpDex> perpDexes() {
-        return JSONUtil.toList(perpDexs(), PerpDex.class);
+    public List<PerpDex> perpDexs() {
+        return JSONUtil.toList(postInfo(payload("perpDexs")), PerpDex.class);
     }
 
     /**
@@ -1583,81 +1466,41 @@ public class Info {
      *
      * @param vaultAddress Vault address
      * @param user         User address (optional)
-     * @return JSON response
-     */
-    public JsonNode vaultDetails(String vaultAddress, String user) {
-        return postInfo(payload("vaultDetails", "vaultAddress", vaultAddress, "user", user));
-    }
-
-    /**
-     * Query Vault details (typed).
-     *
-     * @param vaultAddress Vault address
-     * @param user         User address (optional)
      * @return Typed model VaultDetails
      */
-    public VaultDetails vaultDetailsTyped(String vaultAddress, String user) {
-        return JSONUtil.convertValue(vaultDetails(vaultAddress, user), VaultDetails.class);
+    public VaultDetails vaultDetails(String vaultAddress, String user) {
+        return JSONUtil.convertValue(postInfo(payload("vaultDetails", "vaultAddress", vaultAddress, "user", user)),
+                VaultDetails.class);
     }
 
     /**
      * Spot Deploy Auction status.
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode spotDeployState(String address) {
-        return postInfo(payload("spotDeployState", "user", address));
-    }
-
-    /**
-     * Spot Deploy Auction status (typed).
-     *
-     * @param address User address
      * @return Typed model SpotDeployState
      */
-    public SpotDeployState spotDeployStateTyped(String address) {
-        return JSONUtil.convertValue(spotDeployState(address), SpotDeployState.class);
+    public SpotDeployState spotDeployState(String address) {
+        return JSONUtil.convertValue(postInfo(payload("spotDeployState", "user", address)), SpotDeployState.class);
     }
 
     /**
      * User portfolio.
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode portfolio(String address) {
-        return postInfo(payload("portfolio", "user", address));
-    }
-
-    /**
-     * User portfolio (typed).
-     *
-     * @param address User address
      * @return List of portfolio entries
      */
-    public List<PortfolioEntry> portfolioTyped(String address) {
-        return JSONUtil.toList(portfolio(address), PortfolioEntry.class);
+    public List<PortfolioEntry> portfolio(String address) {
+        return JSONUtil.toList(postInfo(payload("portfolio", "user", address)), PortfolioEntry.class);
     }
 
     /**
      * User position fee rate and level (userRole).
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode userRole(String address) {
-        return postInfo(payload("userRole", "user", address));
-    }
-
-    /**
-     * User position fee rate and level (typed).
-     *
-     * @param address User address
      * @return Typed model UserRole
      */
-    public UserRole userRoleTyped(String address) {
-        return JSONUtil.convertValue(userRole(address), UserRole.class);
+    public UserRole userRole(String address) {
+        return JSONUtil.convertValue(postInfo(payload("userRole", "user", address)), UserRole.class);
     }
 
     /**
@@ -1711,140 +1554,71 @@ public class Info {
      * Query referrer status (queryReferralState).
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode queryReferralState(String address) {
-        return postInfo(payload("referral", "user", address));
-    }
-
-    /**
-     * Query referral state (typed).
-     *
-     * @param address User address
      * @return Typed model ReferralState
      */
-    public ReferralState queryReferralStateTyped(String address) {
-        return JSONUtil.convertValue(queryReferralState(address), ReferralState.class);
+    public ReferralState queryReferralState(String address) {
+        return JSONUtil.convertValue(postInfo(payload("referral", "user", address)), ReferralState.class);
     }
 
     /**
      * Query sub-account list.
      *
      * @param address User address
-     * @return JSON response
+     * @return List of sub-accounts
      */
-    public JsonNode querySubAccounts(String address) {
-        return postInfo(payload("subAccounts", "user", address));
-    }
-
-    /**
-     * Query sub-account list.
-     *
-     * @param address User address
-     * @return JSON response
-     */
-    public List<SubAccount> querySubAccountsTyped(String address) {
-        Map<String, Object> payload = Map.of("type", "subAccounts", "user", address);
-        return JSONUtil.toList(postInfo(payload), SubAccount.class);
+    public List<SubAccount> querySubAccounts(String address) {
+        return JSONUtil.toList(postInfo(payload("subAccounts", "user", address)), SubAccount.class);
     }
 
     /**
      * Query user to multi-signature signer mapping.
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode queryUserToMultiSigSigners(String address) {
-        return postInfo(payload("userToMultiSigSigners", "user", address));
-    }
-
-    /**
-     * Query user to multi-signature signer mapping (typed).
-     *
-     * @param address User address
      * @return List of signer addresses
      */
-    public List<String> queryUserToMultiSigSignersTyped(String address) {
-        return JSONUtil.toList(queryUserToMultiSigSigners(address), String.class);
+    public List<String> queryUserToMultiSigSigners(String address) {
+        return JSONUtil.toList(postInfo(payload("userToMultiSigSigners", "user", address)), String.class);
     }
 
     /**
      * Perpetual deploy auction status.
      *
-     * @return JSON response
-     */
-    public JsonNode queryPerpDeployAuctionStatus() {
-        return postInfo(payload("perpDeployAuctionStatus"));
-    }
-
-    /**
-     * Perpetual deploy auction status (typed).
-     *
      * @return Typed model DeployAuctionStatus
      */
-    public DeployAuctionStatus queryPerpDeployAuctionStatusTyped() {
-        return JSONUtil.convertValue(queryPerpDeployAuctionStatus(), DeployAuctionStatus.class);
+    public DeployAuctionStatus queryPerpDeployAuctionStatus() {
+        return JSONUtil.convertValue(postInfo(payload("perpDeployAuctionStatus")), DeployAuctionStatus.class);
     }
 
     /**
      * Spot deploy auction status.
      *
-     * @return JSON response
-     */
-    public JsonNode querySpotDeployAuctionStatus(String address) {
-        return spotDeployState(address);
-    }
-
-    /**
-     * Spot deploy auction status (typed).
-     *
      * @param address User address
      * @return Typed model SpotDeployState
      */
-    public SpotDeployState querySpotDeployAuctionStatusTyped(String address) {
-        return JSONUtil.convertValue(querySpotDeployAuctionStatus(address), SpotDeployState.class);
+    public SpotDeployState querySpotDeployAuctionStatus(String address) {
+        return spotDeployState(address);
     }
 
     /**
      * Get Perp market status (perpDexStatus).
      *
      * @param dex Perp dex name; empty string represents the first perp dex
-     * @return JSON object
-     */
-    public JsonNode perpDexStatus(String dex) {
-        return postInfo(payload("perpDexStatus", "dex", dex == null ? "" : dex));
-    }
-
-    /**
-     * Get Perp market status (typed return).
-     *
-     * @param dex Perp dex name; empty string represents the first perp dex
      * @return Typed model PerpDexStatus
      */
-    public PerpDexStatus perpDexStatusTyped(String dex) {
-        JsonNode node = perpDexStatus(dex);
-        return JSONUtil.convertValue(node, PerpDexStatus.class);
+    public PerpDexStatus perpDexStatus(String dex) {
+        return JSONUtil.convertValue(postInfo(payload("perpDexStatus", "dex", dex == null ? "" : dex)),
+                PerpDexStatus.class);
     }
 
     /**
      * Query user DEX abstraction state.
      *
      * @param address User address
-     * @return JSON response
-     * @deprecated Prefer @link #userSetAbstraction.
+     * @return Whether DEX abstraction is enabled
+     * @deprecated Prefer userSetAbstraction.
      */
     @Deprecated
-    public JsonNode queryUserDexAbstractionState(String address) {
-        return postInfo(payload("userDexAbstraction", "user", address));
-    }
-
-    /**
-     * Query user DEX abstraction state (typed).
-     *
-     * @param address User address
-     * @return Whether DEX abstraction is enabled
-     */
-    public boolean queryUserDexAbstractionStateTyped(String address) {
+    public boolean queryUserDexAbstractionState(String address) {
         return postInfo(payload("userDexAbstraction", "user", address)).asBoolean();
     }
 
@@ -1859,43 +1633,54 @@ public class Info {
     }
 
     /**
-     * User vault equities.
+     * Query a user's borrow/lend state (borrowLendUserState).
      *
-     * @param address User address
-     * @return JSON response
+     * @param user User address
+     * @return Per-token borrow/supply state with account health
      */
-    public JsonNode userVaultEquities(String address) {
-        return postInfo(payload("userVaultEquities", "user", address));
+    public BorrowLendUserState borrowLendUserState(String user) {
+        return JSONUtil.convertValue(postInfo(payload("borrowLendUserState", "user", user)),
+                BorrowLendUserState.class);
     }
 
     /**
-     * User vault equities (typed).
+     * Query the borrow/lend reserve state of a single token (borrowLendReserveState).
+     *
+     * @param token Token index
+     * @return Reserve state of the token
+     */
+    public BorrowLendReserveState borrowLendReserveState(int token) {
+        return JSONUtil.convertValue(postInfo(payload("borrowLendReserveState", "token", token)),
+                BorrowLendReserveState.class);
+    }
+
+    /**
+     * Query the borrow/lend reserve state of all tokens (allBorrowLendReserveStates).
+     *
+     * @return Per-token reserve states
+     */
+    public List<BorrowLendReserveStateEntry> allBorrowLendReserveStates() {
+        return JSONUtil.toList(postInfo(payload("allBorrowLendReserveStates")), BorrowLendReserveStateEntry.class);
+    }
+
+    /**
+     * User vault equities.
      *
      * @param address User address
      * @return List of vault equity entries
      */
-    public List<VaultEquity> userVaultEquitiesTyped(String address) {
-        return JSONUtil.toList(userVaultEquities(address), VaultEquity.class);
+    public List<VaultEquity> userVaultEquities(String address) {
+        return JSONUtil.toList(postInfo(payload("userVaultEquities", "user", address)), VaultEquity.class);
     }
 
     /**
      * User's extra agents.
      *
      * @param address User address
-     * @return JSON response
-     */
-    public JsonNode extraAgents(String address) {
-        return postInfo(payload("extraAgents", "user", address));
-    }
-
-    /**
-     * User's extra agents (typed).
-     *
-     * @param address User address
      * @return List of extra agents
      */
-    public List<ExtraAgent> extraAgentsTyped(String address) {
-        return JSONUtil.toList(extraAgents(address), ExtraAgent.class);
+    public List<ExtraAgent> extraAgents(String address) {
+        return JSONUtil.toList(postInfo(payload("extraAgents", "user", address)), ExtraAgent.class);
     }
 
     /**
@@ -2299,18 +2084,8 @@ public class Info {
      * <li>nPendingWithdrawals - Number of pending withdrawals (int)</li>
      * </ul>
      */
-    public JsonNode userStakingSummary(String address) {
-        return postInfo(payload("delegatorSummary", "user", address));
-    }
-
-    /**
-     * Query user staking summary (typed).
-     *
-     * @param address User address
-     * @return Typed model DelegatorSummary
-     */
-    public DelegatorSummary userStakingSummaryTyped(String address) {
-        return JSONUtil.convertValue(userStakingSummary(address), DelegatorSummary.class);
+    public DelegatorSummary userStakingSummary(String address) {
+        return JSONUtil.convertValue(postInfo(payload("delegatorSummary", "user", address)), DelegatorSummary.class);
     }
 
     /**
@@ -2320,25 +2095,10 @@ public class Info {
      * </p>
      *
      * @param address User address (42-character hexadecimal format)
-     * @return JSON response array, each element contains:
-     * <ul>
-     * <li>validator - Validator address (string)</li>
-     * <li>amount - Delegated amount (float string)</li>
-     * <li>lockedUntilTimestamp - Locked until timestamp (int)</li>
-     * </ul>
-     */
-    public JsonNode userStakingDelegations(String address) {
-        return postInfo(payload("delegations", "user", address));
-    }
-
-    /**
-     * Query user staking delegation details (typed).
-     *
-     * @param address User address
      * @return List of delegations
      */
-    public List<Delegation> userStakingDelegationsTyped(String address) {
-        return JSONUtil.toList(userStakingDelegations(address), Delegation.class);
+    public List<Delegation> userStakingDelegations(String address) {
+        return JSONUtil.toList(postInfo(payload("delegations", "user", address)), Delegation.class);
     }
 
     /**
@@ -2348,27 +2108,12 @@ public class Info {
      * </p>
      *
      * @param address User address (42-character hexadecimal format)
-     * @return JSON response array, each element contains:
-     * <ul>
-     * <li>time - Timestamp (int)</li>
-     * <li>source - Reward source (string)</li>
-     * <li>totalAmount - Total reward amount (float string)</li>
-     * </ul>
+     * @return List of delegator rewards
      * @throws HypeError Thrown when the address is not a valid 42-character
      *                   hexadecimal format
      */
-    public JsonNode userStakingRewards(String address) {
-        return postInfo(payload("delegatorRewards", "user", address));
-    }
-
-    /**
-     * Query user historical staking rewards (typed).
-     *
-     * @param address User address
-     * @return List of delegator rewards
-     */
-    public List<DelegatorReward> userStakingRewardsTyped(String address) {
-        return JSONUtil.toList(userStakingRewards(address), DelegatorReward.class);
+    public List<DelegatorReward> userStakingRewards(String address) {
+        return JSONUtil.toList(postInfo(payload("delegatorRewards", "user", address)), DelegatorReward.class);
     }
 
     /**
@@ -2378,22 +2123,10 @@ public class Info {
      * </p>
      *
      * @param user User address (42-character hexadecimal format)
-     * @return JSON response containing detailed history of delegation and
-     * undelegation events, including timestamps, transaction hashes, and
-     * detailed delta information
-     */
-    public JsonNode delegatorHistory(String user) {
-        return postInfo(payload("delegatorHistory", "user", user));
-    }
-
-    /**
-     * Query delegation history (typed).
-     *
-     * @param user User address
      * @return List of delegator history entries
      */
-    public List<DelegatorHistoryEntry> delegatorHistoryTyped(String user) {
-        return JSONUtil.toList(delegatorHistory(user), DelegatorHistoryEntry.class);
+    public List<DelegatorHistoryEntry> delegatorHistory(String user) {
+        return JSONUtil.toList(postInfo(payload("delegatorHistory", "user", user)), DelegatorHistoryEntry.class);
     }
 
     /**

@@ -40,15 +40,11 @@ Multi-DEX perp: `dex:COIN` uses that DEX’s `meta` and offset rules (offset rel
 | `Map<String, String> getCachedAllMids(String dex)` | Same with DEX |
 | `Meta meta()` | `type: meta`, default DEX |
 | `Meta meta(String dex)` | Named DEX |
-| `JsonNode metaAndAssetCtxs()` | Raw JSON |
-| `MetaAndAssetCtxs metaAndAssetCtxsTyped()` | Typed |
+| `MetaAndAssetCtxs metaAndAssetCtxs()` | Typed |
 | `SpotMeta spotMeta()` | `type: spotMeta` |
-| `JsonNode spotMetaAndAssetCtxs()` | Raw JSON |
-| `SpotMetaAndAssetCtxs spotMetaAndAssetCtxsTyped()` | Typed |
-| `JsonNode perpDexs()` | `type: perpDexs` |
-| `List<Map<String, Object>> perpDexsTyped()` | Elements may be null or maps |
-| `JsonNode perpDexStatus(String dex)` | `type: perpDexStatus`; empty string = first perp DEX |
-| `PerpDexStatus perpDexStatusTyped(String dex)` | Typed |
+| `SpotMetaAndAssetCtxs spotMetaAndAssetCtxs()` | Typed |
+| `List<PerpDex> perpDexs()` | `type: perpDexs` |
+| `PerpDexStatus perpDexStatus(String dex)` | `type: perpDexStatus`; empty string = first perp DEX |
 
 ## Meta / SpotMeta cache helpers
 
@@ -99,15 +95,15 @@ Multi-DEX perp: `dex:COIN` uses that DEX’s `meta` and offset rules (offset rel
 | `UserFees userFees(String address)` | `type: userFees` |
 | `List<FundingHistory> fundingHistory(String coin, long startMs, long endMs)` | Funding history for coin |
 | `List<FundingHistory> fundingHistory(String coin, long startMs, Long endMs)` | `endMs` nullable |
-| `JsonNode userFundingHistory(String address, long startMs, Long endMs)` | `type: userFunding` |
-| `JsonNode userFundingHistory(String address, int coin, long startMs, long endMs)` | Converts int using **default** `meta` universe index → `"@" + id`; only valid for assets in that universe |
-| `JsonNode userFundingHistory(String address, String coin, long startMs, long endMs)` | Name or `@id` |
-| `JsonNode userNonFundingLedgerUpdates(String address, long startMs, long endMs)` | Non-funding ledger |
-| `JsonNode userNonFundingLedgerUpdates(String address, long startMs, Long endMs)` | Nullable end |
-| `JsonNode historicalOrders(String address, long startMs, long endMs)` | Historical orders |
-| `JsonNode historicalOrders(String address)` | Latest window (server default) |
-| `JsonNode userTwapSliceFills(String address, long startMs, long endMs)` | TWAP slice fills |
-| `JsonNode userTwapSliceFills(String address)` | Latest window |
+| `List<UserFundingEntry> userFundingHistory(String address, long startMs, Long endMs)` | `type: userFunding` |
+| `List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs)` | Converts int using **default** `meta` universe index → `"@" + id`; only valid for assets in that universe |
+| `List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs)` | Name or `@id` |
+| `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, long endMs)` | Non-funding ledger |
+| `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, Long endMs)` | Nullable end |
+| `List<HistoricalOrders> historicalOrders(String address)` | Historical orders (server default window) |
+| `List<TwapSliceFill> userTwapSliceFills(String address, long startMs, long endMs)` | TWAP slice fills |
+| `List<TwapSliceFill> userTwapSliceFills(String address)` | Latest window |
+| `List<TwapHistoryEntry> twapHistory(String address)` | `type: twapHistory`; filter by `twapId` yourself |
 | `OrderStatus orderStatus(String address, Long oid)` | `type: orderStatus` |
 | `OrderStatus orderStatusByCloid(String address, Cloid cloid)` | Query by cloid (Python `query_order_by_cloid` alignment) |
 | `OrderStatus orderStatusByCloid(String address, String cloid)` | Parses string to `Cloid` |
@@ -116,25 +112,33 @@ Multi-DEX perp: `dex:COIN` uses that DEX’s `meta` and offset rules (offset rel
 | `ClearinghouseState userState(String address)` | Same as `clearinghouseState(address, null)` |
 | `SpotClearinghouseState spotClearinghouseState(String user)` | `type: spotClearinghouseState` |
 | `UserRateLimit userRateLimit(String address)` | `type: userRateLimit` |
-| `JsonNode portfolio(String address)` | `type: portfolio` |
-| `JsonNode userRole(String address)` | `type: userRole` |
-| `JsonNode vaultDetails(String vaultAddress, String user)` | `type: vaultDetails`; `user` optional |
-| `JsonNode spotDeployState(String address)` | `type: spotDeployState` |
-| `JsonNode queryReferralState(String address)` | `type: referral` |
-| `JsonNode querySubAccounts(String address)` | `type: subAccounts` |
-| `JsonNode queryUserToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
-| `JsonNode queryPerpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
-| `JsonNode querySpotDeployAuctionStatus(String address)` | **Same as** `spotDeployState(address)` |
-| `@Deprecated JsonNode queryUserDexAbstractionState(String address)` | Prefer `userAbstraction` / Exchange abstraction APIs |
+| `List<PortfolioEntry> portfolio(String address)` | `type: portfolio` |
+| `UserRole userRole(String address)` | `type: userRole` |
+| `VaultDetails vaultDetails(String vaultAddress, String user)` | `type: vaultDetails`; `user` optional |
+| `SpotDeployState spotDeployState(String address)` | `type: spotDeployState` |
+| `ReferralState queryReferralState(String address)` | `type: referral` |
+| `List<SubAccount> querySubAccounts(String address)` | `type: subAccounts` |
+| `List<String> queryUserToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
+| `DeployAuctionStatus queryPerpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
+| `SpotDeployState querySpotDeployAuctionStatus(String address)` | **Same as** `spotDeployState(address)` |
+| `@Deprecated boolean queryUserDexAbstractionState(String address)` | Prefer `userAbstraction` / Exchange abstraction APIs |
 | `String userAbstraction(String user)` | `type: userAbstraction`, plain-text status |
-| `JsonNode userVaultEquities(String address)` | `type: userVaultEquities` |
-| `JsonNode extraAgents(String address)` | `type: extraAgents` |
-| `JsonNode userStakingSummary(String address)` | `type: delegatorSummary` |
-| `JsonNode userStakingDelegations(String address)` | `type: delegations` |
-| `JsonNode userStakingRewards(String address)` | `type: delegatorRewards` |
-| `JsonNode delegatorHistory(String user)` | `type: delegatorHistory` |
+| `List<VaultEquity> userVaultEquities(String address)` | `type: userVaultEquities` |
+| `List<ExtraAgent> extraAgents(String address)` | `type: extraAgents` |
+| `DelegatorSummary userStakingSummary(String address)` | `type: delegatorSummary` |
+| `List<Delegation> userStakingDelegations(String address)` | `type: delegations` |
+| `List<DelegatorReward> userStakingRewards(String address)` | `type: delegatorRewards` |
+| `List<DelegatorHistoryEntry> delegatorHistory(String user)` | `type: delegatorHistory` |
 | `List<String> approvedBuilders(String user)` | `type: approvedBuilders` |
 | `Long maxBuilderFee(String user, String builder)` | `type: maxBuilderFee`, parsed from text |
+
+## Borrow / Lend queries
+
+| Method | Description |
+|--------|-------------|
+| `BorrowLendUserState borrowLendUserState(String user)` | `type: borrowLendUserState`; contains `tokenToState` (`[tokenId, state]` tuple list), `health`, `healthFactor` |
+| `BorrowLendReserveState borrowLendReserveState(int token)` | `type: borrowLendReserveState`; contains `borrowYearlyRate`, `supplyYearlyRate`, `balance`, `utilization`, `oraclePx`, `ltv`, `totalSupplied`, `totalBorrowed` (all strings) |
+| `List<BorrowLendReserveStateEntry> allBorrowLendReserveStates()` | `type: allBorrowLendReserveStates`; `[tokenId, state]` tuple list |
 
 ## WebSocket (when `skipWs == false`)
 

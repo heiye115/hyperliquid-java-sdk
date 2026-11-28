@@ -4,11 +4,16 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.model.approve.ApproveAgent;
+import io.github.hyperliquid.sdk.model.info.BorrowLendReserveState;
+import io.github.hyperliquid.sdk.model.info.BorrowLendReserveStateEntry;
+import io.github.hyperliquid.sdk.model.info.BorrowLendUserState;
 import io.github.hyperliquid.sdk.model.info.TwapHistoryEntry;
 import io.github.hyperliquid.sdk.model.order.BulkOrder;
+import io.github.hyperliquid.sdk.model.order.DefaultResponse;
 import io.github.hyperliquid.sdk.model.order.Order;
 import io.github.hyperliquid.sdk.model.order.OrderRequest;
 import io.github.hyperliquid.sdk.model.order.PriorityGrouping;
+import io.github.hyperliquid.sdk.model.order.TrailingStopResult;
 import io.github.hyperliquid.sdk.model.order.TwapCancelResult;
 import io.github.hyperliquid.sdk.model.order.TwapOrder;
 import io.github.hyperliquid.sdk.model.order.TwapOrderRequest;
@@ -71,6 +76,13 @@ public class ExchangePythonParityTest {
     private int port;
     private final Queue<JsonNode> infoRequests = new ConcurrentLinkedQueue<>();
     private final Queue<JsonNode> exchangeRequests = new ConcurrentLinkedQueue<>();
+
+    /**
+     * Canned /exchange response, overridable per test (default: order response).
+     */
+    private volatile String exchangeResponse = "{\"status\":\"ok\",\"response\":{\"type\":\"order\","
+            + "\"data\":{\"statuses\":[{\"resting\":{\"oid\":12345}}]}}}";
+
     private HyperliquidClient client;
     private Exchange exchange;
 
@@ -109,8 +121,7 @@ public class ExchangePythonParityTest {
             response = infoResponse(request);
         } else if ("/exchange".equals(path)) {
             exchangeRequests.add(request);
-            response = "{\"status\":\"ok\",\"response\":{\"type\":\"order\","
-                    + "\"data\":{\"statuses\":[{\"resting\":{\"oid\":12345}}]}}}";
+            response = exchangeResponse;
         } else {
             response = "{\"error\":\"not found\"}";
         }
@@ -194,6 +205,20 @@ public class ExchangePythonParityTest {
                 return "[{\"address\":\"0x" + "F".repeat(40) + "\",\"name\":\"agent1\",\"validUntil\":1755432100123}]";
             case "userDexAbstraction":
                 return "true";
+            case "borrowLendUserState":
+                return "{\"tokenToState\":[[0,{\"borrow\":{\"basis\":\"0.0\",\"value\":\"0.0\"},"
+                        + "\"supply\":{\"basis\":\"44.69295862\",\"value\":\"44.69692314\"}}],"
+                        + "[1105,{\"borrow\":{\"basis\":\"0.0\",\"value\":\"0.0\"},"
+                        + "\"supply\":{\"basis\":\"0.0\",\"value\":\"0.0\"}}]],"
+                        + "\"health\":\"healthy\",\"healthFactor\":null}";
+            case "borrowLendReserveState":
+                return "{\"borrowYearlyRate\":\"0.05\",\"supplyYearlyRate\":\"0.0008245002\","
+                        + "\"balance\":\"3245939.4732256099\",\"utilization\":\"0.018322226\","
+                        + "\"oraclePx\":\"1.0\",\"ltv\":\"0.0\",\"totalSupplied\":\"3306509.7335290499\","
+                        + "\"totalBorrowed\":\"60582.61869494\"}";
+            case "allBorrowLendReserveStates":
+                return "[[0,{\"borrowYearlyRate\":\"0.05\",\"ltv\":\"0.0\"}],"
+                        + "[150,{\"borrowYearlyRate\":\"0.05\",\"ltv\":\"0.5\"}]]";
             default:
                 return "{}";
         }
@@ -252,6 +277,136 @@ public class ExchangePythonParityTest {
         assertTrue(infoRequests.stream().noneMatch(r -> "allMids".equals(r.get("type").asText())));
     }
 
+    // ==================== Exchange typed enhancements: new L1 actions ====================
+
+    @Test
+    void testTrailingStopWireResponseAndSignature() throws Exception {
+        exchangeResponse = "{\"status\":\"ok\",\"response\":{\"type\":\"trailingStop\",\"data\":{\"oid\":77738308}}}";
+        TrailingStopResult result = exchange.trailingStop("ETH", false, "1.5", true, "1.234%", null, "2900.0");
+        assertEquals("ok", result.getStatus());
+        assertEquals("trailingStop", result.getResponse().getType());
+        assertEquals(77738308L, result.getResponse().getData().getOid());
+
+        JsonNode request = exchangeRequests.poll();
+        assertNotNull(request);
+        JsonNode action = request.get("action");
+        assertEquals("trailingStop", action.get("type").asText());
+        assertEquals(0, action.get("asset").asInt());
+        assertFalse(action.get("isBuy").asBoolean());
+        assertEquals("1.5", action.get("sz").asText());
+        assertTrue(action.get("reduceOnly").asBoolean());
+        assertEquals("1.234%", action.get("retracement").get("pct").asText());
+        assertEquals("2900.0", action.get("activationPx").asText());
+
+        assertEquals(walletAddress(), recoverL1Signer(request, null));
+    }
+
+    @Test
+    void testTrailingStopRejectsAmbiguousRetracement() {
+        assertThrows(HypeError.class, () -> exchange.trailingStop("ETH", true, "1", false, null, null, null));
+        assertThrows(HypeError.class, () -> exchange.trailingStop("ETH", true, "1", false, "1%", "3000", null));
+    }
+
+    @Test
+    void testTrailingStopActivationPxNullKeepsKey() {
+        exchangeResponse = "{\"status\":\"ok\",\"response\":{\"type\":\"trailingStop\",\"data\":{\"oid\":1}}}";
+        exchange.trailingStop("ETH", true, "1", false, null, "3000", null);
+        JsonNode action = lastExchangeAction();
+        assertTrue(action.has("activationPx"));
+        assertTrue(action.get("activationPx").isNull());
+        assertEquals("3000", action.get("retracement").get("px").asText());
+    }
+
+    @Test
+    void testUserOutcomeWires() {
+        exchangeResponse = "{\"status\":\"ok\",\"response\":{\"type\":\"default\"}}";
+
+        DefaultResponse split = exchange.splitOutcome(3, "123.0");
+        assertEquals("ok", split.getStatus());
+        JsonNode action = lastExchangeAction();
+        assertEquals("userOutcome", action.get("type").asText());
+        assertEquals(3, action.get("splitOutcome").get("outcome").asInt());
+        assertEquals("123.0", action.get("splitOutcome").get("amount").asText());
+        assertFalse(action.has("mergeOutcome"));
+
+        exchange.mergeOutcome(3, null);
+        action = lastExchangeAction();
+        assertTrue(action.get("mergeOutcome").get("amount").isNull()); // null = max
+
+        exchange.mergeQuestion(7, "5.5");
+        action = lastExchangeAction();
+        assertEquals(7, action.get("mergeQuestion").get("question").asInt());
+        assertEquals("5.5", action.get("mergeQuestion").get("amount").asText());
+
+        exchange.negateOutcome(7, 3, "2");
+        action = lastExchangeAction();
+        assertEquals(7, action.get("negateOutcome").get("question").asInt());
+        assertEquals(3, action.get("negateOutcome").get("outcome").asInt());
+        assertEquals("2", action.get("negateOutcome").get("amount").asText());
+    }
+
+    @Test
+    void testMiscL1ActionWiresAndSignature() throws Exception {
+        exchangeResponse = "{\"status\":\"ok\",\"response\":{\"type\":\"default\"}}";
+
+        DefaultResponse dep = exchange.cDeposit2(1000000L);
+        assertEquals("ok", dep.getStatus());
+        assertEquals("default", dep.getResponse().getType());
+        JsonNode action = lastExchangeAction();
+        assertEquals("cDeposit2", action.get("type").asText());
+        assertEquals(1000000L, action.get("wei").asLong());
+
+        exchange.topUpIsolatedOnlyMargin("ETH", "3.0");
+        action = lastExchangeAction();
+        assertEquals("topUpIsolatedOnlyMargin", action.get("type").asText());
+        assertEquals(0, action.get("asset").asInt());
+        assertEquals("3.0", action.get("leverage").asText());
+
+        exchange.hip3LiquidatorTransfer("xyz", 5000000L, true);
+        action = lastExchangeAction();
+        assertEquals("hip3LiquidatorTransfer", action.get("type").asText());
+        assertEquals("xyz", action.get("dex").asText());
+        assertEquals(5000000L, action.get("ntl").asLong());
+        assertTrue(action.get("isDeposit").asBoolean());
+
+        exchange.reserveRequestWeight(123L, null);
+        action = lastExchangeAction();
+        assertEquals(123L, action.get("weight").asLong());
+        assertFalse(action.has("destination")); // skipped in hashing when unset
+
+        exchange.reserveRequestWeight(123L, "0x" + "E".repeat(40));
+        action = lastExchangeAction();
+        assertEquals("0x" + "E".repeat(40), action.get("destination").asText());
+
+        exchange.validatorL1Stream("0.04");
+        action = lastExchangeAction();
+        assertEquals("validatorL1Stream", action.get("type").asText());
+        assertEquals("0.04", action.get("riskFreeRate").asText());
+
+        exchange.authorizeAqav2Role(0, "technical");
+        action = lastExchangeAction();
+        assertEquals("authorizeAqav2Role", action.get("type").asText());
+        assertEquals(0, action.get("token").asInt());
+        assertEquals("technical", action.get("role").asText());
+
+        exchange.claimRewards();
+        JsonNode request = exchangeRequests.poll();
+        assertNotNull(request);
+        action = request.get("action");
+        assertEquals("claimRewards", action.get("type").asText());
+
+        assertEquals(walletAddress(), recoverL1Signer(request, null));
+    }
+
+    @Test
+    void testClaimRewardsRejectsErrShape() {
+        // The error shape carries a bare string response, unlike the success shape
+        exchangeResponse = "{\"status\":\"err\",\"response\":\"Insufficient balance\"}";
+        HypeError.ActionRejectedHypeError e = assertThrows(HypeError.ActionRejectedHypeError.class,
+                exchange::claimRewards);
+        assertEquals("Insufficient balance", e.getErrorText());
+    }
+
     // ==================== Item 2: multiSig userSetAbstraction ====================
 
     @Test
@@ -295,8 +450,8 @@ public class ExchangePythonParityTest {
 
     @Test
     void testGossipPriorityBid() {
-        JsonNode response = exchange.gossipPriorityBid(0, "8.8.8.8", 1);
-        assertEquals("ok", response.get("status").asText());
+        DefaultResponse response = exchange.gossipPriorityBid(0, "8.8.8.8", 1);
+        assertEquals("ok", response.getStatus());
 
         JsonNode action = lastExchangeAction();
         assertEquals("gossipPriorityBid", action.get("type").asText());
@@ -601,46 +756,72 @@ public class ExchangePythonParityTest {
     // ==================== Typed Info models ====================
 
     @Test
+    void testBorrowLendTypedModelsParse() {
+        Info info = client.getInfo();
+        String user = "0x" + "D".repeat(40);
+
+        BorrowLendUserState userState = info.borrowLendUserState(user);
+        assertEquals("healthy", userState.getHealth());
+        assertNull(userState.getHealthFactor());
+        assertEquals(2, userState.getTokenToState().size());
+        assertEquals(0, userState.getTokenToState().get(0).getToken());
+        assertEquals("44.69295862", userState.getTokenToState().get(0).getState().getSupply().getBasis());
+        assertEquals(1105, userState.getTokenToState().get(1).getToken());
+
+        BorrowLendReserveState reserve = info.borrowLendReserveState(0);
+        assertEquals("0.05", reserve.getBorrowYearlyRate());
+        assertEquals("3245939.4732256099", reserve.getBalance());
+        assertEquals("0.018322226", reserve.getUtilization());
+
+        List<BorrowLendReserveStateEntry> all = info.allBorrowLendReserveStates();
+        assertEquals(2, all.size());
+        assertEquals(0, all.get(0).getToken());
+        assertEquals("0.0", all.get(0).getState().getLtv());
+        assertEquals(150, all.get(1).getToken());
+        assertEquals("0.5", all.get(1).getState().getLtv());
+    }
+
+    @Test
     void testTypedInfoModelsParse() {
         Info info = client.getInfo();
         String user = "0x" + "D".repeat(40);
 
-        assertEquals("10.5", info.userStakingSummaryTyped(user).getDelegated());
-        assertEquals(3, info.userStakingSummaryTyped(user).getNPendingWithdrawals());
+        assertEquals("10.5", info.userStakingSummary(user).getDelegated());
+        assertEquals(3, info.userStakingSummary(user).getNPendingWithdrawals());
 
-        assertEquals(1, info.userStakingDelegationsTyped(user).size());
-        assertEquals("0x" + "F".repeat(40), info.userStakingDelegationsTyped(user).get(0).getValidator());
+        assertEquals(1, info.userStakingDelegations(user).size());
+        assertEquals("0x" + "F".repeat(40), info.userStakingDelegations(user).get(0).getValidator());
 
-        assertEquals("0.5", info.userStakingRewardsTyped(user).get(0).getTotalAmount());
-        assertEquals(1755432100123L, info.delegatorHistoryTyped(user).get(0).getTime());
+        assertEquals("0.5", info.userStakingRewards(user).get(0).getTotalAmount());
+        assertEquals(1755432100123L, info.delegatorHistory(user).get(0).getTime());
 
-        assertEquals("ETH", info.userFundingHistoryTyped(user, 0L, 1755432100123L).get(0).getDelta().getCoin());
-        assertEquals("deposit", info.userNonFundingLedgerUpdatesTyped(user, 0L, 1755432100123L)
+        assertEquals("ETH", info.userFundingHistory(user, 0L, 1755432100123L).get(0).getDelta().getCoin());
+        assertEquals("deposit", info.userNonFundingLedgerUpdates(user, 0L, 1755432100123L)
                 .get(0).getDelta().get("type"));
 
-        assertEquals(999, info.userTwapSliceFillsTyped(user).get(0).getTwapId());
-        assertEquals("ETH", info.userTwapSliceFillsTyped(user).get(0).getFill().getCoin());
+        assertEquals(999, info.userTwapSliceFills(user).get(0).getTwapId());
+        assertEquals("ETH", info.userTwapSliceFills(user).get(0).getFill().getCoin());
 
-        assertEquals("test", info.perpDexes().get(0).getName());
-        assertEquals("x", info.perpDexes().get(0).getExtensions().get("extra"));
+        assertEquals("test", info.perpDexs().get(0).getName());
+        assertEquals("x", info.perpDexs().get(0).getExtensions().get("extra"));
 
-        assertEquals("v1", info.vaultDetailsTyped("0x" + "F".repeat(40), user).getName());
-        assertEquals("100", info.vaultDetailsTyped("0x" + "F".repeat(40), user).getFollowers().get(0).getVaultEquity());
+        assertEquals("v1", info.vaultDetails("0x" + "F".repeat(40), user).getName());
+        assertEquals("100", info.vaultDetails("0x" + "F".repeat(40), user).getFollowers().get(0).getVaultEquity());
 
-        assertEquals("TKN", info.spotDeployStateTyped(user).getStates().get(0).getSpec().getName());
-        assertEquals("2", info.spotDeployStateTyped(user).getGasAuction().getCurrentGas());
+        assertEquals("TKN", info.spotDeployState(user).getStates().get(0).getSpec().getName());
+        assertEquals("2", info.spotDeployState(user).getGasAuction().getCurrentGas());
 
-        assertEquals("allTime", info.portfolioTyped(user).get(0).getPeriod());
-        assertEquals("1000", info.portfolioTyped(user).get(0).getData().getVlm());
+        assertEquals("allTime", info.portfolio(user).get(0).getPeriod());
+        assertEquals("1000", info.portfolio(user).get(0).getData().getVlm());
 
-        assertEquals("subAccount", info.userRoleTyped(user).getRole());
-        assertEquals("0x" + "E".repeat(40), info.userRoleTyped(user).getData().getMaster());
+        assertEquals("subAccount", info.userRole(user).getRole());
+        assertEquals("0x" + "E".repeat(40), info.userRole(user).getData().getMaster());
 
-        assertEquals("ABC", info.queryReferralStateTyped(user).getReferredBy().getCode());
-        assertEquals(1755432100L, info.queryPerpDeployAuctionStatusTyped().getStartTimeSeconds());
-        assertEquals("0x" + "F".repeat(40), info.queryUserToMultiSigSignersTyped(user).get(0));
-        assertEquals("100", info.userVaultEquitiesTyped(user).get(0).getEquity());
-        assertEquals("agent1", info.extraAgentsTyped(user).get(0).getName());
-        assertTrue(info.queryUserDexAbstractionStateTyped(user));
+        assertEquals("ABC", info.queryReferralState(user).getReferredBy().getCode());
+        assertEquals(1755432100L, info.queryPerpDeployAuctionStatus().getStartTimeSeconds());
+        assertEquals("0x" + "F".repeat(40), info.queryUserToMultiSigSigners(user).get(0));
+        assertEquals("100", info.userVaultEquities(user).get(0).getEquity());
+        assertEquals("agent1", info.extraAgents(user).get(0).getName());
+        assertTrue(info.queryUserDexAbstractionState(user));
     }
 }

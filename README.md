@@ -179,6 +179,21 @@ meta.getUniverse().stream()
     .ifPresent(ethAsset -> LOGGER.info("Max leverage for ETH: {}", ethAsset.getMaxLeverage()));
 ```
 
+**Get Borrow/Lend State:**
+
+```java
+// User borrow/lend positions
+BorrowLendUserState borrowState = info.borrowLendUserState("0xYourAddress");
+LOGGER.info("Health factor: {}", borrowState.getHealthFactor());
+
+// Reserve state for a single token (e.g. 0 = USDC)
+BorrowLendReserveState reserve = info.borrowLendReserveState(0);
+LOGGER.info("USDC borrow rate: {}", reserve.getBorrowYearlyRate());
+
+// Reserve states for all tokens
+List<BorrowLendReserveStateEntry> allReserves = info.allBorrowLendReserveStates();
+```
+
 ### Trading (`Exchange` API)
 
 The `Exchange` API handles all state-changing actions, which require signing.
@@ -268,6 +283,10 @@ try {
         LOGGER.error("Client error (status={}): {}", ce.getStatusCode(), ce.getMessage());
     } else if (e instanceof HypeError.ServerHypeError se) {
         LOGGER.error("Server error (status={}): {}", se.getStatusCode(), se.getMessage());
+    } else if (e instanceof HypeError.ActionRejectedHypeError are) {
+        // Action rejected by the exchange: {"status":"err","response":"..."}
+        // getErrorText() carries the server's raw error text
+        LOGGER.error("Action rejected: {}", are.getErrorText());
     } else {
         LOGGER.error("SDK error: {}", e.getMessage());
     }

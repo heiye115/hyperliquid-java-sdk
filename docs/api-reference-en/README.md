@@ -2,7 +2,7 @@
 
 **Other languages:** [中文](../api-zh/README.md)
 
-This documentation matches SDK version **0.2.21** (see the root `pom.xml`).
+This documentation matches SDK version **0.2.25** (see the root `pom.xml`).
 
 ## Packages and entry points
 
