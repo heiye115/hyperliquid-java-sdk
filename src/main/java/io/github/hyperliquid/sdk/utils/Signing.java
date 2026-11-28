@@ -24,8 +24,18 @@ import java.util.*;
  */
 public final class Signing {
 
-    private static final String MAINNET_USER_SIGNATURE_CHAIN_ID = "0xa4b1";
-    private static final String TESTNET_USER_SIGNATURE_CHAIN_ID = "0x66eee";
+    /**
+     * Default signature chain ID for user-signed actions.
+     * <p>
+     * The Python SDK hardcodes {@code 0x66eee} for every user-signed action
+     * regardless of network ("signatureChainId is the chain used by the wallet
+     * to sign and can be any chain"; {@code hyperliquidChain} is what pins the
+     * environment to Mainnet/Testnet). Mainnet and testnet therefore share this
+     * default. Explicit caller-provided values (e.g. via
+     * {@code userSetAbstraction(..., signatureChainId)}) still take precedence.
+     * </p>
+     */
+    private static final String DEFAULT_USER_SIGNATURE_CHAIN_ID = "0x66eee";
 
     /**
      * Multi-signature chain IDs (different from user signature chain IDs).
@@ -703,8 +713,8 @@ public final class Signing {
      * Sign user-signed action.
      * Rules:
      * - Prefer action.signatureChainId when provided by caller.
-     * - If missing/blank, automatically set signatureChainId by network:
-     * mainnet=0xa4b1, testnet=0x66eee.
+     * - If missing/blank, set signatureChainId to 0x66eee on both networks
+     * (mirrors the Python SDK's unconditional hardcode).
      * - Automatically set hyperliquidChain based on isMainnet.
      * - Use userSignedPayloadJson to construct EIP-712 TypedData and sign it.
      *
@@ -767,9 +777,9 @@ public final class Signing {
                                                        boolean isMainnet) {
         Object signatureChainId = action.get("signatureChainId");
         if (signatureChainId == null || String.valueOf(signatureChainId).trim().isEmpty()) {
-            action.put("signatureChainId", isMainnet
-                    ? MAINNET_USER_SIGNATURE_CHAIN_ID
-                    : TESTNET_USER_SIGNATURE_CHAIN_ID);
+            // Python SDK parity: sign_user_signed_action always sets "0x66eee",
+            // independent of mainnet/testnet.
+            action.put("signatureChainId", DEFAULT_USER_SIGNATURE_CHAIN_ID);
         }
         action.put("hyperliquidChain", isMainnet ? "Mainnet" : "Testnet");
     }

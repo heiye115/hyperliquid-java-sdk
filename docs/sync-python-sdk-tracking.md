@@ -121,3 +121,42 @@ mvn test -Dtest=ExchangePythonParityTest
 - `ExchangePythonParityTest` 新增 4 个 TWAP 用例（wire 结构、details 成对 null、twapCancel、twapHistory 解析）
 - `ExchangePythonParityTest` 新增 5 个签名 parity 用例（ECDSA 地址恢复验证 null-vault 与空 agentName 参与签名）
 - 合计 28/28 通过
+
+---
+
+## 签名管线全量审计（2026-11-28）
+
+对照 Python 0.24.1 `signing.py` / `exchange.py` 逐行审计签名一致性，发现并修复 3 类不一致：
+
+### #8 主网 user-signed action 的 signatureChainId
+
+- Python `sign_user_signed_action` **无条件** `action["signatureChainId"] = "0x66eee"`（自 0.4.0 起，注释："can be any chain"；`hyperliquidChain` 才是环境锚点）。
+- Java 原实现在主网缺失时默认 `0xa4b1` → 主网 EIP-712 domain 与 Python 不同。
+- 修复：`Signing` 默认值统一为 `0x66eee`（两网一致）；调用方显式传入的 signatureChainId（`userSetAbstraction(..., chainId)` 扩展）仍优先。
+- 影响面：主网 usdSend/spotSend/withdraw3/usdClassTransfer/sendAsset/approveAgent/approveBuilderFee/tokenDelegate/convertToMultiSigUser/userDexAbstraction/userSetAbstraction。
+
+### #9 deploy/validator 类 L1 action 的 vault
+
+- Python 对 **spotDeploy\*（全部 10 个）、perpDeploy\*（2 个）、CValidatorAction（3 个）、CSignerAction（2 个）、evmUserModify（useBigBlocks）** 均以 `vault=None` 签名（后端对这些 action 忽略 vault；配置了 vault 时按 vault 签名会被拒）——上一轮只修了 5 个账户级 action。
+- Java 原实现走 `postAction`（effectiveVault）→ 配置 vault 时签名与后端预期不符。
+- 修复：16 处调用点改走 `postActionWithNullVault`（签名 null vault；wire 仍带配置 vault，与 Python `_post_action` 一致）。
+
+### #10 noop 的 expiresAfter
+
+- Python `noop` 以 `self.expires_after` 签名；Java 原硬编码 null → 配置 expiresAfter 时签名哈希缺少 expiresAfter 后缀（wire 却带 → 后端校验失败）。
+- 修复：`noop` 改用 `resolveEffectiveExpiresAfter(null)`。
+
+### 审计结论（已验证无差异，保持现状）
+
+- `actionHash`：msgpack + nonce/vault/expiresAfter 拼接 + keccak256 与 Python 逐字节一致（黄金向量验证）。
+- EIP-712 编码：web3j `StructuredDataEncoder` 的 typeHash/domainSeparator/structHash/digest 与 eth_account 完全一致（黄金向量验证）；r/s/v 形态一致（v=27/28）。
+- multiSig envelope：去除 `type` 后的 key 顺序（signatureChainId, signatures, payload）与 Python dict 插入序一致；`signatureChainId` 参与 envelope 哈希（与 Python 相同）。
+- msgpack 依赖 Map 插入顺序（与 Python dict 顺序同理）——SDK 内部构造均用 LinkedHashMap；`signatures` 列表中的每个签名 Map 来自调用方（两种语言同理）。
+- v 值形态：eth-account 与 web3j 均输出 27/28。
+- 既有防御性差异（不视为不一致，未改）：`calculateEffectiveVaultAddress` 小写化 + vault==signer 时置 null（Python 原样传递，但两者哈希与 wire 各自自洽）；`subAccountTransfer`/`vaultTransfer` 的 `safeLower`（Python 不 lowercase，非法大小写输入两种语言都会在服务端失败）；wire 中 vaultAddress 为 null 时省略 key（Python 传 `null`，Go 解析等价）。
+
+### 测试
+
+- 新增 `SigningParityGoldenTest`（跨语言黄金向量：固定私钥 + 固定 action → digest/r/s/v 与 eth_account 输出逐字节比对）3 用例：usdSend、L1 order、multiSig。
+- `ExchangePythonParityTest` 新增 3 用例：deploy/validator 类 null-vault 签名（6 个代表方法 + ECDSA 恢复验证）、主网 user-signed action 默认 `0x66eee`、noop 按配置 expiresAfter 签名。
+- 35/35 通过（ExchangePythonParityTest 27 + SigningParityGoldenTest 3 + SigningTrailingZerosTest 5）。

@@ -462,6 +462,58 @@ public class ExchangePythonParityTest {
         assertRecoveredWithNullVault(exchangeRequests.poll());
     }
 
+    @Test
+    void testDeployAndValidatorActionsSignWithNullVault() throws Exception {
+        exchange.setVaultAddress(VAULT_ADDRESS);
+
+        // Python signs every spotDeploy/perpDeploy/validator action with vault=None
+        exchange.spotDeployGenesis(1, "1000", false);
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.spotDeployEnableFreezePrivilege(1);
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.perpDeploySetOracle("", Map.of(), List.of(), Map.of());
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.useBigBlocks(true);
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.cValidatorUnregister();
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.cSignerJailSelf();
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+    }
+
+    @Test
+    void testMainnetUserSignedActionDefaultsSignatureChainIdToTestnetChain() {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "usdSend");
+        action.put("destination", "0x" + "D".repeat(40));
+        action.put("amount", "10");
+        action.put("time", 1760000000000L);
+
+        Signing.signKnownUserSignedAction(Credentials.create(TEST_PRIVATE_KEY), action, true);
+
+        // Python parity: sign_user_signed_action hardcodes 0x66eee on both networks
+        assertEquals("0x66eee", action.get("signatureChainId"));
+        assertEquals("Mainnet", action.get("hyperliquidChain"));
+    }
+
+    @Test
+    void testNoopSignsWithConfiguredExpiresAfter() throws Exception {
+        exchange.setExpiresAfter(1760000000123L);
+        exchange.noop(1760000000000L);
+
+        JsonNode request = exchangeRequests.poll();
+        assertNotNull(request);
+        assertEquals(1760000000000L, request.get("nonce").asLong());
+        // Python parity: noop signs with self.expires_after
+        assertEquals(1760000000123L, request.get("expiresAfter").asLong());
+        assertEquals(walletAddress(), recoverL1Signer(request, null));
+    }
+
     private void assertRecoveredWithNullVault(JsonNode request) throws Exception {
         assertNotNull(request);
         assertEquals(VAULT_ADDRESS.toLowerCase(), request.get("vaultAddress").asText());

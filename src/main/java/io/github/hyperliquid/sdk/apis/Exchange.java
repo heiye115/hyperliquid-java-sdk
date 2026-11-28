@@ -1490,7 +1490,7 @@ public class Exchange {
         registerToken2.put("fullName", fullName);
         action.put("type", "spotDeploy");
         action.put("registerToken2", registerToken2);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1535,7 +1535,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("userGenesis", userGenesis);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1577,7 +1577,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("freezeUser", freezeUser);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1600,7 +1600,7 @@ public class Exchange {
         variantObj.put("token", token);
         action.put("type", "spotDeploy");
         action.put(variant, variantObj);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1622,7 +1622,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("genesis", genesis);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1642,7 +1642,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("registerSpot", register);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1669,7 +1669,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("registerHyperliquidity", register);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1686,7 +1686,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotDeploy");
         action.put("setDeployerTradingFeeShare", setShare);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -1820,10 +1820,15 @@ public class Exchange {
 
     /**
      * Send an L1 action that must be signed with a null vault, mirroring the
-     * official Python SDK (createSubAccount, subAccountTransfer,
-     * subAccountSpotTransfer, vaultTransfer, setReferrer): the backend ignores
-     * the vault for these account-level actions, so the signature hash must not
-     * include it — signing with a configured vault would be rejected.
+     * official Python SDK, which signs these action families with
+     * {@code sign_l1_action(..., None, ...)} because the backend ignores the
+     * vault for them — signing with a configured vault would be rejected:
+     * <ul>
+     *   <li>account-level: createSubAccount, subAccountTransfer,
+     *       subAccountSpotTransfer, vaultTransfer, setReferrer</li>
+     *   <li>deploys &amp; validator ops: spotDeploy*, perpDeploy*,
+     *       CValidatorAction, CSignerAction, evmUserModify</li>
+     * </ul>
      * <p>
      * The payload still carries the configured vaultAddress field, matching the
      * Python SDK's {@code _post_action} wire format.
@@ -2540,7 +2545,7 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "perpDeploy");
         action.put("registerAsset", registerAsset);
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -2607,7 +2612,7 @@ public class Exchange {
         action.put("type", "perpDeploy");
         action.put("setOracle", setOracle);
 
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -2620,7 +2625,7 @@ public class Exchange {
      * @return JSON response
      */
     public JsonNode useBigBlocks(boolean enable) {
-        return postAction(action("evmUserModify", "usingBigBlocks", enable));
+        return postActionWithNullVault(action("evmUserModify", "usingBigBlocks", enable));
     }
 
     // ==================== C Validator Operations (Professional Features)
@@ -2692,7 +2697,7 @@ public class Exchange {
         action.put("type", "CValidatorAction");
         action.put("register", register);
 
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -2742,7 +2747,7 @@ public class Exchange {
         action.put("type", "CValidatorAction");
         action.put("changeProfile", changeProfile);
 
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -2758,7 +2763,7 @@ public class Exchange {
         action.put("type", "CValidatorAction");
         action.put("unregister", null);
 
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -2796,7 +2801,7 @@ public class Exchange {
         action.put("type", "CSignerAction");
         action.put(variant, null);
 
-        return postAction(action);
+        return postActionWithNullVault(action);
     }
 
     /**
@@ -2828,7 +2833,8 @@ public class Exchange {
                 action,
                 effectiveVault,
                 nonce,
-                null, // expiresAfter
+                // Python SDK parity: noop signs with self.expires_after, not null
+                resolveEffectiveExpiresAfter(null),
                 isMainnet());
 
         return postActionWithSignature(action, signature, nonce);
