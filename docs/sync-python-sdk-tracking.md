@@ -102,6 +102,8 @@ mvn test -Dtest=ExchangePythonParityTest
 | 签名规范化 | `Signing.removeTrailingZeros` + `writeMsgpack` 对 "p"/"s" 字段去尾零（后端 canonical 形态 re-hash，nktkas/npm 包佐证） | 我们的 `floatToWire` 已在构造期规范化普通订单，此改动为哈希时兜底（裸 `postAction` map、TWAP 路径） |
 | order() typed errors | `HypeError.NotSentHypeError`（发出前失败）/ `ActionRejectedHypeError`（交易所拒绝，携带原文） | 原实现 err 时会抛晦涩的 Jackson 转换异常 |
 | WS 修复 | dedicated 连接改为"先挂监听器后连接"（消除事件丢失竞态）、`addOwnConnectionListener` / `addDedicatedConnectionListener` / `isConnected` | 原实现的 `TwapStatesSubscription.toIdentifier()` 在其订阅路径是死代码（走 JsonNode 转换）；移植时在 `toIdentifier` switch 补了 `twapStates:user[:dex]` case，多用户不再撞 identifier |
+| 签名 parity 修复 | `createSubAccount` / `subAccountTransfer` / `subAccountSpotTransfer` / `vaultTransfer` 签名时 vault 固定为 null（后端对这些账户级 action 忽略 vault，vault 已设置时原签名会被拒）；`approveAgent(name=null)` 签名包含 `agentName=""`、签名后移除该字段（Python 同款）；`setReferrer` 统一走 `postActionWithNullVault` | 与 Python SDK 逐行核对（`sign_l1_action(..., None, ...)` + `_post_action` wire 形态）；ECDSA 地址恢复测试严格验证 |
+| Info typed 模型补齐 | 新增 16 个 typed 模型（`Delegation`/`DelegatorSummary`/`DelegatorReward`/`DelegatorHistoryEntry`/`LedgerUpdate`/`UserFundingEntry`/`TwapSliceFill`/`PerpDex`/`VaultDetails`/`VaultEquity`/`ExtraAgent`/`UserRole`/`ReferralState`/`SpotDeployState`/`DeployAuctionStatus`/`PortfolioEntry`）+ 对应 `xxxTyped` 方法（含 `queryUserToMultiSigSignersTyped`→`List<String>`、`queryUserDexAbstractionStateTyped`→`boolean`、`perpDexes()`） | 非破坏：JsonNode 变体全部保留；模型为手写 POJO（无 Lombok）；`HistoricalOrder` 跳过（已有同形状 `HistoricalOrders`） |
 
 ### ⏭ 未同步
 
@@ -117,4 +119,5 @@ mvn test -Dtest=ExchangePythonParityTest
 
 - `SigningTrailingZerosTest`（移植）：哈希规范化 5 用例
 - `ExchangePythonParityTest` 新增 4 个 TWAP 用例（wire 结构、details 成对 null、twapCancel、twapHistory 解析）
-- 合计 24/24 通过
+- `ExchangePythonParityTest` 新增 5 个签名 parity 用例（ECDSA 地址恢复验证 null-vault 与空 agentName 参与签名）
+- 合计 28/28 通过

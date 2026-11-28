@@ -3,6 +3,7 @@ package io.github.hyperliquid.sdk.apis;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.model.approve.ApproveAgent;
 import io.github.hyperliquid.sdk.model.info.TwapHistoryEntry;
 import io.github.hyperliquid.sdk.model.order.BulkOrder;
 import io.github.hyperliquid.sdk.model.order.Order;
@@ -14,13 +15,20 @@ import io.github.hyperliquid.sdk.model.order.TwapOrderRequest;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
+import io.github.hyperliquid.sdk.utils.Signing;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.web3j.crypto.Credentials;
+import org.web3j.crypto.Keys;
+import org.web3j.crypto.Sign;
+import org.web3j.crypto.StructuredDataEncoder;
+import org.web3j.utils.Numeric;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -31,6 +39,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -135,6 +144,56 @@ public class ExchangePythonParityTest {
                 return "[{\"time\":1755432100,\"twapId\":999,\"status\":{\"status\":\"finished\"},"
                         + "\"state\":{\"coin\":\"ETH\",\"executedSz\":\"1.5\",\"executedNtl\":\"4500\","
                         + "\"minutes\":10,\"side\":\"B\",\"sz\":\"2\",\"user\":\"0x" + "D".repeat(40) + "\"}}]";
+            case "delegatorSummary":
+                return "{\"delegated\":\"10.5\",\"undelegated\":\"2.5\",\"totalPendingWithdrawal\":\"1\","
+                        + "\"nPendingWithdrawals\":3}";
+            case "delegations":
+                return "[{\"validator\":\"0x" + "F".repeat(40) + "\",\"amount\":\"10.5\","
+                        + "\"lockedUntilTimestamp\":1755432100123}]";
+            case "delegatorRewards":
+                return "[{\"time\":1755432100123,\"source\":\"validator\",\"totalAmount\":\"0.5\"}]";
+            case "delegatorHistory":
+                return "[{\"time\":1755432100123,\"hash\":\"0xabc\",\"delta\":{\"undelegate\":{}}}]";
+            case "userFunding":
+                return "[{\"time\":1755432100123,\"hash\":\"0xabc\",\"delta\":{\"type\":\"funding\","
+                        + "\"coin\":\"ETH\",\"usdc\":\"-1.2\",\"szi\":\"0.5\",\"fundingRate\":\"0.0000125\","
+                        + "\"nSamples\":1}}]";
+            case "userNonFundingLedgerUpdates":
+                return "[{\"time\":1755432100123,\"hash\":\"0xabc\",\"delta\":{\"type\":\"deposit\",\"usdc\":\"100\"}}]";
+            case "userTwapSliceFills":
+                return "[{\"fill\":{\"coin\":\"ETH\",\"px\":\"3000\",\"sz\":\"0.5\",\"side\":\"B\","
+                        + "\"time\":1755432100123,\"oid\":1},\"twapId\":999}]";
+            case "perpDexs":
+                return "[{\"name\":\"test\",\"extra\":\"x\"}]";
+            case "vaultDetails":
+                return "{\"name\":\"v1\",\"vaultAddress\":\"0x" + "F".repeat(40) + "\","
+                        + "\"leader\":\"0x" + "E".repeat(40) + "\",\"followers\":[{\"user\":\"0x"
+                        + "D".repeat(40) + "\",\"vaultEquity\":\"100\",\"pnl\":\"5\"}],\"isClosed\":false}";
+            case "spotDeployState":
+                return "{\"states\":[{\"token\":1,\"spec\":{\"name\":\"TKN\",\"szDecimals\":6,"
+                        + "\"weiDecimals\":8},\"fullName\":\"Token\",\"spots\":[0],\"maxSupply\":\"1000\"}],"
+                        + "\"gasAuction\":{\"startGas\":\"1\",\"currentGas\":\"2\"}}";
+            case "portfolio":
+                return "[[\"allTime\",{\"accountValueHistory\":[[1755432100123,100]],"
+                        + "\"pnlHistory\":[[1755432100123,10]],\"vlm\":\"1000\"}]]";
+            case "userRole":
+                return "{\"role\":\"subAccount\",\"data\":{\"user\":\"0x" + "D".repeat(40)
+                        + "\",\"master\":\"0x" + "E".repeat(40) + "\"}}";
+            case "referral":
+                return "{\"referredBy\":{\"referrer\":\"0x" + "F".repeat(40) + "\",\"code\":\"ABC\"},"
+                        + "\"cumVlm\":\"1000\"}";
+            case "perpDeployAuctionStatus":
+                return "{\"startTimeSeconds\":1755432100,\"durationSeconds\":3600,\"startGas\":\"1\","
+                        + "\"currentGas\":\"2\",\"endGas\":\"3\"}";
+            case "userToMultiSigSigners":
+                return "[\"0x" + "F".repeat(40) + "\"]";
+            case "userVaultEquities":
+                return "[{\"vaultAddress\":\"0x" + "F".repeat(40) + "\",\"equity\":\"100\","
+                        + "\"lockedUntilTimestamp\":1755432100123}]";
+            case "extraAgents":
+                return "[{\"address\":\"0x" + "F".repeat(40) + "\",\"name\":\"agent1\",\"validUntil\":1755432100123}]";
+            case "userDexAbstraction":
+                return "true";
             default:
                 return "{}";
         }
@@ -369,5 +428,167 @@ public class ExchangePythonParityTest {
         assertEquals("0x" + "A".repeat(40), signers.get("authorizedUsers").get(0).asText());
         assertEquals("0x" + "B".repeat(40), signers.get("authorizedUsers").get(1).asText());
         assertEquals(2, signers.get("threshold").asInt());
+    }
+
+    // ==================== Python parity: null-vault signing ====================
+
+    @Test
+    void testCreateSubAccountSignsWithNullVault() throws Exception {
+        exchange.setVaultAddress(VAULT_ADDRESS);
+        exchange.createSubAccount("sub1");
+
+        JsonNode request = exchangeRequests.poll();
+        assertNotNull(request);
+        // Wire parity with Python _post_action: the payload still carries the vault
+        assertEquals(VAULT_ADDRESS.toLowerCase(), request.get("vaultAddress").asText());
+        // Signature must recover with a NULL vault in the hash, and NOT with the vault
+        assertRecoveredWithNullVault(request);
+        assertNotEquals(walletAddress(), recoverL1Signer(request, VAULT_ADDRESS.toLowerCase()));
+    }
+
+    @Test
+    void testAccountLevelActionsSignWithNullVault() throws Exception {
+        exchange.setVaultAddress(VAULT_ADDRESS);
+
+        // usd > Integer.MAX_VALUE so the JSON round-trip keeps it a Long, matching
+        // the int64 the signer packed
+        exchange.subAccountTransfer("0x" + "E".repeat(40), true, 3_000_000_000L);
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.subAccountSpotTransfer("0x" + "E".repeat(40), false, "USDC", "100.5");
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+
+        exchange.vaultTransfer(VAULT_ADDRESS, true, 3_000_000_000L);
+        assertRecoveredWithNullVault(exchangeRequests.poll());
+    }
+
+    private void assertRecoveredWithNullVault(JsonNode request) throws Exception {
+        assertNotNull(request);
+        assertEquals(VAULT_ADDRESS.toLowerCase(), request.get("vaultAddress").asText());
+        assertEquals(walletAddress(), recoverL1Signer(request, null));
+    }
+
+    /**
+     * Recover the L1 signer address from a captured /exchange request, hashing the
+     * action with the given vault (null = Python parity for account-level actions).
+     */
+    private String recoverL1Signer(JsonNode request, String vault) throws Exception {
+        Map<String, Object> actionMap = JSONUtil.convertValue(request.get("action"), Map.class);
+        long nonce = request.get("nonce").asLong();
+        Long expiresAfter = request.has("expiresAfter") && !request.get("expiresAfter").isNull()
+                ? request.get("expiresAfter").asLong() : null;
+
+        byte[] hash = Signing.actionHash(actionMap, nonce, vault, expiresAfter);
+        Map<String, Object> phantomAgent = Signing.constructPhantomAgent(hash, false); // testnet -> source "b"
+        String typedJson = Signing.l1PayloadJson(phantomAgent);
+        byte[] digest = new StructuredDataEncoder(typedJson).hashStructuredData();
+        return recoverSigner(digest, request.get("signature"));
+    }
+
+    private String recoverSigner(byte[] digest, JsonNode signature) throws Exception {
+        byte[] r = Numeric.hexStringToByteArray(signature.get("r").asText());
+        byte[] s = Numeric.hexStringToByteArray(signature.get("s").asText());
+        byte v = (byte) signature.get("v").asInt();
+        BigInteger pubKey = Sign.signedMessageHashToKey(digest, new Sign.SignatureData(v, r, s));
+        return "0x" + Keys.getAddress(pubKey);
+    }
+
+    private String walletAddress() {
+        return Credentials.create(TEST_PRIVATE_KEY).getAddress();
+    }
+
+    // ==================== Python parity: approveAgent empty agentName ====================
+
+    @Test
+    void testApproveAgentSignsWithEmptyAgentName() throws Exception {
+        ApproveAgent result = exchange.approveAgent(null);
+        assertNotNull(result.getAgentPrivateKey());
+
+        JsonNode request = exchangeRequests.poll();
+        assertNotNull(request);
+        JsonNode postedAction = request.get("action");
+        // Posted action must NOT carry agentName (Python strips it after signing)
+        assertFalse(postedAction.has("agentName"));
+
+        Map<String, Object> message = JSONUtil.convertValue(postedAction, Map.class);
+
+        // Recovery succeeds when the typed data message includes agentName="" —
+        // proving the empty string participated in the signed hash
+        Map<String, Object> withEmpty = new LinkedHashMap<>(message);
+        withEmpty.put("agentName", "");
+        assertEquals(walletAddress(), recoverUserSignedSigner(withEmpty, request.get("signature")));
+
+        // And fails for any other agentName value
+        Map<String, Object> withOther = new LinkedHashMap<>(message);
+        withOther.put("agentName", "zzz");
+        assertNotEquals(walletAddress(), recoverUserSignedSigner(withOther, request.get("signature")));
+    }
+
+    @Test
+    void testApproveAgentWithNameKeepsAgentName() {
+        exchange.approveAgent("my-agent");
+        JsonNode postedAction = exchangeRequests.poll().get("action");
+        assertEquals("my-agent", postedAction.get("agentName").asText());
+    }
+
+    /**
+     * Recover the user-signed (EIP-712) signer address for the approveAgent typed
+     * data, using the given message (posted action + agentName variant).
+     */
+    private String recoverUserSignedSigner(Map<String, Object> message, JsonNode signature) throws Exception {
+        List<Map<String, Object>> signTypes = List.of(
+                Map.of("name", "hyperliquidChain", "type", "string"),
+                Map.of("name", "agentAddress", "type", "address"),
+                Map.of("name", "agentName", "type", "string"),
+                Map.of("name", "nonce", "type", "uint64"));
+        String typedJson = Signing.userSignedPayloadJson("HyperliquidTransaction:ApproveAgent", signTypes, message);
+        byte[] digest = new StructuredDataEncoder(typedJson).hashStructuredData();
+        return recoverSigner(digest, signature);
+    }
+
+    // ==================== Typed Info models ====================
+
+    @Test
+    void testTypedInfoModelsParse() {
+        Info info = client.getInfo();
+        String user = "0x" + "D".repeat(40);
+
+        assertEquals("10.5", info.userStakingSummaryTyped(user).getDelegated());
+        assertEquals(3, info.userStakingSummaryTyped(user).getNPendingWithdrawals());
+
+        assertEquals(1, info.userStakingDelegationsTyped(user).size());
+        assertEquals("0x" + "F".repeat(40), info.userStakingDelegationsTyped(user).get(0).getValidator());
+
+        assertEquals("0.5", info.userStakingRewardsTyped(user).get(0).getTotalAmount());
+        assertEquals(1755432100123L, info.delegatorHistoryTyped(user).get(0).getTime());
+
+        assertEquals("ETH", info.userFundingHistoryTyped(user, 0L, 1755432100123L).get(0).getDelta().getCoin());
+        assertEquals("deposit", info.userNonFundingLedgerUpdatesTyped(user, 0L, 1755432100123L)
+                .get(0).getDelta().get("type"));
+
+        assertEquals(999, info.userTwapSliceFillsTyped(user).get(0).getTwapId());
+        assertEquals("ETH", info.userTwapSliceFillsTyped(user).get(0).getFill().getCoin());
+
+        assertEquals("test", info.perpDexes().get(0).getName());
+        assertEquals("x", info.perpDexes().get(0).getExtensions().get("extra"));
+
+        assertEquals("v1", info.vaultDetailsTyped("0x" + "F".repeat(40), user).getName());
+        assertEquals("100", info.vaultDetailsTyped("0x" + "F".repeat(40), user).getFollowers().get(0).getVaultEquity());
+
+        assertEquals("TKN", info.spotDeployStateTyped(user).getStates().get(0).getSpec().getName());
+        assertEquals("2", info.spotDeployStateTyped(user).getGasAuction().getCurrentGas());
+
+        assertEquals("allTime", info.portfolioTyped(user).get(0).getPeriod());
+        assertEquals("1000", info.portfolioTyped(user).get(0).getData().getVlm());
+
+        assertEquals("subAccount", info.userRoleTyped(user).getRole());
+        assertEquals("0x" + "E".repeat(40), info.userRoleTyped(user).getData().getMaster());
+
+        assertEquals("ABC", info.queryReferralStateTyped(user).getReferredBy().getCode());
+        assertEquals(1755432100L, info.queryPerpDeployAuctionStatusTyped().getStartTimeSeconds());
+        assertEquals("0x" + "F".repeat(40), info.queryUserToMultiSigSignersTyped(user).get(0));
+        assertEquals("100", info.userVaultEquitiesTyped(user).get(0).getEquity());
+        assertEquals("agent1", info.extraAgentsTyped(user).get(0).getName());
+        assertTrue(info.queryUserDexAbstractionStateTyped(user));
     }
 }

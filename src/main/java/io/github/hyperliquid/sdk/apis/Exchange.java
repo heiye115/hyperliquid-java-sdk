@@ -1189,7 +1189,7 @@ public class Exchange {
      * @throws HypeError If the request fails
      */
     public JsonNode createSubAccount(String name) {
-        return postAction(action("createSubAccount", "name", name));
+        return postActionWithNullVault(action("createSubAccount", "name", name));
     }
 
     /**
@@ -1202,7 +1202,7 @@ public class Exchange {
      * @throws HypeError If the request fails
      */
     public JsonNode subAccountTransfer(String subAccountUser, boolean isDeposit, long usd) {
-        return postAction(action("subAccountTransfer",
+        return postActionWithNullVault(action("subAccountTransfer",
                 "subAccountUser", safeLower(subAccountUser),
                 "isDeposit", isDeposit,
                 "usd", usd));
@@ -1376,25 +1376,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public JsonNode setReferrer(String code) {
-        long nonce = Signing.getTimestampMs();
-        Long effectiveExpiresAfter = resolveEffectiveExpiresAfter(null);
-        Map<String, Object> action = new LinkedHashMap<>();
-        action.put("type", "setReferrer");
-        action.put("code", code);
-        Map<String, Object> signature = Signing.signL1Action(
-                apiWallet.getCredentials(),
-                action,
-                null,
-                nonce,
-                effectiveExpiresAfter,
-                isMainnet());
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("action", action);
-        payload.put("nonce", nonce);
-        payload.put("signature", signature);
-        payload.put("vaultAddress", calculateEffectiveVaultAddress(String.valueOf(action.getOrDefault("type", ""))));
-        payload.put("expiresAfter", effectiveExpiresAfter);
-        return hypeHttpClient.post("/exchange", payload);
+        return postActionWithNullVault(action("setReferrer", "code", code));
     }
 
     /**
@@ -1479,7 +1461,7 @@ public class Exchange {
      * @throws HypeError If the request fails
      */
     public JsonNode vaultTransfer(String vaultAddress, boolean isDeposit, long usd) {
-        return postAction(action("vaultTransfer",
+        return postActionWithNullVault(action("vaultTransfer",
                 "vaultAddress", safeLower(vaultAddress),
                 "isDeposit", isDeposit,
                 "usd", usd));
@@ -1736,15 +1718,20 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveAgent");
         action.put("agentAddress", agentAddress);
+        // Python SDK parity: the agentName field participates in the signature as an
+        // empty string when no name is given, and is only stripped from the posted
+        // action afterwards — omitting the key while signing breaks the hash.
+        action.put("agentName", name != null ? name : "");
         action.put("nonce", nonce);
-        if (name != null) {
-            action.put("agentName", name);
-        }
 
         Map<String, Object> signature = Signing.signKnownUserSignedAction(
                 apiWallet.getCredentials(),
                 action,
                 isMainnet());
+
+        if (name == null) {
+            action.remove("agentName");
+        }
 
         JsonNode resp = postActionWithSignature(action, signature, nonce);
         return new ApproveAgent(resp, agentPrivateKey, agentAddress);
@@ -1828,6 +1815,39 @@ public class Exchange {
         payload.put("signature", signature);
         payload.put("vaultAddress", effectiveVault);
         payload.put("expiresAfter", resolveEffectiveExpiresAfter(null));
+        return hypeHttpClient.post("/exchange", payload);
+    }
+
+    /**
+     * Send an L1 action that must be signed with a null vault, mirroring the
+     * official Python SDK (createSubAccount, subAccountTransfer,
+     * subAccountSpotTransfer, vaultTransfer, setReferrer): the backend ignores
+     * the vault for these account-level actions, so the signature hash must not
+     * include it — signing with a configured vault would be rejected.
+     * <p>
+     * The payload still carries the configured vaultAddress field, matching the
+     * Python SDK's {@code _post_action} wire format.
+     * </p>
+     *
+     * @param action L1 action map
+     * @return JSON response
+     */
+    private JsonNode postActionWithNullVault(Map<String, Object> action) {
+        long nonce = Signing.getTimestampMs();
+        Long effectiveExpiresAfter = resolveEffectiveExpiresAfter(null);
+        Map<String, Object> signature = Signing.signL1Action(
+                apiWallet.getCredentials(),
+                action,
+                null,
+                nonce,
+                effectiveExpiresAfter,
+                isMainnet());
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("action", action);
+        payload.put("nonce", nonce);
+        payload.put("signature", signature);
+        payload.put("vaultAddress", calculateEffectiveVaultAddress(String.valueOf(action.getOrDefault("type", ""))));
+        payload.put("expiresAfter", effectiveExpiresAfter);
         return hypeHttpClient.post("/exchange", payload);
     }
 
@@ -2370,7 +2390,7 @@ public class Exchange {
      */
 
     public JsonNode subAccountSpotTransfer(String subAccountUser, boolean isDeposit, String token, String amount) {
-        return postAction(action("subAccountSpotTransfer",
+        return postActionWithNullVault(action("subAccountSpotTransfer",
                 "subAccountUser", safeLower(subAccountUser),
                 "isDeposit", isDeposit,
                 "token", token,
