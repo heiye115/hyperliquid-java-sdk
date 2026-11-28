@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.examples.exchange.general;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
@@ -26,7 +26,7 @@ import java.util.List;
  */
 public class ComprehensiveExample {
 
-    public static void main(String[] args) throws JsonProcessingException {
+    public static void main(String[] args) throws JacksonException {
         // ==================== 1. Client Initialization ====================
         // Recommended: Use API Wallet for better security
         // API Wallet: Sub-wallet authorized by main wallet, with limited permissions, main private key not exposed

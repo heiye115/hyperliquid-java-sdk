@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.approve;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Response body for {@link io.github.hyperliquid.sdk.apis.Exchange#approveBuilderFee(String, String)}:

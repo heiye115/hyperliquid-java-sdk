@@ -1,62 +1,72 @@
 package io.github.hyperliquid.sdk.utils;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.TreeNode;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.databind.type.MapType;
-import com.fasterxml.jackson.databind.type.TypeFactory;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.TreeNode;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.*;
+import tools.jackson.databind.cfg.EnumFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.type.MapType;
+import tools.jackson.databind.type.TypeFactory;
 
 import java.io.IOException;
 import java.util.List;
 
 /**
- * Shared JSON utility methods backed by a single ObjectMapper instance.
+ * Shared JSON utility methods backed by a single JsonMapper instance.
  */
 public class JSONUtil {
 
-    private static final ObjectMapper mapper = createSharedMapper();
+    private static volatile JsonMapper mapper = createSharedMapper();
 
 
     /**
-     * Build and configure shared ObjectMapper.
+     * Build and configure shared JsonMapper.
      */
-    private static ObjectMapper createSharedMapper() {
-        // Create a shared ObjectMapper instance.
-        // ObjectMapper is thread-safe after configuration and should be reused globally.
-        ObjectMapper om = new ObjectMapper();
+    private static JsonMapper createSharedMapper() {
+        // builderWithJackson2Defaults() keeps Jackson 2.x defaults (e.g.
+        // FAIL_ON_NULL_FOR_PRIMITIVES and FAIL_ON_TRAILING_TOKENS off), then the
+        // flags below preserve this project's explicit 2.x settings.
+        return JsonMapper.builderWithJackson2Defaults()
+                // Ignore unknown JSON fields during deserialization.
+                // This prevents failures when external APIs (e.g. exchanges) add new fields.
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
-        // Ignore unknown JSON fields during deserialization.
-        // This prevents failures when external APIs (e.g. exchanges) add new fields.
-        om.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+                // When an unknown enum value is encountered, deserialize it as null
+                // instead of throwing an exception.
+                // This is critical for forward compatibility with evolving API enums.
+                .configure(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL, true)
 
-        // When an unknown enum value is encountered, deserialize it as null
-        // instead of throwing an exception.
-        // This is critical for forward compatibility with evolving API enums.
-        om.configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL, true);
+                // Deserialize floating-point numbers as BigDecimal instead of Double.
+                // This avoids precision loss for prices, sizes, and financial calculations.
+                .configure(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS, true)
 
-        // Deserialize floating-point numbers as BigDecimal instead of Double.
-        // This avoids precision loss for prices, sizes, and financial calculations.
-        om.configure(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS, true);
-
-        // Serialize date/time values using ISO-8601 format
-        // instead of numeric timestamps, improving readability and logging.
-        om.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
-        return om;
+                // 3.x serializes date/time values as ISO-8601 strings by default
+                // (the 2.x WRITE_DATES_AS_TIMESTAMPS switch no longer exists).
+                .build();
     }
 
 
     /**
-     * Register custom modules (e.g., JavaTimeModule, Jdk8Module, or custom serializers).
+     * Register custom modules (e.g., SimpleModule with custom serializers).
      * This method is thread-safe and should be registered uniformly at application startup.
      *
      * @param module Jackson module
      */
-    public static synchronized void registerModule(com.fasterxml.jackson.databind.Module module) {
+    public static synchronized void registerModule(JacksonModule module) {
         if (module != null) {
-            mapper.registerModule(module);
+            mapper = mapper.rebuild().addModule(module).build();
         }
+    }
+
+    /**
+     * Type factory of the shared mapper, for constructing generic types such as
+     * {@code Map<String, String>} (Jackson 3 removed {@code TypeFactory.defaultInstance()}).
+     *
+     * @return Shared TypeFactory
+     */
+    public static TypeFactory typeFactory() {
+        return mapper.getTypeFactory();
     }
 
     /**
@@ -64,9 +74,8 @@ public class JSONUtil {
      *
      * @param resp JSON string
      * @return Parsed JsonNode
-     * @throws JsonProcessingException If parsing fails
      */
-    public static JsonNode readTree(String resp) throws JsonProcessingException {
+    public static JsonNode readTree(String resp) {
         return mapper.readTree(resp);
     }
 
@@ -75,9 +84,8 @@ public class JSONUtil {
      *
      * @param payload Object to serialize
      * @return JSON string
-     * @throws JsonProcessingException If serialization fails
      */
-    public static String writeValueAsString(Object payload) throws JsonProcessingException {
+    public static String writeValueAsString(Object payload) {
         return mapper.writeValueAsString(payload);
     }
 
@@ -89,9 +97,8 @@ public class JSONUtil {
      * @param var2 Target type
      * @param <T>  Target generic type
      * @return Converted object
-     * @throws JsonProcessingException If conversion fails
      */
-    public static <T> T treeToValue(TreeNode var1, Class<T> var2) throws JsonProcessingException {
+    public static <T> T treeToValue(TreeNode var1, Class<T> var2) {
         return mapper.treeToValue(var1, var2);
     }
 
@@ -164,9 +171,8 @@ public class JSONUtil {
      *
      * @param action Object to serialize
      * @return JSON bytes
-     * @throws JsonProcessingException If serialization fails
      */
-    public static byte[] writeValueAsBytes(Object action) throws JsonProcessingException {
+    public static byte[] writeValueAsBytes(Object action) {
         return mapper.writeValueAsBytes(action);
     }
 
@@ -190,9 +196,8 @@ public class JSONUtil {
      * @param valueType Target type
      * @param <T>       Target generic type
      * @return Deserialized object
-     * @throws JsonProcessingException If deserialization fails
      */
-    public static <T> T readValue(String content, Class<T> valueType) throws JsonProcessingException {
+    public static <T> T readValue(String content, Class<T> valueType) {
         return mapper.readValue(content, valueType);
     }
 
@@ -205,7 +210,7 @@ public class JSONUtil {
      * @return Converted list
      */
     public static <T> List<T> toList(JsonNode jsonNode, Class<T> valueType) {
-        return mapper.convertValue(jsonNode, TypeFactory.defaultInstance().constructCollectionType(List.class, valueType));
+        return mapper.convertValue(jsonNode, mapper.getTypeFactory().constructCollectionType(List.class, valueType));
     }
 
 }

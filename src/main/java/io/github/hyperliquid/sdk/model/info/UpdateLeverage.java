@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.info;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#updateLeverage(String, boolean, int)}.

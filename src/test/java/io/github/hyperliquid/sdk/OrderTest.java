@@ -1,11 +1,11 @@
 package io.github.hyperliquid.sdk;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.info.*;
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +36,7 @@ public class OrderTest {
      * Market order placement
      **/
     @Test
-    public void testMarketOrder() throws JsonProcessingException {
+    public void testMarketOrder() throws JacksonException {
         Cloid auto = Cloid.auto();
         System.out.println("auto:" + auto);
         OrderRequest req = OrderRequest.Open.market("ETH", true, "0.02", auto);
@@ -48,7 +48,7 @@ public class OrderTest {
      * Market close position
      **/
     @Test
-    public void testMarketCloseOrder() throws JsonProcessingException {
+    public void testMarketCloseOrder() throws JacksonException {
         OrderRequest req = OrderRequest.Close.market("ETH", "0.01", Cloid.auto());
         Order order = client.getExchange().order(req);
         System.out.println(JSONUtil.writeValueAsString(order));
@@ -197,7 +197,7 @@ public class OrderTest {
      * bulkOrders.
      */
     @Test
-    public void testBulkNormalTpsl() throws JsonProcessingException {
+    public void testBulkNormalTpsl() throws JacksonException {
         OrderWithTpSlBuilder builder = OrderRequest.entryWithTpSl()
                 .cloid(Cloid.auto())
                 .perp("BTC")
@@ -221,7 +221,7 @@ public class OrderTest {
      * Combined order: add position-level take-profit/stop-loss using bulkOrders.
      */
     @Test
-    public void testBulkPositionTpsl() throws JsonProcessingException {
+    public void testBulkPositionTpsl() throws JacksonException {
         OrderWithTpSlBuilder builder = OrderRequest.entryWithTpSl()
                 .perp("ETH")
                 .closePosition("0.01", true)
@@ -232,7 +232,7 @@ public class OrderTest {
     }
 
     @Test
-    public void testBulkPositionTpsl2() throws JsonProcessingException {
+    public void testBulkPositionTpsl2() throws JacksonException {
         List<OrderRequest> orders = new ArrayList<>();
         orders.add(OrderRequest.builder().perp("BTC").sell("0.001").limitPrice("93000.0").orderType(TriggerOrderType.tp("93000.0", false)).reduceOnly().build());
         orders.add(OrderRequest.builder().perp("BTC").sell("0").limitPrice("90000.0").orderType(TriggerOrderType.sl("90000.0", true)).reduceOnly().build());
@@ -266,7 +266,7 @@ public class OrderTest {
      * Test stop loss close position
      */
     @Test
-    public void testStopLoss() throws JsonProcessingException {
+    public void testStopLoss() throws JacksonException {
         OrderRequest req = OrderRequest.Close.stopLoss("ETH", true, "0.01", "3500.0");
         Order order = client.getExchange().order(req);
         System.out.println(JSONUtil.writeValueAsString(order));
@@ -276,7 +276,7 @@ public class OrderTest {
      * Test take profit close position
      */
     @Test
-    public void testTakeProfit() throws JsonProcessingException {
+    public void testTakeProfit() throws JacksonException {
         OrderRequest req = OrderRequest.Close.takeProfit("ETH", true, "0.01", "3000.0");
         Order order = client.getExchange().order(req);
         System.out.println(JSONUtil.writeValueAsString(order));
@@ -307,7 +307,7 @@ public class OrderTest {
      * Test querying order status by address and order ID.
      */
     @Test
-    public void testOrderStatus() throws JsonProcessingException {
+    public void testOrderStatus() throws JacksonException {
         Info info = client.getInfo();
         OrderStatus orderStatus = info.orderStatus("0x...", 000L);
         System.out.println(JSONUtil.writeValueAsString(orderStatus));
@@ -320,7 +320,7 @@ public class OrderTest {
      * </p>
      */
     @Test
-    public void testTakeProfit2() throws JsonProcessingException {
+    public void testTakeProfit2() throws JacksonException {
         // Conditional limit take profit order
         OrderRequest req2 = OrderRequest.builder()
                 .perp("ETH")
@@ -340,7 +340,7 @@ public class OrderTest {
      * </p>
      */
     @Test
-    public void testStopLoss2() throws JsonProcessingException {
+    public void testStopLoss2() throws JacksonException {
         // Conditional limit stop loss order
         OrderRequest req2 = OrderRequest.builder()
                 .perp("ETH")
@@ -354,14 +354,14 @@ public class OrderTest {
     }
 
     @Test
-    public void testUserState() throws JsonProcessingException {
+    public void testUserState() throws JacksonException {
         ClearinghouseState clearinghouseState = client.getInfo().userState("0x...");
         System.out.println(JSONUtil.writeValueAsString(clearinghouseState));
 
     }
 
     @Test
-    public void testFrontendOpenOrders() throws JsonProcessingException {
+    public void testFrontendOpenOrders() throws JacksonException {
         List<FrontendOpenOrder> frontendOpenOrders = client.getInfo().frontendOpenOrders("0x...");
         System.out.println(JSONUtil.writeValueAsString(frontendOpenOrders));
     }
@@ -402,44 +402,44 @@ public class OrderTest {
 
 
     @Test
-    public void testSpotLimitBuy() throws JsonProcessingException {
+    public void testSpotLimitBuy() throws JacksonException {
         OrderRequest spotLimitBuy = OrderRequest.Open.spotLimitBuy("10000", "10000", "0.055");
         Order order = client.getExchange().order(spotLimitBuy);
         System.out.println(JSONUtil.writeValueAsString(order));
     }
 
     @Test
-    public void testSpotMeta() throws JsonProcessingException {
+    public void testSpotMeta() throws JacksonException {
         SpotMeta spotMeta = client.getInfo().spotMeta();
         System.out.println(JSONUtil.writeValueAsString(spotMeta));
     }
 
     @Test
-    public void testMeta() throws JsonProcessingException {
+    public void testMeta() throws JacksonException {
         Meta meta = client.getInfo().meta();
         System.out.println(JSONUtil.writeValueAsString(meta));
     }
 
     @Test
-    public void testCandleSnapshotLatest() throws JsonProcessingException {
+    public void testCandleSnapshotLatest() throws JacksonException {
         Candle candle = client.getInfo().candleSnapshotLatest("@1270", CandleInterval.MINUTE_1);
         System.out.println(JSONUtil.writeValueAsString(candle));
     }
 
     @Test
-    public void testl2Book() throws JsonProcessingException {
+    public void testl2Book() throws JacksonException {
         L2Book l2Book = client.getInfo().l2Book("BTC");
         System.out.println(JSONUtil.writeValueAsString(l2Book));
     }
 
     @Test
-    public void testUpdateLeverage() throws JsonProcessingException {
+    public void testUpdateLeverage() throws JacksonException {
         UpdateLeverage updateLeverage = client.getExchange().updateLeverage("xyz:SILVER", false, 3);
         System.out.println(JSONUtil.writeValueAsString(updateLeverage));
     }
 
     @Test
-    public void testComputeSlippagePrice() throws JsonProcessingException {
+    public void testComputeSlippagePrice() throws JacksonException {
         String price = client.getExchange().computeSlippagePrice("xyz:SILVER", true, "0.055");
         System.out.println(price);
     }

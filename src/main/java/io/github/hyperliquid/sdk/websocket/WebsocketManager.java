@@ -1,6 +1,7 @@
 package io.github.hyperliquid.sdk.websocket;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.model.subscription.ActiveSubscription;
 import io.github.hyperliquid.sdk.model.subscription.Subscription;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
@@ -8,7 +9,6 @@ import okhttp3.*;
 import okio.ByteString;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
@@ -406,7 +406,7 @@ public class WebsocketManager {
                             notifyCallbackError(identifier, msg, cbEx);
                         }
                     });
-                } catch (IOException e) {
+                } catch (JacksonException e) {
                     LOG.log(Level.FINE, "Failed to parse WS message: " + text, e);
                 }
             }

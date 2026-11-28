@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.approve;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * ApproveAgent wraps the return value of approveAgent:

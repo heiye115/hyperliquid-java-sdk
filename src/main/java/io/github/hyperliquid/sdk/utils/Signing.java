@@ -636,7 +636,7 @@ public final class Signing {
         full.put("message", phantomAgent);
         try {
             return JSONUtil.writeValueAsString(full);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new HypeError("Failed to build typed data json: " + e.getMessage());
         }
     }
@@ -704,7 +704,7 @@ public final class Signing {
         full.put("message", action);
         try {
             return JSONUtil.writeValueAsString(full);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new HypeError("Failed to build user-signed typed data json: " + e.getMessage());
         }
     }

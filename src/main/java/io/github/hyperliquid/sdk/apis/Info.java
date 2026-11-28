@@ -1,7 +1,6 @@
 package io.github.hyperliquid.sdk.apis;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.type.TypeFactory;
+import tools.jackson.databind.JsonNode;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.stats.CacheStats;
@@ -484,7 +483,7 @@ public class Info {
     public Map<String, String> allMids(String dex) {
         JsonNode node = postInfo(payload("allMids", "dex", dex));
         return JSONUtil.convertValue(node,
-                TypeFactory.defaultInstance().constructMapType(Map.class, String.class, String.class));
+                JSONUtil.typeFactory().constructMapType(Map.class, String.class, String.class));
     }
 
     /**
@@ -1863,7 +1862,7 @@ public class Info {
         String coin = coinNode.asText();
         String resolved = resolveSubscriptionCoin(coin);
         if (!resolved.equals(coin)) {
-            ((com.fasterxml.jackson.databind.node.ObjectNode) subscription).put("coin", resolved);
+            ((tools.jackson.databind.node.ObjectNode) subscription).put("coin", resolved);
         }
     }
 
@@ -2136,8 +2135,7 @@ public class Info {
      * @return List of approved builders (strings)
      */
     public List<String> approvedBuilders(String user) {
-        return JSONUtil.convertValue(postInfo(payload("approvedBuilders", "user", user)),
-                TypeFactory.defaultInstance().constructCollectionType(List.class, String.class));
+        return JSONUtil.toList(postInfo(payload("approvedBuilders", "user", user)), String.class);
     }
 
     /**

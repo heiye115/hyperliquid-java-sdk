@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.examples.exchange.orders;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.order.Order;
@@ -36,9 +36,9 @@ public class SpotOrdersExample {
      * </p>
      *
      * @param args Command line arguments (unused)
-     * @throws JsonProcessingException Thrown when printing JSON responses fails
+     * @throws JacksonException Thrown when printing JSON responses fails
      */
-    public static void main(String[] args) throws JsonProcessingException {
+    public static void main(String[] args) throws JacksonException {
         String primaryWalletAddress = System.getenv("PRIMARY_WALLET_ADDRESS");
         String apiWalletPrivateKey = System.getenv("API_WALLET_PRIVATE_KEY");
         if (primaryWalletAddress == null || apiWalletPrivateKey == null) {

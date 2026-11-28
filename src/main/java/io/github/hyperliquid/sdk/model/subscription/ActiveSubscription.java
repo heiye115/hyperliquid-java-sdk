@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.subscription;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.websocket.WebsocketManager;
 
 /**

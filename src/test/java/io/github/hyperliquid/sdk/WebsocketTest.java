@@ -1,7 +1,7 @@
 package io.github.hyperliquid.sdk;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.info.Candle;
 import io.github.hyperliquid.sdk.model.info.CandleInterval;
@@ -28,7 +28,7 @@ import java.util.Map;
  */
 public class WebsocketTest {
 
-    public static void main(String[] args) throws JsonProcessingException {
+    public static void main(String[] args) throws JacksonException {
         // Note: WebSocket subscription does not require private key, only subscribes to
         // public market data
         HyperliquidClient client = HyperliquidClient.builder()
@@ -44,7 +44,7 @@ public class WebsocketTest {
     }
 
     @Test
-    public void candleSnapshotByCount() throws JsonProcessingException {
+    public void candleSnapshotByCount() throws JacksonException {
         HyperliquidClient client = HyperliquidClient.builder()
                 // .testNetUrl()
                 // .addPrivateKey(TESTNET_PRIVATE_KEY)
@@ -55,7 +55,7 @@ public class WebsocketTest {
     }
 
     @Test
-    public void orderUpdates() throws JsonProcessingException {
+    public void orderUpdates() throws JacksonException {
         HyperliquidClient client = HyperliquidClient.builder()
                 .testNetUrl()
                 // .addPrivateKey(TESTNET_PRIVATE_KEY)

@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.apis;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.model.approve.ApproveAgent;
 import io.github.hyperliquid.sdk.model.approve.ApproveBuilderFee;
 import io.github.hyperliquid.sdk.model.info.ClearinghouseState;
@@ -1502,7 +1502,7 @@ public class Exchange {
         String signersJson;
         try {
             signersJson = JSONUtil.writeValueAsString(signers);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new HypeError("Failed to serialize multi-sig signers", e);
         }
         return convertToMultiSigUser(signersJson);
