@@ -1,0 +1,79 @@
+# Python SDK 同步追踪 (Sync Tracking: hyperliquid-python-sdk → hyperliquid-java-sdk)
+
+> 本文档追踪 Java SDK 与官方 Python SDK 的版本差异及对齐进度。
+> Java SDK 的自身增强特性（多钱包、缓存、WS 自动重连、typed model 等）不在追踪范围内。
+
+## 版本基线
+
+| 项目 | 版本 | 日期 |
+|---|---|---|
+| hyperliquid-python-sdk (参照) | **0.24.1** (`4e43627`) | 2026-11-25 |
+| hyperliquid-java-sdk (本仓库) | 0.2.25 → 0.2.26 | — |
+
+Python 参照源码位于 `docs/hyperliquid-python-sdk/`（vendor 副本，含完整 git 历史，可直接 diff 各 tag）。
+
+## 差异清单与状态
+
+| # | 优先级 | 差异点 | Python 来源 | 状态 |
+|---|---|---|---|---|
+| 1 | P0 | `Exchange.gossipPriorityBid(slotId, ip, maxGas)` 缺失 | 0.23.0 | ✅ 已实现 (0.2.26) |
+| 2 | P0 | multiSig 内嵌 `userSetAbstraction` 未做 wire 短码转换 (`disabled→i`, `unifiedAccount→u`, `portfolioMargin→p`) | 0.24.0 (#299) | ✅ 已实现 (0.2.26) |
+| 3 | P0 | `bulkOrders` 不支持 PriorityGrouping `{"p": int}` 分组 | 0.23.0 | ⏸ 暂缓（待确认） |
+| 4 | P0 | `webData2` 无 typed WebSocket 订阅类（identifier 路由已支持 raw subscribe） | types.py | ⏸ 暂缓（待确认） |
+| 5 | P1 | 滑点价格未做 5 位有效数字取整 + 小数位钳制（perp 6 / spot 8，HIP-3 perp 按 perp 处理） | 0.24.1 (#350) | ✅ 已实现 (0.2.26) |
+| 6 | P1 | 平仓辅助方法（closePositionMarket / closeAllPositions 等）不回退 vaultAddress 查仓；查仓未传 dex | `market_close` | ✅ 已实现 (0.2.26) |
+| 7 | P2 | `convertToMultiSigUser` 需调用方自行拼 JSON（Python 内部构造 signers） | — | ⏸ 暂缓（可选重载） |
+
+状态说明：
+- ✅ 已实现：代码 + 测试已合入。
+- ⏸ 暂缓：经确认暂不执行（#3/#4 为 P0 但未被选中；#7 为可选 API 形态对齐）。
+
+## 已确认无差异（Java 已覆盖，无需处理）
+
+- `spotMeta` 的 `evmContract` / `fullName` 字段、`UserFill` 的 `fee` / `tid` / `feeToken`、`AssetCtx` 的 `dayBaseVlm`
+- `perpDeploySetOracle` 的 `externalPerpPxs` 排序逻辑
+- `postAction` 对 `usdClassTransfer` / `sendAsset` 的 vaultAddress 排除
+- `Cloid.fromInt` / `to_raw` 等价物
+- 0.17.0 ~ 0.19.0 的 spotDeploy 变体与 Info 方法（staking 系列、`historicalOrders`、`portfolio`、`userRole`、`userRateLimit`、`userVaultEquities`、`userTwapSliceFills` 等）
+- `userSetAbstraction` 签名、`signMultiSigAction` 的 signatureChainId `0x66eee` 等签名管线
+
+## 已实现项说明
+
+### #1 gossipPriorityBid
+
+- `Exchange#gossipPriorityBid(int slotId, String ip, int maxGas)`，L1 签名，走统一 `postAction` 管线（nonce = 时间戳、vault 排除规则与 expiresAfter 自动生效）。
+- 测试：`ExchangePythonParityTest#testGossipPriorityBid`
+
+### #2 multiSig userSetAbstraction 短码转换
+
+- `UserAbstractionMode` 新增 `getWireValue()` / `fromValue(String)`。
+- `Exchange#toMultiSigPayloadAction(Map)`：仅当 innerAction 为 `userSetAbstraction` 且 abstraction 为全称时改写为短码，其余透传（与 Python `_multi_sig_payload_action` 一致）。
+- **顺带修复 `Signing#signMultiSigAction`**：原实现与 Python `sign_multi_sig_action` 不一致（错误地对 inner action 哈希、typed data 结构错误），任何 multiSig 调用都会抛 `ClassCastException`。现按 Python 重写：对去掉 `type` 的 envelope 做 `actionHash` → 以 `HyperliquidTransaction:SendMultiSig` 类型对 `{multiSigActionHash, nonce}` 做 user-signed 签名（signatureChainId 固定 `0x66eee`，与 Python 硬编码一致）。
+- 测试：`ExchangePythonParityTest#testMultiSigRewritesUserSetAbstractionToWireValue` / `#testMultiSigLeavesOtherActionsUnchanged` / `#testUserAbstractionModeWireValues`
+
+### #5 滑点取整（含 HIP-3 修复）
+
+- `Exchange#computeSlippagePrice(String, boolean, String, String)` 新增可选 `referencePx` 参考价重载。
+- `Exchange#roundSlippagePrice(double px, int assetId, int szDecimals)`（package-private static）：
+  5 位有效数字（HALF_EVEN，对应 Python `%.5g`）→ 小数位钳制 `(spot ? 8 : 6) - szDecimals`；
+  **spot 判定为 `10000 <= assetId < 110000`**，HIP-3 perp（≥110000）按 perp 6 位处理（Python #350 修复）。
+- 测试：`ExchangePythonParityTest#testRoundSlippagePrice*` + 端到端 `testComputeSlippagePriceEndToEnd`
+
+### #6 平仓辅助 vault 回退 + dex 透传
+
+- 新增 `Exchange#resolvePositionAccountAddress()`：`vaultAddress` 优先，否则 `primaryWalletAddress`（对齐 Python `market_close` 的 `vault_address > account_address > wallet`，Java 中 `account_address` 由 `ApiWallet.primaryWalletAddress` 承担）。
+- `inferSignedPosition` 查仓时透传 `extractDex(coin)`（对齐 Python 的 `user_state(address, dex)`）；`closeAllPositions` 同样使用回退地址。
+- 测试：`ExchangePythonParityTest#testClosePositionMarketUsesVaultAddress` / `#testClosePositionPassesDex`
+
+## 验证方式
+
+```bash
+mvn compile
+mvn test -Dtest=ExchangePythonParityTest
+```
+
+## 待办（未选中的暂缓项）
+
+- [ ] #3 PriorityGrouping：`bulkOrders` 增加 Map 分组重载（或 `GroupingType` 包装），wire 中原样传递 `grouping={"p": 1}`
+- [ ] #4 `WebData2Subscription` typed 订阅类 + 订阅解析路由注册
+- [ ] #7 `convertToMultiSigUser(List<String> authorizedUsers, int threshold)` 重载（内部排序 + 构造 signers JSON）

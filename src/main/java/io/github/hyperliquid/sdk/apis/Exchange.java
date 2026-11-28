@@ -594,7 +594,7 @@ public class Exchange {
      * @throws HypeError If the user state cannot be retrieved or parsed
      */
     private double inferSignedPosition(String coin) {
-        ClearinghouseState state = info.userState(apiWallet.getPrimaryWalletAddress().toLowerCase());
+        ClearinghouseState state = info.clearinghouseState(resolvePositionAccountAddress(), extractDex(coin));
         if (state == null || state.getAssetPositions() == null)
             return 0.0;
         for (ClearinghouseState.AssetPositions ap : state.getAssetPositions()) {
@@ -608,6 +608,22 @@ public class Exchange {
             }
         }
         return 0.0;
+    }
+
+    /**
+     * Resolve the account address whose positions the close helpers query.
+     * <p>
+     * Priority mirrors the official Python SDK's {@code market_close}: the vault
+     * address when one is set, otherwise the wallet's primary address.
+     * </p>
+     *
+     * @return Lowercase account address
+     */
+    private String resolvePositionAccountAddress() {
+        if (vaultAddress != null && !vaultAddress.isEmpty()) {
+            return vaultAddress.toLowerCase();
+        }
+        return apiWallet.getPrimaryWalletAddress().toLowerCase();
     }
 
     /**
@@ -1842,29 +1858,82 @@ public class Exchange {
 
     /**
      * Calculate price with slippage (string version).
+     * <p>
+     * The slippage-adjusted price is rounded to 5 significant figures and then
+     * clamped to the asset's maximum price decimals — 6 for perps (including
+     * HIP-3 builder-deployed perps) and 8 for spot, minus the asset's szDecimals —
+     * mirroring the official Python SDK's {@code _slippage_price} (see fix #350).
+     * </p>
      *
-     * @param coin     Coin name (e.g., "ETH")
+     * @param coin     Coin name (e.g., "ETH", "xyz:SP500")
      * @param isBuy    Whether it's a buy order
      * @param slippage Slippage ratio (e.g., "0.01" for 1%)
      * @return Calculated price as string
      * @throws HypeError If mid price is missing or number format is invalid
      */
     public String computeSlippagePrice(String coin, boolean isBuy, String slippage) {
-        String dex = extractDex(coin);
-        Map<String, String> mids = info.getCachedAllMids(dex);
-        String midStr = resolveMidPrice(coin, mids);
-        if (midStr == null) {
+        return computeSlippagePrice(coin, isBuy, slippage, null);
+    }
+
+    /**
+     * Calculate price with slippage based on an optional reference price.
+     * <p>
+     * When {@code referencePx} is null or empty, the cached mid price is used as
+     * the reference. Rounding rules are identical to
+     * {@link #computeSlippagePrice(String, boolean, String)}.
+     * </p>
+     *
+     * @param coin        Coin name (e.g., "ETH", "xyz:SP500")
+     * @param isBuy       Whether it's a buy order
+     * @param slippage    Slippage ratio (e.g., "0.01" for 1%)
+     * @param referencePx Optional reference price; null or empty uses the cached mid price
+     * @return Calculated price as string
+     * @throws HypeError If the reference/mid price is missing or number format is invalid
+     */
+    public String computeSlippagePrice(String coin, boolean isBuy, String slippage, String referencePx) {
+        String basePxStr;
+        if (referencePx != null && !referencePx.isEmpty()) {
+            basePxStr = referencePx;
+        } else {
+            basePxStr = resolveMidPrice(coin, info.getCachedAllMids(extractDex(coin)));
+        }
+        if (basePxStr == null) {
             throw new HypeError("Failed to get mid price for coin " + coin
                     + " (allMids returned empty or does not contain the coin)");
         }
         try {
-            double basePx = Double.parseDouble(midStr);
+            double basePx = Double.parseDouble(basePxStr);
             double slippageVal = Double.parseDouble(slippage);
             double resultPx = basePx * (isBuy ? (1.0 + slippageVal) : (1.0 - slippageVal));
-            return String.valueOf(resultPx);
+            return roundSlippagePrice(resultPx, info.nameToAsset(coin), info.getSzDecimals(coin));
         } catch (NumberFormatException e) {
-            throw new HypeError("Invalid number format. midPrice: " + midStr + ", slippage: " + slippage);
+            throw new HypeError("Invalid number format. midPrice: " + basePxStr + ", slippage: " + slippage);
         }
+    }
+
+    /**
+     * Round a slippage-adjusted price following the official Python SDK's
+     * {@code _slippage_price}: 5 significant figures, then clamp the decimal places
+     * to 6 (perps, including HIP-3 assets with ID &gt;= 110000) or 8 (spot) minus
+     * the asset's szDecimals.
+     * <p>
+     * Package-private so the rounding rules can be unit tested without network access.
+     * </p>
+     *
+     * @param px         Slippage-adjusted price
+     * @param assetId    Global asset ID of the coin
+     * @param szDecimals szDecimals of the asset
+     * @return Rounded price as plain decimal string
+     */
+    static String roundSlippagePrice(double px, int assetId, int szDecimals) {
+        // Spot assets occupy 10000..110000; HIP-3 builder-deployed perps start at
+        // 110000 and must be treated as perps (Python SDK fix #350)
+        boolean isSpot = assetId >= 10000 && assetId < 110000;
+        int decimals = (isSpot ? 8 : 6) - szDecimals;
+        return BigDecimal.valueOf(px)
+                .round(new MathContext(5, RoundingMode.HALF_EVEN))
+                .setScale(decimals, RoundingMode.HALF_EVEN)
+                .toPlainString();
     }
 
     private String extractDex(String coin) {
@@ -2011,7 +2080,7 @@ public class Exchange {
      */
     public BulkOrder closeAllPositions() {
         // Query all positions for the current account
-        ClearinghouseState state = info.userState(apiWallet.getPrimaryWalletAddress().toLowerCase());
+        ClearinghouseState state = info.userState(resolvePositionAccountAddress());
         if (state == null || state.getAssetPositions() == null || state.getAssetPositions().isEmpty()) {
             throw new HypeError("No positions to close");
         }
@@ -2172,7 +2241,7 @@ public class Exchange {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("multiSigUser", multiSigUser.toLowerCase());
         payload.put("outerSigner", apiWallet.getPrimaryWalletAddress().toLowerCase());
-        payload.put("action", innerAction);
+        payload.put("action", toMultiSigPayloadAction(innerAction));
         multiSigAction.put("payload", payload);
 
         // Sign
@@ -2204,6 +2273,35 @@ public class Exchange {
             List<Map<String, Object>> signatures,
             long nonce) {
         return multiSig(multiSigUser, innerAction, signatures, nonce, this.vaultAddress);
+    }
+
+    /**
+     * Rewrite a {@code userSetAbstraction} action nested inside a multiSig payload.
+     * <p>
+     * The chain requires the short wire values ({@code "i"}/{@code "u"}/{@code "p"})
+     * instead of the full action values ({@code "disabled"}/{@code "unifiedAccount"}/
+     * {@code "portfolioMargin"}) when the action is embedded in a multiSig payload.
+     * This mirrors the official Python SDK's {@code _multi_sig_payload_action}; all
+     * other actions pass through unchanged.
+     * </p>
+     *
+     * @param innerAction Inner action map
+     * @return Payload action map (the same map instance when no rewrite is needed)
+     */
+    private static Map<String, Object> toMultiSigPayloadAction(Map<String, Object> innerAction) {
+        if (!"userSetAbstraction".equals(innerAction.get("type"))) {
+            return innerAction;
+        }
+        if (!(innerAction.get("abstraction") instanceof String abstraction)) {
+            return innerAction;
+        }
+        UserAbstractionMode mode = UserAbstractionMode.fromValue(abstraction);
+        if (mode == null) {
+            return innerAction;
+        }
+        Map<String, Object> payloadAction = new LinkedHashMap<>(innerAction);
+        payloadAction.put("abstraction", mode.getWireValue());
+        return payloadAction;
     }
 
     /**
@@ -2545,6 +2643,27 @@ public class Exchange {
                 isMainnet());
 
         return postActionWithSignature(action, signature, nonce);
+    }
+
+    /**
+     * Submit a gossip priority bid for a validator gossip slot.
+     * <p>
+     * The bid is signed as a regular L1 action and submitted to the exchange,
+     * mirroring the official Python SDK's {@code gossip_priority_bid}.
+     * </p>
+     *
+     * @param slotId Gossip slot ID to bid on
+     * @param ip     IP address associated with the bid
+     * @param maxGas Maximum gas offered for the bid
+     * @return JSON response
+     */
+    public JsonNode gossipPriorityBid(int slotId, String ip, int maxGas) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "gossipPriorityBid");
+        action.put("slotId", slotId);
+        action.put("ip", ip);
+        action.put("maxGas", maxGas);
+        return postAction(action);
     }
 
     /**

@@ -28,10 +28,13 @@ public final class Signing {
     private static final String TESTNET_USER_SIGNATURE_CHAIN_ID = "0x66eee";
 
     /**
-     * Multi-signature chain IDs (different from user signature chain IDs)
+     * Multi-signature chain IDs (different from user signature chain IDs).
+     * <p>
+     * The Python SDK hardcodes the signature chain ID of the multiSig envelope to
+     * {@code 0x66eee} regardless of the network, so a testnet variant is not needed.
+     * </p>
      */
     public static final String MAINNET_MULTISIG_CHAIN_ID = "0x66eee";
-    private static final String TESTNET_MULTISIG_CHAIN_ID = "0x66eef";
 
     private static final String TYPE_USER_DEX_ABSTRACTION = "userDexAbstraction";
     private static final String TYPE_USD_SEND = "usdSend";
@@ -133,6 +136,14 @@ public final class Signing {
             field("hyperliquidChain", "string"),
             field("user", "address"),
             field("abstraction", "string"),
+            field("nonce", "uint64"));
+    /**
+     * Sign types for the multiSig envelope, mirroring the Python SDK's
+     * {@code MULTI_SIG_ENVELOPE_SIGN_TYPES}.
+     */
+    private static final List<Map<String, Object>> MULTI_SIG_ENVELOPE_SIGN_TYPES = List.of(
+            field("hyperliquidChain", "string"),
+            field("multiSigActionHash", "bytes32"),
             field("nonce", "uint64"));
 
     private static final Map<String, UserSignedActionSpec> USER_SIGNED_ACTION_SPECS = Map.ofEntries(
@@ -1025,75 +1036,24 @@ public final class Signing {
             long nonce,
             Long expiresAfter
     ) {
-        // 1. Extract payload
-        @SuppressWarnings("unchecked")
-        Map<String, Object> payload = (Map<String, Object>) multiSigAction.get("payload");
-        if (payload == null) {
-            throw new IllegalArgumentException("multiSigAction must contain 'payload'");
-        }
+        // Mirror the official Python SDK's sign_multi_sig_action:
+        // 1. Hash the envelope (the multiSig action without its "type" tag) with the
+        //    same actionHash rules used for L1 actions
+        Map<String, Object> actionWithoutType = new LinkedHashMap<>(multiSigAction);
+        actionWithoutType.remove("type");
+        byte[] hash = actionHash(actionWithoutType, nonce, vaultAddress, expiresAfter);
 
-        // 2. Extract inner action
-        @SuppressWarnings("unchecked")
-        Map<String, Object> innerAction = (Map<String, Object>) payload.get("action");
-        if (innerAction == null) {
-            throw new IllegalArgumentException("payload must contain 'action'");
-        }
-
-        // 3. Calculate hash of inner action (consistent with L1 action)
-        byte[] innerActionHash = actionHash(innerAction, nonce, vaultAddress, expiresAfter);
-
-        // 4. Construct multiSigActionHash: put innerActionHash into payload
-        Map<String, Object> enrichedPayload = new LinkedHashMap<>(payload);
-        enrichedPayload.put("multiSigActionHash", "0x" + Numeric.toHexStringNoPrefix(innerActionHash));
-
-        // 5. Construct EIP-712 TypedData
-        String chainId = isMainnet ? MAINNET_MULTISIG_CHAIN_ID : TESTNET_MULTISIG_CHAIN_ID;
-        Map<String, Object> domain = new LinkedHashMap<>();
-        domain.put("name", "Exchange");
-        domain.put("version", "1");
-        domain.put("chainId", chainId);
-        domain.put("verifyingContract", "0x0000000000000000000000000000000000000000");
-
-        // MultiSig EIP-712 types
-        Map<String, Object> multiSigType = new LinkedHashMap<>();
-        multiSigType.put("name", "multiSigUser");
-        multiSigType.put("type", "address");
-        Map<String, Object> outerSignerType = new LinkedHashMap<>();
-        outerSignerType.put("name", "outerSigner");
-        outerSignerType.put("type", "address");
-        Map<String, Object> actionType = new LinkedHashMap<>();
-        actionType.put("name", "action");
-        actionType.put("type", "string");
-        Map<String, Object> multiSigHashType = new LinkedHashMap<>();
-        multiSigHashType.put("name", "multiSigActionHash");
-        multiSigHashType.put("type", "bytes32");
-
-        Map<String, Object> types = new LinkedHashMap<>();
-        types.put("EIP712Domain", Arrays.asList(
-                Map.of("name", "name", "type", "string"),
-                Map.of("name", "version", "type", "string"),
-                Map.of("name", "chainId", "type", "string"),
-                Map.of("name", "verifyingContract", "type", "address")
-        ));
-        types.put("HyperliquidTransaction:MultiSig", Arrays.asList(
-                multiSigType,
-                outerSignerType,
-                actionType,
-                multiSigHashType
-        ));
-
-        Map<String, Object> typedData = new LinkedHashMap<>();
-        typedData.put("domain", domain);
-        typedData.put("types", types);
-        typedData.put("primaryType", "HyperliquidTransaction:MultiSig");
-        typedData.put("message", enrichedPayload);
-
-        // 6. EIP-712 signing (convert to JSON string)
-        try {
-            String typedDataJson = JSONUtil.writeValueAsString(typedData);
-            return signTypedData(wallet, typedDataJson);
-        } catch (Exception e) {
-            throw new HypeError("Failed to sign multi-sig action", e);
-        }
+        // 2. Sign the envelope {multiSigActionHash, nonce} as a user-signed action
+        //    with primary type "HyperliquidTransaction:SendMultiSig"
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("signatureChainId", MAINNET_MULTISIG_CHAIN_ID);
+        envelope.put("multiSigActionHash", Numeric.toHexString(hash));
+        envelope.put("nonce", nonce);
+        return signUserSignedAction(
+                wallet,
+                envelope,
+                MULTI_SIG_ENVELOPE_SIGN_TYPES,
+                "HyperliquidTransaction:SendMultiSig",
+                isMainnet);
     }
 }
