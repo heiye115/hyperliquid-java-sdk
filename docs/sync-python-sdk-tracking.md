@@ -8,7 +8,7 @@
 | 项目 | 版本 | 日期 |
 |---|---|---|
 | hyperliquid-python-sdk (参照) | **0.24.1** (`4e43627`) | 2026-11-25 |
-| hyperliquid-java-sdk (本仓库) | 0.2.25 → 0.2.26 | — |
+| hyperliquid-java-sdk (本仓库) | 0.2.25 | — |
 
 Python 参照源码位于 `docs/hyperliquid-python-sdk/`（vendor 副本，含完整 git 历史，可直接 diff 各 tag）。
 
@@ -16,17 +16,17 @@ Python 参照源码位于 `docs/hyperliquid-python-sdk/`（vendor 副本，含�
 
 | # | 优先级 | 差异点 | Python 来源 | 状态 |
 |---|---|---|---|---|
-| 1 | P0 | `Exchange.gossipPriorityBid(slotId, ip, maxGas)` 缺失 | 0.23.0 | ✅ 已实现 (0.2.26) |
-| 2 | P0 | multiSig 内嵌 `userSetAbstraction` 未做 wire 短码转换 (`disabled→i`, `unifiedAccount→u`, `portfolioMargin→p`) | 0.24.0 (#299) | ✅ 已实现 (0.2.26) |
-| 3 | P0 | `bulkOrders` 不支持 PriorityGrouping `{"p": int}` 分组 | 0.23.0 | ⏸ 暂缓（待确认） |
-| 4 | P0 | `webData2` 无 typed WebSocket 订阅类（identifier 路由已支持 raw subscribe） | types.py | ⏸ 暂缓（待确认） |
-| 5 | P1 | 滑点价格未做 5 位有效数字取整 + 小数位钳制（perp 6 / spot 8，HIP-3 perp 按 perp 处理） | 0.24.1 (#350) | ✅ 已实现 (0.2.26) |
-| 6 | P1 | 平仓辅助方法（closePositionMarket / closeAllPositions 等）不回退 vaultAddress 查仓；查仓未传 dex | `market_close` | ✅ 已实现 (0.2.26) |
-| 7 | P2 | `convertToMultiSigUser` 需调用方自行拼 JSON（Python 内部构造 signers） | — | ⏸ 暂缓（可选重载） |
+| 1 | P0 | `Exchange.gossipPriorityBid(slotId, ip, maxGas)` 缺失 | 0.23.0 | ✅ 已实现 |
+| 2 | P0 | multiSig 内嵌 `userSetAbstraction` 未做 wire 短码转换 (`disabled→i`, `unifiedAccount→u`, `portfolioMargin→p`) | 0.24.0 (#299) | ✅ 已实现 |
+| 3 | P0 | `bulkOrders` 不支持 PriorityGrouping `{"p": int}` 分组 | 0.23.0 | ✅ 已实现 |
+| 4 | P0 | `webData2` 无 typed WebSocket 订阅类（identifier 路由已支持 raw subscribe） | types.py | ⏸ 降级可选（raw subscribe 已可用） |
+| 5 | P1 | 滑点价格未做 5 位有效数字取整 + 小数位钳制（perp 6 / spot 8，HIP-3 perp 按 perp 处理） | 0.24.1 (#350) | ✅ 已实现 |
+| 6 | P1 | 平仓辅助方法（closePositionMarket / closeAllPositions 等）不回退 vaultAddress 查仓；查仓未传 dex | `market_close` | ✅ 已实现 |
+| 7 | P2 | `convertToMultiSigUser` 需调用方自行拼 JSON（Python 内部构造 signers） | — | ✅ 已实现 |
 
 状态说明：
 - ✅ 已实现：代码 + 测试已合入。
-- ⏸ 暂缓：经确认暂不执行（#3/#4 为 P0 但未被选中；#7 为可选 API 形态对齐）。
+- ⏸ 降级可选：功能已可用（raw subscribe），typed 类仅作 API 完备性优化。
 
 ## 已确认无差异（Java 已覆盖，无需处理）
 
@@ -35,7 +35,7 @@ Python 参照源码位于 `docs/hyperliquid-python-sdk/`（vendor 副本，含�
 - `postAction` 对 `usdClassTransfer` / `sendAsset` 的 vaultAddress 排除
 - `Cloid.fromInt` / `to_raw` 等价物
 - 0.17.0 ~ 0.19.0 的 spotDeploy 变体与 Info 方法（staking 系列、`historicalOrders`、`portfolio`、`userRole`、`userRateLimit`、`userVaultEquities`、`userTwapSliceFills` 等）
-- `userSetAbstraction` 签名、`signMultiSigAction` 的 signatureChainId `0x66eee` 等签名管线
+- `userSetAbstraction` / `userDexAbstraction` 等 user-signed 签名管线（multiSig 签名问题见 #2）
 
 ## 已实现项说明
 
@@ -72,8 +72,18 @@ mvn compile
 mvn test -Dtest=ExchangePythonParityTest
 ```
 
-## 待办（未选中的暂缓项）
+### #3 PriorityGrouping
 
-- [ ] #3 PriorityGrouping：`bulkOrders` 增加 Map 分组重载（或 `GroupingType` 包装），wire 中原样传递 `grouping={"p": 1}`
-- [ ] #4 `WebData2Subscription` typed 订阅类 + 订阅解析路由注册
-- [ ] #7 `convertToMultiSigUser(List<String> authorizedUsers, int threshold)` 重载（内部排序 + 构造 signers JSON）
+- 新增 `model/order/PriorityGrouping`（wire 格式 `{"p": <priorityBidId>}`）。
+- `Exchange#bulkOrders(List, Map, PriorityGrouping)` 新重载，wire 中原样传递 `grouping={"p": 12345}`；原 String 重载行为不变（公共管线提取为 `bulkOrdersInternal`）。
+- 与 #1 `gossipPriorityBid` 配套：先竞拍 gossip 槽位，再挂优先费订单（对齐 Python `priority_fees.py` 示例）。
+- 测试：`ExchangePythonParityTest#testBulkOrdersPriorityGrouping` / `#testBulkOrdersStringGroupingStillWorks`
+
+### #7 convertToMultiSigUser 重载
+
+- `Exchange#convertToMultiSigUser(List<String> authorizedUsers, int threshold)` 新重载：内部对 authorizedUsers 排序 + 构造 signers JSON 后委托原 String 版本（对齐 Python `convert_to_multi_sig_user`，消除调用方忘记排序的隐患）。
+- 测试：`ExchangePythonParityTest#testConvertToMultiSigUserOverloadSortsAndSerializesSigners`
+
+## 待办（降级可选）
+
+- [ ] #4 `WebData2Subscription` typed 订阅类 + 订阅解析路由注册（仅 API 完备性优化，raw `subscribe(JsonNode)` 已可用）

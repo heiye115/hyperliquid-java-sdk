@@ -724,6 +724,40 @@ public class Exchange {
      * @throws HypeError If any order validation fails
      */
     public BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping) {
+        return bulkOrdersInternal(requests, builder, grouping);
+    }
+
+    /**
+     * Batch order placement with priority grouping.
+     * <p>
+     * Sends {@code grouping} as the wire object {@code {"p": <priorityBidId>}} so the
+     * orders carry a gossip priority fee, mirroring the Python SDK's
+     * {@code bulk_orders(..., grouping={"p": 12345})}. Typically combined with
+     * {@link #gossipPriorityBid(int, String, int)} to bid for a gossip slot first.
+     * </p>
+     *
+     * @param requests Order request list
+     * @param builder  Optional builder parameters (can be null)
+     * @param grouping Priority grouping (can be null)
+     * @return BulkOrder response object
+     * @throws HypeError If any order validation fails
+     */
+    public BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping) {
+        return bulkOrdersInternal(requests, builder, grouping == null ? null : grouping.toWireMap());
+    }
+
+    /**
+     * Shared batch order pipeline: preprocess requests, resolve asset IDs, build the
+     * order action and submit it with the given grouping value.
+     *
+     * @param requests Order request list
+     * @param builder  Optional builder parameters (can be null)
+     * @param grouping Grouping value: a String ("na"/"normalTpsl"/"positionTpsl") or
+     *                 a wire Map (e.g. {"p": 12345}); null/empty means no override
+     * @return BulkOrder response object
+     * @throws HypeError If any order validation fails
+     */
+    private BulkOrder bulkOrdersInternal(List<OrderRequest> requests, Map<String, Object> builder, Object grouping) {
         List<OrderRequest> effectiveRequests = new ArrayList<>(requests.size());
         for (OrderRequest order : requests) {
             effectiveRequests.add(preprocessOrder(order));
@@ -734,7 +768,7 @@ public class Exchange {
             wires.add(Signing.orderRequestToOrderActionWire(assetId, order));
         }
         Map<String, Object> action = buildOrderAction(wires, builder);
-        if (grouping != null && !grouping.isEmpty()) {
+        if (grouping != null && !(grouping instanceof String s && s.isEmpty())) {
             action.put("grouping", grouping);
         }
         return JSONUtil.convertValue(postAction(action), BulkOrder.class);
@@ -790,7 +824,7 @@ public class Exchange {
      * @throws HypeError If any order validation fails
      */
     public BulkOrder bulkOrders(List<OrderRequest> requests) {
-        return bulkOrders(requests, null, null);
+        return bulkOrders(requests, null, (String) null);
     }
 
     /**
@@ -1298,6 +1332,32 @@ public class Exchange {
                 action,
                 isMainnet());
         return postActionWithSignature(action, signature, nonce);
+    }
+
+    /**
+     * Convert this wallet to a multi-sig user with a list of authorized signers.
+     * <p>
+     * Authorized users are sorted internally before the signers JSON is built,
+     * matching the Python SDK's {@code convert_to_multi_sig_user}.
+     * </p>
+     *
+     * @param authorizedUsers Authorized signer addresses (42-character hexadecimal format)
+     * @param threshold       Required number of signer approvals
+     * @return JSON response
+     */
+    public JsonNode convertToMultiSigUser(List<String> authorizedUsers, int threshold) {
+        List<String> sortedUsers = new ArrayList<>(authorizedUsers);
+        Collections.sort(sortedUsers);
+        Map<String, Object> signers = new LinkedHashMap<>();
+        signers.put("authorizedUsers", sortedUsers);
+        signers.put("threshold", threshold);
+        String signersJson;
+        try {
+            signersJson = JSONUtil.writeValueAsString(signers);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new HypeError("Failed to serialize multi-sig signers", e);
+        }
+        return convertToMultiSigUser(signersJson);
     }
 
     /**

@@ -3,7 +3,10 @@ package io.github.hyperliquid.sdk.apis;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.model.order.BulkOrder;
 import io.github.hyperliquid.sdk.model.order.Order;
+import io.github.hyperliquid.sdk.model.order.OrderRequest;
+import io.github.hyperliquid.sdk.model.order.PriorityGrouping;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
@@ -262,5 +265,41 @@ public class ExchangePythonParityTest {
                 .filter(r -> "clearinghouseState".equals(r.get("type").asText()))
                 .findFirst().orElseThrow();
         assertEquals("xyz", stateRequest.get("dex").asText());
+    }
+
+    // ==================== Item 3: priority grouping ====================
+
+    @Test
+    void testBulkOrdersPriorityGrouping() {
+        OrderRequest req = OrderRequest.Open.limit("ETH", true, "1", "3000", null);
+        BulkOrder result = exchange.bulkOrders(List.of(req), null, new PriorityGrouping(12345));
+        assertEquals("ok", result.getStatus());
+
+        JsonNode grouping = lastExchangeAction().get("grouping");
+        assertTrue(grouping.isObject());
+        assertEquals(12345, grouping.get("p").asInt());
+    }
+
+    @Test
+    void testBulkOrdersStringGroupingStillWorks() {
+        OrderRequest req = OrderRequest.Open.limit("ETH", true, "1", "3000", null);
+        BulkOrder result = exchange.bulkOrders(List.of(req), null, "normalTpsl");
+        assertEquals("ok", result.getStatus());
+        assertEquals("normalTpsl", lastExchangeAction().get("grouping").asText());
+    }
+
+    // ==================== Item 7: convertToMultiSigUser overload ====================
+
+    @Test
+    void testConvertToMultiSigUserOverloadSortsAndSerializesSigners() throws Exception {
+        exchange.convertToMultiSigUser(
+                List.of("0x" + "B".repeat(40), "0x" + "A".repeat(40)), 2);
+
+        JsonNode action = lastExchangeAction();
+        assertEquals("convertToMultiSigUser", action.get("type").asText());
+        JsonNode signers = JSONUtil.readTree(action.get("signers").asText());
+        assertEquals("0x" + "A".repeat(40), signers.get("authorizedUsers").get(0).asText());
+        assertEquals("0x" + "B".repeat(40), signers.get("authorizedUsers").get(1).asText());
+        assertEquals(2, signers.get("threshold").asInt());
     }
 }
