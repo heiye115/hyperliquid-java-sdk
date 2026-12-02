@@ -1,6 +1,5 @@
 package io.github.hyperliquid.sdk.apis;
 
-import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.model.approve.ApproveAgent;
 import io.github.hyperliquid.sdk.model.approve.ApproveBuilderFee;
 import io.github.hyperliquid.sdk.model.info.ClearinghouseState;
@@ -12,6 +11,7 @@ import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.model.userabstraction.UserSetAbstraction;
 import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
 import io.github.hyperliquid.sdk.utils.*;
+import tools.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -993,13 +993,13 @@ public class Exchange {
      * {@code retracementPx} must be non-null.
      * </p>
      *
-     * @param coin            Name of the coin/asset (e.g., "ETH")
-     * @param isBuy           Whether it's a buy order
-     * @param sz              Quantity (string)
-     * @param reduceOnly      Whether the order is reduce-only
-     * @param retracementPct  Retracement as a percent string (can be null)
-     * @param retracementPx   Retracement as an absolute price string (can be null)
-     * @param activationPx    Activation price (can be null, immediate activation)
+     * @param coin           Name of the coin/asset (e.g., "ETH")
+     * @param isBuy          Whether it's a buy order
+     * @param sz             Quantity (string)
+     * @param reduceOnly     Whether the order is reduce-only
+     * @param retracementPct Retracement as a percent string (can be null)
+     * @param retracementPx  Retracement as an absolute price string (can be null)
+     * @param activationPx   Activation price (can be null, immediate activation)
      * @return Trailing stop order response
      * @throws HypeError If the retracement arguments are not exactly one of pct/px
      */
@@ -1381,7 +1381,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public DefaultResponse sendAsset(String destination, String sourceDex, String destinationDex, String token, String amount,
-                              String fromSubAccount) {
+                                     String fromSubAccount) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "sendAsset");
@@ -1741,7 +1741,7 @@ public class Exchange {
      * @throws HypeError If the request fails
      */
     public DefaultResponse spotDeployRegisterHyperliquidity(int spot, double startPx, double orderSz, int nOrders,
-                                                     Integer nSeededLevels) {
+                                                            Integer nSeededLevels) {
         Map<String, Object> register = new LinkedHashMap<>();
         register.put("spot", spot);
         register.put("startPx", String.valueOf(startPx));
@@ -1819,6 +1819,32 @@ public class Exchange {
 
         JsonNode resp = postActionWithSignature(action, signature, nonce);
         return new ApproveAgent(resp, agentPrivateKey, agentAddress);
+    }
+
+    public JsonNode approveAgent(String name, String agentAddress) {
+        // Generate a 32-byte random private key (0x prefix)
+        byte[] bytes = new byte[32];
+        new java.security.SecureRandom().nextBytes(bytes);
+        String agentPrivateKey = "0x" + org.web3j.utils.Numeric.toHexStringNoPrefix(bytes);
+        org.web3j.crypto.Credentials agentCred = org.web3j.crypto.Credentials.create(agentPrivateKey);
+
+        long nonce = Signing.getTimestampMs();
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "approveAgent");
+        action.put("agentAddress", agentAddress);
+        action.put("agentName", name != null ? name : "");
+        action.put("nonce", nonce);
+
+        Map<String, Object> signature = Signing.signKnownUserSignedAction(
+                apiWallet.getCredentials(),
+                action,
+                isMainnet());
+
+        if (name == null) {
+            action.remove("agentName");
+        }
+        JsonNode resp = postActionWithSignature(action, signature, nonce);
+        return resp;
     }
 
     /**
