@@ -3,16 +3,21 @@ package io.github.hyperliquid.sdk;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.config.CacheConfig;
+import io.github.hyperliquid.sdk.model.approve.ApproveAgentSignRequest;
+import io.github.hyperliquid.sdk.model.sign.SignRequest;
+import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
 import io.github.hyperliquid.sdk.utils.Constants;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.HypeHttpClient;
+import io.github.hyperliquid.sdk.utils.Signing;
 import okhttp3.OkHttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.web3j.crypto.Credentials;
 import org.web3j.crypto.ECKeyPair;
 import org.web3j.utils.Numeric;
+import tools.jackson.databind.JsonNode;
 
 import java.math.BigInteger;
 import java.time.Duration;
@@ -170,6 +175,265 @@ public class HyperliquidClient {
             throw new HypeError("No wallets available. Please add at least one wallet.");
         }
         return apiWallets.getFirst().getPrimaryWalletAddress();
+    }
+
+    // ==================== External Signing (Two-Step) ====================
+
+    /**
+     * Build a ready-to-sign request for the given action without signing it.
+     * <p>
+     * Known user-signed action types (approveAgent, usdSend, withdraw, ...) are
+     * routed automatically; every other type goes the L1 path (orders, noop,
+     * ...). The action map must already contain all required fields including
+     * its timestamp field ({@code nonce}, or {@code time} for the usdSend /
+     * spotSend / withdraw3 family) — exactly like the corresponding
+     * {@link Exchange} methods build them.
+     * </p>
+     * <p>
+     * Hand {@link SignRequest#getTypedDataJson()} to an external signer
+     * (hardware wallet, KMS, browser-wallet frontend), then submit with
+     * {@link #postSignedAction(Map, long, Map)}.
+     * </p>
+     *
+     * @param action Action map (mutated in place for user-signed actions with
+     *               the signature metadata fields)
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildSignRequest(Map<String, Object> action) {
+        return buildSignRequest(action, Signing.getTimestampMs());
+    }
+
+    /**
+     * Build a ready-to-sign request with an explicit nonce (L1 actions).
+     * <p>
+     * For user-signed action types the action's own timestamp field is always
+     * used; the nonce parameter only binds L1 actions (e.g. {@code noop} with a
+     * custom nonce).
+     * </p>
+     *
+     * @param action Action map
+     * @param nonce  Nonce to bind for L1 actions (millisecond timestamp by convention)
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildSignRequest(Map<String, Object> action, long nonce) {
+        if (action == null) {
+            throw new HypeError("Action cannot be null.");
+        }
+        String type = String.valueOf(action.getOrDefault("type", ""));
+        if (Signing.supportsUserSignedActionType(type)) {
+            return Signing.buildUserSignedSignRequest(action, isMainnet());
+        }
+        // L1: vault/expiry default to null — pass them explicitly when needed
+        // (see postSignedAction overload).
+        return Signing.buildL1SignRequest(action, null, nonce, null, isMainnet());
+    }
+
+    /**
+     * Build a ready-to-sign approveAgent request for the external-signing
+     * workflow, generating a fresh agent private key.
+     * <p>
+     * The generated agent key must be persisted by the caller:
+     * {@link ApproveAgentSignRequest#getAgentPrivateKey()}.
+     * </p>
+     *
+     * @param name Optional agent name (for display purposes), can be null
+     * @return Sign request plus the generated agent private key/address
+     */
+    public ApproveAgentSignRequest buildApproveAgentSignRequest(String name) {
+        return buildApproveAgentSignRequest(name, null);
+    }
+
+    /**
+     * Build a ready-to-sign approveAgent request for the external-signing
+     * workflow, approving the given agent address.
+     *
+     * @param name         Optional agent name (for display purposes), can be null
+     * @param agentAddress Agent address to approve (0x prefix); null generates a
+     *                     fresh agent key
+     * @return Sign request plus the generated agent private key (null when the
+     *         agent address was supplied) and agent address
+     */
+    public ApproveAgentSignRequest buildApproveAgentSignRequest(String name, String agentAddress) {
+        String agentPrivateKey = null;
+        String effectiveAgentAddress = agentAddress;
+        if (effectiveAgentAddress == null || effectiveAgentAddress.trim().isEmpty()) {
+            byte[] bytes = new byte[32];
+            new java.security.SecureRandom().nextBytes(bytes);
+            agentPrivateKey = "0x" + org.web3j.utils.Numeric.toHexStringNoPrefix(bytes);
+            effectiveAgentAddress = org.web3j.crypto.Credentials.create(agentPrivateKey).getAddress();
+        }
+        long nonce = Signing.getTimestampMs();
+        Map<String, Object> message = new LinkedHashMap<>();
+        message.put("type", "approveAgent");
+        message.put("agentAddress", effectiveAgentAddress);
+        // The agentName field participates in the signature as an empty string
+        // when no name is given, and is dropped from the submitted action
+        // afterwards (Python SDK parity).
+        message.put("agentName", name != null ? name : "");
+        message.put("nonce", nonce);
+
+        SignRequest request = Signing.buildUserSignedSignRequest(message, isMainnet());
+        if (name == null) {
+            message.remove("agentName");
+        }
+        return new ApproveAgentSignRequest(message, nonce, request.getTypedDataJson(),
+                request.getPrimaryType(), agentPrivateKey, effectiveAgentAddress);
+    }
+
+    /**
+     * Build a ready-to-sign userSetAbstraction request (mirrors
+     * {@link Exchange#userSetAbstraction(String, UserAbstractionMode)}).
+     *
+     * @param user User address (0x prefix)
+     * @param mode Abstraction mode
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode) {
+        return buildUserSetAbstractionSignRequest(user, mode, null);
+    }
+
+    /**
+     * Build a ready-to-sign userSetAbstraction request with a custom EIP-712
+     * signature chain ID (mirrors
+     * {@link Exchange#userSetAbstraction(String, UserAbstractionMode, String)}).
+     *
+     * @param user              User address (0x prefix)
+     * @param mode              Abstraction mode
+     * @param signatureChainId  Optional EIP-712 chain ID in hexadecimal format; null uses the default
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode, String signatureChainId) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "userSetAbstraction");
+        action.put("user", user == null ? null : user.toLowerCase());
+        action.put("abstraction", mode.getValue());
+        if (signatureChainId != null && !signatureChainId.trim().isEmpty()) {
+            action.put("signatureChainId", signatureChainId);
+        }
+        action.put("nonce", Signing.getTimestampMs());
+        return Signing.buildUserSignedSignRequest(action, isMainnet());
+    }
+
+    /**
+     * Build a ready-to-sign approveBuilderFee request (mirrors
+     * {@link Exchange#approveBuilderFee(String, String)}).
+     *
+     * @param builder    Builder address (0x prefix)
+     * @param maxFeeRate Maximum fee rate as a string decimal
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildApproveBuilderFeeSignRequest(String builder, String maxFeeRate) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "approveBuilderFee");
+        action.put("builder", builder == null ? null : builder.toLowerCase());
+        action.put("maxFeeRate", maxFeeRate);
+        action.put("nonce", Signing.getTimestampMs());
+        return Signing.buildUserSignedSignRequest(action, isMainnet());
+    }
+
+    /**
+     * Build a ready-to-sign usdSend (USDC transfer) request (mirrors
+     * {@link Exchange#usdTransfer(String, String)}).
+     *
+     * @param destination Destination wallet address (0x prefix)
+     * @param amount      Amount as a string (e.g. "10.0")
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildUsdSendSignRequest(String destination, String amount) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "usdSend");
+        action.put("destination", destination);
+        action.put("amount", amount);
+        action.put("time", Signing.getTimestampMs());
+        return Signing.buildUserSignedSignRequest(action, isMainnet());
+    }
+
+    /**
+     * Build a ready-to-sign spotSend (spot token transfer) request (mirrors
+     * {@link Exchange#spotTransfer(String, String, String)}).
+     *
+     * @param destination Destination wallet address (0x prefix)
+     * @param token       Spot token name (e.g. "USDC")
+     * @param amount      Amount as a string
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildSpotSendSignRequest(String destination, String token, String amount) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "spotSend");
+        action.put("destination", destination);
+        action.put("token", token);
+        action.put("amount", amount);
+        action.put("time", Signing.getTimestampMs());
+        return Signing.buildUserSignedSignRequest(action, isMainnet());
+    }
+
+    /**
+     * Build a ready-to-sign withdraw3 (bridge withdraw) request (mirrors
+     * {@link Exchange#withdrawFromBridge(String, String)}).
+     *
+     * @param destination Destination wallet address (0x prefix)
+     * @param amount      Amount as a string
+     * @return Sign request ready for external signing
+     */
+    public SignRequest buildWithdraw3SignRequest(String destination, String amount) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "withdraw3");
+        action.put("destination", destination);
+        action.put("amount", amount);
+        action.put("time", Signing.getTimestampMs());
+        return Signing.buildUserSignedSignRequest(action, isMainnet());
+    }
+
+    /**
+     * Submit an externally signed action to {@code POST /exchange} (two-step
+     * flow, step 2). No wallet configuration is required.
+     * <p>
+     * Submit the exact {@link SignRequest#getAction()} together with
+     * {@link SignRequest#getNonce()} and the signature produced from
+     * {@link SignRequest#getTypedDataJson()}. Vault address and expiry default
+     * to null, matching the user-signed action semantics.
+     * </p>
+     *
+     * @param action    Action map in its final submit shape (as returned by the sign-request builder)
+     * @param nonce     The nonce used for signing (as returned by the sign-request builder)
+     * @param signature Map containing the r, s, v components of the signature
+     * @return Default exchange response
+     * @throws HypeError If the request fails
+     */
+    public JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature) {
+        return postSignedAction(action, nonce, signature, null, null);
+    }
+
+    /**
+     * Submit an externally signed action with explicit vault address and expiry
+     * (L1 actions where the vault participates in the action hash).
+     *
+     * @param action       Action map in its final submit shape
+     * @param nonce        The nonce used for signing
+     * @param signature    Map containing the r, s, v components of the signature
+     * @param vaultAddress Vault address used when building the sign request (may be null)
+     * @param expiresAfter Expiry timestamp used when building the sign request (may be null)
+     * @return Default exchange response
+     * @throws HypeError If the request fails
+     */
+    public JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature,
+                                     String vaultAddress, Long expiresAfter) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("action", action);
+        payload.put("nonce", nonce);
+        payload.put("signature", signature);
+        payload.put("vaultAddress", vaultAddress);
+        payload.put("expiresAfter", expiresAfter);
+        return hypeHttpClient.post("/exchange", payload);
+    }
+
+    /**
+     * Determine if the current network is mainnet.
+     *
+     * @return true if mainnet, false otherwise
+     */
+    private boolean isMainnet() {
+        return Constants.MAINNET_API_URL.equals(hypeHttpClient.getBaseUrl());
     }
 
     /**

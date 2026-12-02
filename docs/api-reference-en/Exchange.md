@@ -34,6 +34,10 @@ These two are the **raw escape-hatch APIs**, returning unparsed JsonNode; all ot
 
 User-signed actions (`signKnownUserSignedAction`) use internal `postActionWithSignature`, not the same path as plain `signL1Action` for all fields.
 
+## External signing (hardware wallet / KMS / browser wallet)
+
+Two-step flow lives on **`HyperliquidClient`** (works with a wallet-less `builder().build()` client — see `HyperliquidClient.md`): build the EIP-712 request → sign it externally → submit the `{r,s,v}` back. Dedicated builders exist for `approveAgent`, `userSetAbstraction`, `approveBuilderFee`, `usdSend`, `spotSend`, `withdraw3`; the generic `buildSignRequest` covers everything else.
+
 ## Orders and positions
 
 | Method | Description |
@@ -104,6 +108,7 @@ User-signed actions (`signKnownUserSignedAction`) use internal `postActionWithSi
 | `DefaultResponse cDeposit2(long wei)` | `cDeposit2` deposit (wei) |
 | `DefaultResponse hip3LiquidatorTransfer(String dex, long ntl, boolean isDeposit)` | Deposit/withdraw from an HIP-3 DEX's backstop liquidator address |
 | `ApproveAgent approveAgent(String name)` | Random agent key + `approveAgent`; returns new agent key/address |
+| `JsonNode approveAgent(String name, String agentAddress)` | Approve an existing agent address (in-process key signing) |
 | `DefaultResponse agentEnableDexAbstraction()` | Enable agent-side DEX abstraction |
 | `AgentSetAbstraction agentSetAbstraction(String abstraction)` | Agent abstraction mode (`"u"`/`"p"`/`"i"` etc., Python-aligned) |
 | `DefaultResponse userDexAbstraction(String user, boolean enabled)` | User-side DEX abstraction (user-signed) |

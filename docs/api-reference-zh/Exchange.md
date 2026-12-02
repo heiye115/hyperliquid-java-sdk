@@ -34,6 +34,10 @@
 
 用户签名类（EIP-712 `signKnownUserSignedAction`）通过内部 `postActionWithSignature` 提交，不经过 `signL1Action` 的同一分支。
 
+## 外部签名（硬件钱包 / KMS / 浏览器插件钱包）
+
+两步式流程位于 **`HyperliquidClient`**（`builder().build()` 零钱包客户端即可用，见 `HyperliquidClient.md`）：构建 EIP-712 待签请求 → 外部签名 → 提交 `{r,s,v}`。`approveAgent`、`userSetAbstraction`、`approveBuilderFee`、`usdSend`、`spotSend`、`withdraw3` 有专用构建方法，通用 `buildSignRequest` 兜底其余场景。
+
 ## 订单与持仓
 
 | 方法 | 说明 |
@@ -104,6 +108,7 @@
 | `DefaultResponse cDeposit2(long wei)` | `cDeposit2` 存款（wei） |
 | `DefaultResponse hip3LiquidatorTransfer(String dex, long ntl, boolean isDeposit)` | HIP-3 DEX 的 backstop liquidator 地址存取 |
 | `ApproveAgent approveAgent(String name)` | 随机生成 agent 私钥，用户签名 `approveAgent`；返回 `ApproveAgent`（含新 agent 私钥与地址） |
+| `JsonNode approveAgent(String name, String agentAddress)` | 批准指定 agent 地址（进程内私钥签名） |
 | `DefaultResponse agentEnableDexAbstraction()` | 启用 Agent 侧 Dex 抽象 |
 | `AgentSetAbstraction agentSetAbstraction(String abstraction)` | 设置 Agent 抽象模式（如与 Python 一致的 `"u"`/`"p"`/`"i"`） |
 | `DefaultResponse userDexAbstraction(String user, boolean enabled)` | 用户侧 Dex 抽象开关（用户签名） |

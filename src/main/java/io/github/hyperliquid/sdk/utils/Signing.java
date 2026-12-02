@@ -1,6 +1,7 @@
 package io.github.hyperliquid.sdk.utils;
 
 import io.github.hyperliquid.sdk.model.order.*;
+import io.github.hyperliquid.sdk.model.sign.SignRequest;
 import org.msgpack.core.MessageBufferPacker;
 import org.msgpack.core.MessagePack;
 import org.web3j.crypto.Credentials;
@@ -756,6 +757,77 @@ public final class Signing {
 
     public static boolean supportsUserSignedActionType(String actionType) {
         return USER_SIGNED_ACTION_SPECS.containsKey(actionType);
+    }
+
+    /**
+     * Build a ready-to-sign request for a known user-signed action without
+     * performing the signature — the returned EIP-712 TypedData JSON can be
+     * handed to any external signer (hardware wallet, KMS, browser wallet).
+     * <p>
+     * Mirrors {@link #signKnownUserSignedAction} up to the signing step:
+     * enriches the action with {@code signatureChainId}/{@code hyperliquidChain}
+     * (in place, same side effect as signing) and builds the identical typed
+     * data JSON that the in-process signer would hash.
+     * </p>
+     *
+     * @param action    Action map (must contain {@code type} and a timestamp
+     *                  field — {@code nonce}, or {@code time} for the usdSend /
+     *                  spotSend / withdraw3 family; mutated in place with the
+     *                  enrichment fields)
+     * @param isMainnet Whether the client targets mainnet
+     * @return Sign request carrying the submit-shape action, nonce and typed data JSON
+     * @throws HypeError If the action type is not a known user-signed action or the timestamp field is missing
+     */
+    public static SignRequest buildUserSignedSignRequest(Map<String, Object> action, boolean isMainnet) {
+        if (action == null) {
+            throw new HypeError("Action cannot be null.");
+        }
+        String actionType = String.valueOf(action.getOrDefault("type", ""));
+        UserSignedActionSpec spec = USER_SIGNED_ACTION_SPECS.get(actionType);
+        if (spec == null) {
+            throw new HypeError("Unsupported user-signed action type: " + actionType);
+        }
+        enrichUserSignedActionMetadata(action, isMainnet);
+        // Most user-signed actions carry "nonce"; the usdSend/spotSend/withdraw3
+        // family uses "time" (mirrors the Exchange methods and Python SDK).
+        Object nonceObj = action.get("nonce");
+        if (nonceObj == null) {
+            nonceObj = action.get("time");
+        }
+        if (nonceObj == null) {
+            throw new HypeError("nonce/time missing in user-signed action: " + actionType);
+        }
+        long nonce = Long.parseLong(String.valueOf(nonceObj));
+        String typedJson = userSignedPayloadJson(spec.primaryType(), spec.payloadTypes(), action);
+        return new SignRequest(action, nonce, typedJson, spec.primaryType());
+    }
+
+    /**
+     * Build a ready-to-sign request for an L1 action (order, cancel, leverage,
+     * transfer, ...) without performing the signature.
+     * <p>
+     * The typed data signs the phantom Agent envelope ({@code source} +
+     * {@code connectionId = actionHash}) — identical to what
+     * {@link #signL1Action} produces, minus the signature itself. The vault
+     * address and expiry participate in the action hash, so the submit step
+     * must reuse the same values (the SDK keeps them on the
+     * {@link io.github.hyperliquid.sdk.apis.Exchange} instance).
+     * </p>
+     *
+     * @param action       L1 action map
+     * @param vaultAddress Vault address used for hashing (may be null)
+     * @param nonce        Nonce bound to the request
+     * @param expiresAfter Expiry timestamp in milliseconds (may be null)
+     * @param isMainnet    Whether the client targets mainnet
+     * @return Sign request carrying the action, nonce and typed data JSON
+     */
+    @SuppressWarnings("unchecked")
+    public static SignRequest buildL1SignRequest(Object action, String vaultAddress, long nonce,
+                                                 Long expiresAfter, boolean isMainnet) {
+        byte[] hash = actionHash(action, nonce, vaultAddress, expiresAfter);
+        Map<String, Object> agent = constructPhantomAgent(hash, isMainnet);
+        String typedJson = l1PayloadJson(agent);
+        return new SignRequest((Map<String, Object>) action, nonce, typedJson, "Agent");
     }
 
     public static Map<String, Object> signUserSetAbstractionAction(Credentials credentials,

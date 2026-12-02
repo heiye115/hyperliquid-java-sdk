@@ -40,6 +40,32 @@ Duplicate wallets (same alias, same primary address, or same private key) are **
 
 Private key rules: non-empty hex, **64 characters** (`0x` allowed), must pass secp256k1 validation, or `HypeError`.
 
+## External signing (two-step flow — no wallet required)
+
+A plain `HyperliquidClient.builder().build()` (no wallets at all) supports the full hardware-wallet / KMS / browser-plugin workflow: **build → sign externally → submit**.
+
+| Method | Description |
+|--------|-------------|
+| `SignRequest buildSignRequest(Map<String, Object> action)` | Generic builder; routes known user-signed types automatically, everything else goes the L1 path. The action must carry its timestamp field (`nonce`, or `time` for usdSend/spotSend/withdraw3) |
+| `SignRequest buildSignRequest(Map<String, Object> action, long nonce)` | Explicit nonce for L1 actions (e.g. `noop`) |
+| `ApproveAgentSignRequest buildApproveAgentSignRequest(String name)` | approveAgent; SDK generates the agent key — persist `getAgentPrivateKey()` |
+| `ApproveAgentSignRequest buildApproveAgentSignRequest(String name, String agentAddress)` | approveAgent for an existing agent address |
+| `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode)` | userSetAbstraction (mirrors `Exchange.userSetAbstraction`) |
+| `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode, String signatureChainId)` | With custom EIP-712 `signatureChainId` |
+| `SignRequest buildApproveBuilderFeeSignRequest(String builder, String maxFeeRate)` | approveBuilderFee (mirrors `Exchange.approveBuilderFee`) |
+| `SignRequest buildUsdSendSignRequest(String destination, String amount)` | USDC transfer (mirrors `Exchange.usdTransfer`) |
+| `SignRequest buildSpotSendSignRequest(String destination, String token, String amount)` | Spot token transfer (mirrors `Exchange.spotTransfer`) |
+| `SignRequest buildWithdraw3SignRequest(String destination, String amount)` | Bridge withdraw (mirrors `Exchange.withdrawFromBridge`) |
+| `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature)` | Submit step: the exact `getAction()` + `getNonce()` from the sign request plus the external `{r,s,v}` |
+| `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature, String vaultAddress, Long expiresAfter)` | Submit with explicit vault/expiry (L1 flows where the vault participates in the action hash) |
+
+**Usage:** `SignRequest.getTypedDataJson()` is a complete standard EIP-712 document — sign it with a hardware wallet, KMS, or a browser plugin via `eth_signTypedData_v4` (OneKey/MetaMask display the Hyperliquid domain and chainId for auditing), then submit the `{r,s,v}` result. Verify the signer on your side with `Signing.recoverFromTypedData(typedDataJson, signature)`.
+
+**Semantics:**
+- Always submit `SignRequest.getAction()` as returned — for `approveAgent` with a null name it differs from the signed message (`agentName: ""` is signed but dropped on submit).
+- EIP-712 domains: L1 = `Exchange`/chainId `1337` (phantom agent); user-signed = `HyperliquidSignTransaction`/chainId `0x66eee`. Both are the official design.
+- L1 vault/expiry must match between build and submit (both are part of the action hash).
+
 ## Builder (`HyperliquidClient.Builder`)
 
 | Method | Description |
@@ -67,3 +93,8 @@ Private key rules: non-empty hex, **64 characters** (`0x` allowed), must pass se
 
 - Fields: `alias`, `primaryWalletAddress`, `apiWalletPrivateKey`; `Credentials` injected during normalization.
 - Constructors: `ApiWallet(alias, primary, pk)`, `ApiWallet(primary, pk)`, `ApiWallet(pk)`.
+
+## Sign request models (summary)
+
+- `SignRequest` (`io.github.hyperliquid.sdk.model.sign.SignRequest`): carries the submit-shape `action`, `nonce`, the EIP-712 `typedDataJson`, and `primaryType`.
+- `ApproveAgentSignRequest` (`io.github.hyperliquid.sdk.model.approve.ApproveAgentSignRequest extends SignRequest`): adds `agentPrivateKey` (null when the agent address was supplied) and `agentAddress`.

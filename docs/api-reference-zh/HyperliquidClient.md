@@ -40,6 +40,32 @@
 
 私钥要求：非空、十六进制、**64 字符**（可带 `0x` 前缀），且能通过椭圆曲线校验，否则抛 `HypeError`。
 
+## 外部签名（两步式 —— 零钱包即可用）
+
+`HyperliquidClient.builder().build()`（不注册任何钱包）即可完成硬件钱包 / KMS / 浏览器插件的完整流程：**构建 → 外部签名 → 提交**。
+
+| 方法 | 说明 |
+|------|------|
+| `SignRequest buildSignRequest(Map<String, Object> action)` | 通用构建；user-signed 类型自动路由，其余类型走 L1 路径。action 必须自带时间戳字段（`nonce`，usdSend/spotSend/withdraw3 家族为 `time`） |
+| `SignRequest buildSignRequest(Map<String, Object> action, long nonce)` | L1 动作显式 nonce（如 `noop`） |
+| `ApproveAgentSignRequest buildApproveAgentSignRequest(String name)` | approveAgent 待签请求，SDK 代生成 agent 私钥（须持久化 `getAgentPrivateKey()`） |
+| `ApproveAgentSignRequest buildApproveAgentSignRequest(String name, String agentAddress)` | 批准指定 agent 地址 |
+| `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode)` | userSetAbstraction（对齐 `Exchange.userSetAbstraction`） |
+| `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode, String signatureChainId)` | 自定义 EIP-712 `signatureChainId` |
+| `SignRequest buildApproveBuilderFeeSignRequest(String builder, String maxFeeRate)` | approveBuilderFee（对齐 `Exchange.approveBuilderFee`） |
+| `SignRequest buildUsdSendSignRequest(String destination, String amount)` | USDC 转账（对齐 `Exchange.usdTransfer`） |
+| `SignRequest buildSpotSendSignRequest(String destination, String token, String amount)` | 现货代币转账（对齐 `Exchange.spotTransfer`） |
+| `SignRequest buildWithdraw3SignRequest(String destination, String amount)` | 桥接提现（对齐 `Exchange.withdrawFromBridge`） |
+| `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature)` | 提交：原样传入待签请求的 `getAction()`+`getNonce()` 与外部 `{r,s,v}` |
+| `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature, String vaultAddress, Long expiresAfter)` | 显式 vault/expires 提交（vault 参与 action hash 的 L1 场景） |
+
+**用法**：`SignRequest.getTypedDataJson()` 是完整标准 EIP-712 文档 —— 交给硬件钱包、KMS 或浏览器插件（OneKey/MetaMask 的 `eth_signTypedData_v4`，界面会展示 Hyperliquid 域名与 chainId 供人工审计）签名后，把 `{r,s,v}` 提交回来。建议提交前用 `Signing.recoverFromTypedData(typedDataJson, signature)` 校验签名地址是否为预期主账户。
+
+**语义要点**：
+- 提交时必须原样使用 `SignRequest.getAction()` —— `approveAgent` 的 name 为 null 时，提交形态与签名 message 不同（`agentName: ""` 参与签名、提交时移除）。
+- EIP-712 域：L1 = `Exchange` / chainId `1337`（phantom agent）；user-signed = `HyperliquidSignTransaction` / chainId `0x66eee`，均为官方设计。
+- L1 的 vault/expires 参与 action hash，构建与提交两端必须一致。
+
 ## Builder（`HyperliquidClient.Builder`）
 
 | 方法 | 说明 |
@@ -67,3 +93,8 @@
 
 - 字段：`alias`、`primaryWalletAddress`、`apiWalletPrivateKey`；`Credentials` 由客户端在规范化时注入。
 - 构造：`ApiWallet(alias, primary, pk)`、`ApiWallet(primary, pk)`、`ApiWallet(pk)`。
+
+## 待签请求模型（简要）
+
+- `SignRequest`（`io.github.hyperliquid.sdk.model.sign.SignRequest`）：携带提交形态的 `action`、`nonce`、EIP-712 `typedDataJson` 与 `primaryType`。
+- `ApproveAgentSignRequest`（`io.github.hyperliquid.sdk.model.approve.ApproveAgentSignRequest extends SignRequest`）：附加 `agentPrivateKey`（指定 agent 地址时为 null）与 `agentAddress`。
