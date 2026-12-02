@@ -10,6 +10,7 @@ import org.web3j.crypto.Sign;
 import org.web3j.utils.Numeric;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.util.*;
 
 /**
@@ -283,6 +284,27 @@ public final class Signing {
      */
     public static long getTimestampMs() {
         return System.currentTimeMillis();
+    }
+
+    /**
+     * Randomly generated wallet: a fresh 32-byte secp256k1 key pair.
+     *
+     * @param privateKey 0x-prefixed hex private key (persist it)
+     * @param address    0x-prefixed derived address
+     */
+    public record GeneratedWallet(String privateKey, String address) {}
+
+    /**
+     * Generate a fresh random wallet (32-byte private key + derived address).
+     *
+     * @return Generated wallet with 0x-prefixed private key and address
+     */
+    public static GeneratedWallet generateWallet() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        String privateKey = "0x" + Numeric.toHexStringNoPrefix(bytes);
+        String address = Credentials.create(privateKey).getAddress();
+        return new GeneratedWallet(privateKey, address);
     }
 
     /**

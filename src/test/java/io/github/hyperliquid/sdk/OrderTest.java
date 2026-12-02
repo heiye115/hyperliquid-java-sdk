@@ -1,14 +1,19 @@
 package io.github.hyperliquid.sdk;
 
 import io.github.hyperliquid.sdk.apis.Info;
+import io.github.hyperliquid.sdk.model.approve.ApproveAgentSignRequest;
 import io.github.hyperliquid.sdk.model.info.*;
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
+import io.github.hyperliquid.sdk.utils.Signing;
 import org.junit.jupiter.api.Test;
+import org.web3j.crypto.Credentials;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -442,5 +447,52 @@ public class OrderTest {
     public void testComputeSlippagePrice() throws JacksonException {
         String price = client.getExchange().computeSlippagePrice("xyz:SILVER", true, "0.055");
         System.out.println(price);
+    }
+
+    /**
+     * Two-step external signing flow on live testnet:
+     * backend builds the EIP-712 request with a wallet-less client,
+     * a simulated OneKey frontend signs the typed data JSON,
+     * the backend submits the signature.
+     * <p>
+     * Set the master private key in the {@code privateKey} field (or the
+     * {@code PRIVATE_KEY} environment variable) before running.
+     */
+    @Test
+    public void testExternalSigningWithSimulatedOneKey() throws JacksonException {
+        String masterKey = System.getenv("PRIVATE_KEY") != null ? System.getenv("PRIVATE_KEY") : privateKey;
+        if ("your_private_key_here".equals(masterKey)) {
+            throw new IllegalStateException(
+                    "Set your master private key: OrderTest.privateKey field or the PRIVATE_KEY env var");
+        }
+        Credentials master = Credentials.create(masterKey);
+        String masterAddress = master.getAddress();
+
+        // Backend: wallet-less client — the master key never enters the SDK.
+        HyperliquidClient backend = HyperliquidClient.builder()
+                .testNetUrl()
+                .skipWs(true)
+                .build();
+
+        // Step 1: backend builds the sign request (SDK generates a fresh agent key).
+        ApproveAgentSignRequest req = backend.buildApproveAgentSignRequest("onekey-demo");
+        System.out.println("==== Step 1: sign request built by backend ====");
+        System.out.println("agentAddress (approved): " + req.getAgentAddress());
+        System.out.println("agentPrivateKey (persist it!): " + req.getAgentPrivateKey());
+        System.out.println("typedDataJson for OneKey: " + req.getTypedDataJson());
+
+        // Step 2: simulated OneKey frontend — eth_signTypedData_v4 on the typed
+        // data JSON with the master key held outside the SDK.
+        Map<String, Object> signature = Signing.signTypedData(master, req.getTypedDataJson());
+        String recovered = Signing.recoverFromTypedData(req.getTypedDataJson(), signature);
+        System.out.println("==== Step 2: simulated OneKey signature ====");
+        System.out.println("recovered signer: " + recovered);
+        assertEquals(masterAddress, recovered);
+
+        // Step 3: backend submits the signature.
+        JsonNode resp = backend.postSignedAction(req.getAction(), req.getNonce(), signature);
+        System.out.println("==== Step 3: submitted response ====");
+        System.out.println(JSONUtil.writeValueAsString(resp));
+        assertEquals("ok", resp.path("status").asText());
     }
 }

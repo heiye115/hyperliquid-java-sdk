@@ -1791,12 +1791,10 @@ public class Exchange {
      * @return Server response and generated Agent private key/address
      */
     public ApproveAgent approveAgent(String name) {
-        // Generate a 32-byte random private key (0x prefix)
-        byte[] bytes = new byte[32];
-        new java.security.SecureRandom().nextBytes(bytes);
-        String agentPrivateKey = "0x" + org.web3j.utils.Numeric.toHexStringNoPrefix(bytes);
-        org.web3j.crypto.Credentials agentCred = org.web3j.crypto.Credentials.create(agentPrivateKey);
-        String agentAddress = agentCred.getAddress();
+        // Generate a fresh random agent wallet (0x-prefixed private key + address)
+        Signing.GeneratedWallet agent = Signing.generateWallet();
+        String agentPrivateKey = agent.privateKey();
+        String agentAddress = agent.address();
 
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
@@ -1822,12 +1820,6 @@ public class Exchange {
     }
 
     public JsonNode approveAgent(String name, String agentAddress) {
-        // Generate a 32-byte random private key (0x prefix)
-        byte[] bytes = new byte[32];
-        new java.security.SecureRandom().nextBytes(bytes);
-        String agentPrivateKey = "0x" + org.web3j.utils.Numeric.toHexStringNoPrefix(bytes);
-        org.web3j.crypto.Credentials agentCred = org.web3j.crypto.Credentials.create(agentPrivateKey);
-
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveAgent");

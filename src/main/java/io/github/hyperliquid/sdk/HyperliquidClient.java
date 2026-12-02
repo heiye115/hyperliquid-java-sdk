@@ -257,10 +257,9 @@ public class HyperliquidClient {
         String agentPrivateKey = null;
         String effectiveAgentAddress = agentAddress;
         if (effectiveAgentAddress == null || effectiveAgentAddress.trim().isEmpty()) {
-            byte[] bytes = new byte[32];
-            new java.security.SecureRandom().nextBytes(bytes);
-            agentPrivateKey = "0x" + org.web3j.utils.Numeric.toHexStringNoPrefix(bytes);
-            effectiveAgentAddress = org.web3j.crypto.Credentials.create(agentPrivateKey).getAddress();
+            Signing.GeneratedWallet agent = Signing.generateWallet();
+            agentPrivateKey = agent.privateKey();
+            effectiveAgentAddress = agent.address();
         }
         long nonce = Signing.getTimestampMs();
         Map<String, Object> message = new LinkedHashMap<>();
