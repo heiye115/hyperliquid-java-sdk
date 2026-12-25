@@ -54,13 +54,12 @@ public class QuickStartReadOnly {
     private static final Logger LOGGER = LoggerFactory.getLogger(QuickStartReadOnly.class);
 
     public static void main(String[] args) {
-        HyperliquidClient client = HyperliquidClient.builder()
-                .build(); // 默认主网
-
-        Info info = client.getInfo();
-        L2Book l2Book = info.l2Book("ETH");
-        LOGGER.info("最优卖价: {}", l2Book.getLevels().get(0).get(0));
-        LOGGER.info("最优买价: {}", l2Book.getLevels().get(1).get(0));
+        try (HyperliquidClient client = HyperliquidClient.builder().build()) { // 默认主网
+            Info info = client.getInfo();
+            L2Book l2Book = info.l2Book("ETH");
+            LOGGER.info("最优卖价: {}", l2Book.getLevels().get(0).get(0));
+            LOGGER.info("最优买价: {}", l2Book.getLevels().get(1).get(0));
+        }
     }
 }
 ```
@@ -85,20 +84,20 @@ public class QuickStartTrade {
 
     public static void main(String[] args) {
         String privateKey = System.getenv("HYPERLIQUID_PRIVATE_KEY");
-        HyperliquidClient client = HyperliquidClient.builder()
+        try (HyperliquidClient client = HyperliquidClient.builder()
                 .addPrivateKey(privateKey)
-                .build();
+                .build()) {
+            Exchange exchange = client.getExchange();
+            OrderRequest request = OrderRequest.builder()
+                    .perp("ETH")
+                    .buy("0.01")
+                    .limitPrice("1500")
+                    .gtc()
+                    .build();
 
-        Exchange exchange = client.getExchange();
-        OrderRequest request = OrderRequest.builder()
-                .perp("ETH")
-                .buy("0.01")
-                .limitPrice("1500")
-                .gtc()
-                .build();
-
-        Order order = exchange.order(request);
-        LOGGER.info("下单响应: {}", JSONUtil.writeValueAsString(order));
+            Order order = exchange.order(request);
+            LOGGER.info("下单响应: {}", JSONUtil.writeValueAsString(order));
+        }
     }
 }
 ```
@@ -115,9 +114,8 @@ public class QuickStartTrade {
 // 完整配置示例
 HyperliquidClient client = HyperliquidClient.builder()
         // 网络选择
-        // 默认主网，无需额外配置
-        // .testNetUrl() // 如需测试网请启用此行
-        // 或 .baseUrl("https://api.hyperliquid.xyz")
+        // 为兼容旧代码默认仍连接主网；新代码建议显式调用 mainNetUrl()/testNetUrl()
+        .mainNetUrl()
         
         // --- 钱包管理 ---
         // 方案一: 添加单个主私钥
@@ -130,7 +128,7 @@ HyperliquidClient client = HyperliquidClient.builder()
         
         // --- 性能优化 ---
         // 启动时会自动预热缓存，仅在对启动耗时极其敏感时才建议关闭
-        // .disableAutoWarmUpCache()
+        .autoWarmUpCache(true)
 
         // --- Builder-deployed DEX (用于订阅 "xyz:SP500" 等符号的 WebSocket 数据) ---
         // .perpDexs(List.of("xyz"))
@@ -142,7 +140,7 @@ HyperliquidClient client = HyperliquidClient.builder()
         // 为底层 OkHttpClient 设置统一超时（单位：秒，作用于连接/读/写）
         .timeout(15)
         
-        // 构建不可变的客户端实例
+        // 构建客户端实例
         .build();
 
 // 为不同钱包获取交易实例
@@ -177,6 +175,17 @@ meta.getUniverse().stream()
     .filter(asset -> "ETH".equals(asset.getName()))
     .findFirst()
     .ifPresent(ethAsset -> LOGGER.info("ETH 的最大杠杆: {}", ethAsset.getMaxLeverage()));
+```
+
+**Optional 查询:**
+
+对于数据不存在时返回空/`null` 的接口，优先使用显式的 `findXxx` 方法：
+
+```java
+info.findVaultDetails(vaultAddress, userAddress)
+    .ifPresent(details -> LOGGER.info("Vault 名称: {}", details.getName()));
+info.findLatestCandle("ETH", CandleInterval.MINUTE_1)
+    .ifPresent(candle -> LOGGER.info("收盘价: {}", candle.getClosePrice()));
 ```
 
 **获取借贷状态:**
@@ -233,10 +242,32 @@ BulkOrder bulkResponse = exchange.bulkOrders(orders);
 
 ```java
 ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
+req.setBuy(false);
 req.setLimitPx("86200.0");
 req.setSz("0.001");
 ModifyOrder result = exchange.modifyOrder(req);
 ```
+
+**修改订单并跟踪替换单:**
+
+```java
+ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
+req.setBuy(false);
+req.setLimitPx("86200.0");
+req.setSz("0.001");
+req.setOrderType(LimitOrderType.gtc());
+
+// Hyperliquid 的 modify 成功响应不包含替换单 oid。
+// SDK 会附加 Cloid 并轮询 orderStatusByCloid。
+ModifyOrderReceipt receipt = exchange.modifyOrderTracked(req);
+if (receipt.status() == ModifyOrderTrackingStatus.OPEN) {
+    long replacementOid = receipt.replacementOid();
+}
+```
+
+原始 `req` 不会被修改；自动生成的跟踪 Cloid 可通过 `receipt.cloid()` 获取。
+`TIMEOUT` 表示交易所已接受 modify，但 SDK 未在配置时间内观察到替换单。
+修改订单的数量和价格会按下单接口相同的 tick/lot 规则规范化。
 
 **取消订单:**
 
@@ -250,6 +281,57 @@ Cancel cancelResponse = exchange.cancel("ETH", oid);
 ```java
 UpdateLeverage leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20倍杠杆，逐仓模式
 ```
+
+调整逐仓保证金时，推荐使用 coin 在前的新 API：
+
+```java
+exchange.updateIsolatedMargin("ETH", new BigDecimal("10.5"));
+```
+
+旧的 `updateIsolatedMargin(String amount, String coinName)` 已标记 deprecated，因为参数顺序容易误读。
+
+**显式检查订单结果：**
+
+Hyperliquid 可能返回 HTTP 200，但订单内部状态是失败。typed response 提供了辅助方法：
+
+```java
+Order order = exchange.order(request);
+if (!order.isSuccess()) {
+    throw new IllegalStateException(order.getFirstError());
+}
+// 或者：
+order.requireSuccess();
+```
+
+`BulkOrder` 也有相同方法；批量订单中任意子订单失败时，`requireSuccess()` 会抛异常。
+
+**Spot 市价单可能部分成交：**
+
+Spot market 实际提交为 IOC limit order。请使用结果对象核对请求量和成交量：
+
+```java
+MarketOrderResult result = exchange.spotMarketBuyWithResult("PURR/USDC", "100");
+if (!result.fullyFilled()) {
+    LOGGER.warn("部分成交: requested={}, filled={}", result.requestedSz(), result.filledSz());
+}
+```
+
+**显式批量下单方法：**
+
+```java
+BulkOrder response = exchange.bulkOrderRequests(List.of(order1, order2));
+BulkOrder groupedResponse = exchange.bulkOrderGroup(orderGroup);
+```
+
+**配置 HTTP 日志：**
+
+```java
+HyperliquidClient client = HyperliquidClient.builder()
+    .httpLogMode(HttpLogMode.BASIC) // OFF、BASIC、SUMMARY、FULL
+    .build();
+```
+
+`FULL` 是兼容旧行为，DEBUG 级别输出完整请求/响应；`BASIC` 只输出 endpoint、状态和耗时。任何模式都不会输出私钥。
 
 ### 实时数据 (WebSocket)
 
@@ -293,6 +375,17 @@ try {
     }
 }
 ```
+
+
+### 测试
+
+```bash
+export HYPERLIQUID_TEST_PRIVATE_KEY="0x您的测试网私钥"
+mvn test
+```
+
+设置该环境变量后，`HyperliquidClientTest` 会执行测试网只读集成检查；未设置时自动跳过。
+`OrderTest` 和 `WebsocketTest` 是手动测试套件，默认禁用，因为它们会创建长时间订阅或提交订单。
 
 
 ## 📄 许可协议

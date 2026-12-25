@@ -210,6 +210,9 @@ public class JSONUtil {
      * @return Converted list
      */
     public static <T> List<T> toList(JsonNode jsonNode, Class<T> valueType) {
+        if (jsonNode == null || jsonNode.isNull() || jsonNode.isMissingNode()) {
+            return new java.util.ArrayList<>();
+        }
         return mapper.convertValue(jsonNode, mapper.getTypeFactory().constructCollectionType(List.class, valueType));
     }
 

@@ -6,6 +6,7 @@ import io.github.hyperliquid.sdk.model.info.*;
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import io.github.hyperliquid.sdk.utils.Signing;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.web3j.crypto.Credentials;
 import tools.jackson.core.JacksonException;
@@ -19,15 +20,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Comprehensive test for order placement and closing logic.
+ * Manual live-trading test suite.
+ * <p>
+ * These methods intentionally place, modify and cancel orders on testnet, and
+ * many use placeholder order ids. They are disabled from ordinary CI because
+ * execution depends on a funded account and would create real testnet state.
+ * Remove {@code @Disabled} locally after configuring a test key.
+ * </p>
  */
+@Disabled("manual live-trading suite; requires HYPERLIQUID_TEST_PRIVATE_KEY and funded testnet account")
 public class OrderTest {
 
     /**
-     * Private key (testnet)
-     * your_private_key_here
+     * Private key (testnet), read from the environment for local manual runs.
      */
-    String privateKey = "your_private_key_here";
+    String privateKey = System.getenv("HYPERLIQUID_TEST_PRIVATE_KEY");
 
     /**
      * Unified client (testnet)
@@ -35,6 +42,8 @@ public class OrderTest {
     HyperliquidClient client = HyperliquidClient.builder()
             .testNetUrl()
             .addPrivateKey(privateKey)
+            .skipWs(true)
+            .disableAutoWarmUpCache()
             .build();
 
     /**

@@ -54,13 +54,12 @@ public class QuickStartReadOnly {
     private static final Logger LOGGER = LoggerFactory.getLogger(QuickStartReadOnly.class);
 
     public static void main(String[] args) {
-        HyperliquidClient client = HyperliquidClient.builder()
-                .build(); // Defaults to mainnet
-
-        Info info = client.getInfo();
-        L2Book l2Book = info.l2Book("ETH");
-        LOGGER.info("Top ask: {}", l2Book.getLevels().get(0).get(0));
-        LOGGER.info("Top bid: {}", l2Book.getLevels().get(1).get(0));
+        try (HyperliquidClient client = HyperliquidClient.builder().build()) { // Defaults to mainnet
+            Info info = client.getInfo();
+            L2Book l2Book = info.l2Book("ETH");
+            LOGGER.info("Top ask: {}", l2Book.getLevels().get(0).get(0));
+            LOGGER.info("Top bid: {}", l2Book.getLevels().get(1).get(0));
+        }
     }
 }
 ```
@@ -85,20 +84,20 @@ public class QuickStartTrade {
 
     public static void main(String[] args) {
         String privateKey = System.getenv("HYPERLIQUID_PRIVATE_KEY");
-        HyperliquidClient client = HyperliquidClient.builder()
+        try (HyperliquidClient client = HyperliquidClient.builder()
                 .addPrivateKey(privateKey)
-                .build();
+                .build()) {
+            Exchange exchange = client.getExchange();
+            OrderRequest request = OrderRequest.builder()
+                    .perp("ETH")
+                    .buy("0.01")
+                    .limitPrice("1500")
+                    .gtc()
+                    .build();
 
-        Exchange exchange = client.getExchange();
-        OrderRequest request = OrderRequest.builder()
-                .perp("ETH")
-                .buy("0.01")
-                .limitPrice("1500")
-                .gtc()
-                .build();
-
-        Order order = exchange.order(request);
-        LOGGER.info("Order response: {}", JSONUtil.writeValueAsString(order));
+            Order order = exchange.order(request);
+            LOGGER.info("Order response: {}", JSONUtil.writeValueAsString(order));
+        }
     }
 }
 ```
@@ -115,9 +114,9 @@ The `HyperliquidClient.builder()` provides a fluent API for configuration.
 // Full configuration example
 HyperliquidClient client = HyperliquidClient.builder()
         // Network selection
-        // Default is mainnet, no extra configuration required
-        // .testNetUrl() // Enable this line for testnet
-        // or .baseUrl("https://api.hyperliquid.xyz")
+        // Default is mainnet for compatibility; call mainNetUrl()/testNetUrl()
+        // explicitly whenever possible
+        .mainNetUrl()
 
         // --- Wallet Management ---
         // Option 1: Add a single main private key
@@ -130,7 +129,7 @@ HyperliquidClient client = HyperliquidClient.builder()
 
         // --- Performance ---
         // Cache warm-up is enabled by default; disable only when startup latency is critical
-        // .disableAutoWarmUpCache()
+        .autoWarmUpCache(true)
 
         // --- Builder-deployed DEX (for WebSocket subscriptions to symbols like "xyz:SP500") ---
         // .perpDexs(List.of("xyz"))
@@ -142,7 +141,7 @@ HyperliquidClient client = HyperliquidClient.builder()
         // Set timeout (seconds) for the underlying OkHttpClient (applies to connect/read/write)
         .timeout(15)
 
-        // Build the immutable client instance
+        // Build the client instance
         .build();
 
 // Accessing exchange instances for different wallets
@@ -177,6 +176,18 @@ meta.getUniverse().stream()
     .filter(asset -> "ETH".equals(asset.getName()))
     .findFirst()
     .ifPresent(ethAsset -> LOGGER.info("Max leverage for ETH: {}", ethAsset.getMaxLeverage()));
+```
+
+**Optional queries:**
+
+For endpoints that return an empty/null body when data is absent, prefer the
+explicit `findXxx` methods:
+
+```java
+info.findVaultDetails(vaultAddress, userAddress)
+    .ifPresent(details -> LOGGER.info("Vault name: {}", details.getName()));
+info.findLatestCandle("ETH", CandleInterval.MINUTE_1)
+    .ifPresent(candle -> LOGGER.info("Close: {}", candle.getClosePrice()));
 ```
 
 **Get Borrow/Lend State:**
@@ -233,10 +244,33 @@ BulkOrder bulkResponse = exchange.bulkOrders(orders);
 
 ```java
 ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
+req.setBuy(false);
 req.setLimitPx("86200.0");
 req.setSz("0.001");
 ModifyOrder result = exchange.modifyOrder(req);
 ```
+
+**Modify and track the replacement order:**
+
+```java
+ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
+req.setBuy(false);
+req.setLimitPx("86200.0");
+req.setSz("0.001");
+req.setOrderType(LimitOrderType.gtc());
+
+// Hyperliquid's modify response does not contain the replacement oid.
+// The SDK attaches a Cloid and polls orderStatusByCloid for you.
+ModifyOrderReceipt receipt = exchange.modifyOrderTracked(req);
+if (receipt.status() == ModifyOrderTrackingStatus.OPEN) {
+    long replacementOid = receipt.replacementOid();
+}
+```
+
+The original `req` is not mutated; generated tracking Cloids are exposed on
+`receipt.cloid()`. `TIMEOUT` means the exchange accepted the modify, but the
+SDK could not observe the replacement within the configured window. Modify
+size and price are normalized with the same tick/lot rules as order placement.
 
 **Cancel an Order:**
 
@@ -250,6 +284,62 @@ Cancel cancelResponse = exchange.cancel("ETH", oid);
 ```java
 UpdateLeverage leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20x leverage, isolated margin
 ```
+
+For isolated margin, prefer the coin-first API:
+
+```java
+exchange.updateIsolatedMargin("ETH", new BigDecimal("10.5"));
+```
+
+The legacy `updateIsolatedMargin(String amount, String coinName)` method is
+deprecated because its parameter order is easy to misread.
+
+**Check an order explicitly:**
+
+Hyperliquid can return HTTP 200 with an order-level error. The typed response
+provides helpers so callers do not have to inspect nested JSON manually:
+
+```java
+Order order = exchange.order(request);
+if (!order.isSuccess()) {
+    throw new IllegalStateException(order.getFirstError());
+}
+// Or use:
+order.requireSuccess();
+```
+
+The same helpers are available on `BulkOrder`. For a batch, `requireSuccess()`
+fails if any child order failed.
+
+**Spot market orders can partially fill:**
+
+Spot market orders are submitted as IOC limit orders. Use the result helper to
+compare requested and executed size:
+
+```java
+MarketOrderResult result = exchange.spotMarketBuyWithResult("PURR/USDC", "100");
+if (!result.fullyFilled()) {
+    LOGGER.warn("Partial fill: requested={}, filled={}", result.requestedSz(), result.filledSz());
+}
+```
+
+**Explicit batch methods:**
+
+```java
+BulkOrder response = exchange.bulkOrderRequests(List.of(order1, order2));
+BulkOrder groupedResponse = exchange.bulkOrderGroup(orderGroup);
+```
+
+**Configure HTTP logging:**
+
+```java
+HyperliquidClient client = HyperliquidClient.builder()
+    .httpLogMode(HttpLogMode.BASIC) // OFF, BASIC, SUMMARY, or FULL
+    .build();
+```
+
+`FULL` is the legacy behavior and logs complete bodies at DEBUG level. `BASIC`
+logs endpoint/status/duration only. Private keys are never logged.
 
 ### Real-time Data (WebSocket)
 
@@ -292,6 +382,18 @@ try {
     }
 }
 ```
+
+
+### Testing
+
+```bash
+export HYPERLIQUID_TEST_PRIVATE_KEY="0xYourTestnetPrivateKey"
+mvn test
+```
+
+`HyperliquidClientTest` runs live read-only testnet checks when this variable is set
+and is skipped otherwise. `OrderTest` and `WebsocketTest` are manual suites; they
+are disabled by default because they create long-running subscriptions or submit orders.
 
 
 ## 📄 License

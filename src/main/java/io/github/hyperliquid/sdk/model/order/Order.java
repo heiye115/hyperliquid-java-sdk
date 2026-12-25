@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk.model.order;
 
+import io.github.hyperliquid.sdk.utils.HypeError;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,6 +29,72 @@ public class Order {
 
     public Response getResponse() {
         return response;
+    }
+
+    /**
+     * Returns whether every returned order status is successful.
+     * <p>
+     * An HTTP 200 response may still contain an order-level error, so callers
+     * should not rely solely on {@link #getStatus()}.
+     * </p>
+     *
+     * @return true when top-level status is ok and no nested order error exists
+     */
+    public boolean isSuccess() {
+        if (!"ok".equalsIgnoreCase(status)) {
+            return false;
+        }
+        List<Statuses> statuses = statuses();
+        for (Statuses item : statuses) {
+            if (item.getError() != null && !item.getError().isBlank()) {
+                return false;
+            }
+            if (item.getResting() == null && item.getFilled() == null) {
+                return false;
+            }
+        }
+        return !statuses.isEmpty();
+    }
+
+    /**
+     * Returns the first order-level error text, if present.
+     *
+     * @return nested exchange error text, or null when successful
+     */
+    public String getFirstError() {
+        for (Statuses item : statuses()) {
+            if (item.getError() != null && !item.getError().isBlank()) {
+                return item.getError();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Throws if the exchange rejected this order at the order level.
+     *
+     * @throws HypeError when the response is missing, top-level status is not ok,
+     *                   or a nested order status contains an error
+     */
+    public void requireSuccess() {
+        if (!"ok".equalsIgnoreCase(status)) {
+            throw new HypeError("Exchange returned order status " + status
+                    + (getFirstError() == null ? "" : ": " + getFirstError()));
+        }
+        String error = getFirstError();
+        if (error != null) {
+            throw new HypeError("Order rejected: " + error);
+        }
+        if (statuses().isEmpty()) {
+            throw new HypeError("Exchange returned no order status.");
+        }
+    }
+
+    private List<Statuses> statuses() {
+        if (response == null || response.getData() == null || response.getData().getStatuses() == null) {
+            return new ArrayList<>();
+        }
+        return response.getData().getStatuses();
     }
 
     public void setResponse(Response response) {

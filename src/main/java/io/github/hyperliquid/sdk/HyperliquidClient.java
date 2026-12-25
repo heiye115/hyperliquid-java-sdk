@@ -10,6 +10,7 @@ import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
 import io.github.hyperliquid.sdk.utils.Constants;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.HypeHttpClient;
+import io.github.hyperliquid.sdk.utils.HttpLogMode;
 import io.github.hyperliquid.sdk.utils.Signing;
 import okhttp3.OkHttpClient;
 import org.slf4j.Logger;
@@ -31,7 +32,7 @@ import java.util.stream.Collectors;
  * instances, enabling multi-wallet management and alias-based routing.
  * </p>
  */
-public class HyperliquidClient {
+public class HyperliquidClient implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(HyperliquidClient.class);
 
@@ -96,6 +97,18 @@ public class HyperliquidClient {
      */
     public synchronized List<ApiWallet> getApiWallets() {
         return Collections.unmodifiableList(new ArrayList<>(apiWallets));
+    }
+
+    /**
+     * Releases WebSocket resources owned by this client.
+     * <p>
+     * The client should not be used for subscriptions after this method is called.
+     * REST calls may remain usable, but closing is the intended terminal operation.
+     * </p>
+     */
+    @Override
+    public void close() {
+        info.closeWs();
     }
 
     /**
@@ -578,8 +591,11 @@ public class HyperliquidClient {
         if (privateKey == null) {
             return "";
         }
-        String normalizedKey = privateKey.startsWith("0x") ? privateKey.substring(2) : privateKey;
-        return normalizedKey.toLowerCase(Locale.ROOT);
+        String trimmed = privateKey.trim();
+        if (trimmed.regionMatches(true, 0, "0x", 0, 2)) {
+            trimmed = trimmed.substring(2);
+        }
+        return trimmed.toLowerCase(Locale.ROOT);
     }
 
     private static String canonicalizeAlias(String alias) {
@@ -613,7 +629,8 @@ public class HyperliquidClient {
             throw new HypeError("ApiWallet cannot be null.");
         }
         validatePrivateKey(apiWallet.getApiWalletPrivateKey());
-        Credentials credentials = Credentials.create(apiWallet.getApiWalletPrivateKey());
+        String normalizedKey = normalizePrivateKey(apiWallet.getApiWalletPrivateKey());
+        Credentials credentials = Credentials.create(normalizedKey);
         apiWallet.setCredentials(credentials);
         String normalizedPrimaryAddress = canonicalizeAddress(apiWallet.getPrimaryWalletAddress());
         if (normalizedPrimaryAddress == null) {
@@ -633,7 +650,10 @@ public class HyperliquidClient {
             throw new HypeError("Private key cannot be null or empty.");
         }
 
-        String normalizedKey = privateKey.startsWith("0x") ? privateKey.substring(2) : privateKey;
+        String trimmedKey = privateKey.trim();
+        String normalizedKey = trimmedKey.regionMatches(true, 0, "0x", 0, 2)
+                ? trimmedKey.substring(2)
+                : trimmedKey;
 
         if (!normalizedKey.matches("^[0-9a-fA-F]+$")) {
             throw new HypeError("Private key contains invalid characters. Must be hex.");
@@ -644,7 +664,7 @@ public class HyperliquidClient {
         }
 
         try {
-            BigInteger keyInt = Numeric.toBigInt(privateKey);
+            BigInteger keyInt = Numeric.toBigInt(normalizedKey);
             ECKeyPair.create(keyInt);
         } catch (Exception e) {
             throw new HypeError("Invalid private key: cryptographic validation failed.", e);
@@ -703,6 +723,11 @@ public class HyperliquidClient {
         private boolean autoWarmUpCache = true;
 
         /**
+         * HTTP logging verbosity. Default is FULL for backward compatibility.
+         */
+        private HttpLogMode httpLogMode = HttpLogMode.FULL;
+
+        /**
          * List of perp DEX names to preload during initialization.
          * <p>
          * When specified, meta for each DEX is loaded at startup, enabling
@@ -718,7 +743,20 @@ public class HyperliquidClient {
          * @return Builder instance
          */
         public Builder baseUrl(String baseUrl) {
+            if (baseUrl == null || baseUrl.isBlank()) {
+                throw new HypeError("Base URL cannot be null or empty.");
+            }
             this.baseUrl = baseUrl;
+            return this;
+        }
+
+        /**
+         * Explicitly select the Hyperliquid mainnet endpoint.
+         *
+         * @return Builder instance
+         */
+        public Builder mainNetUrl() {
+            this.baseUrl = Constants.MAINNET_API_URL;
             return this;
         }
 
@@ -765,6 +803,9 @@ public class HyperliquidClient {
          * @return Builder instance
          */
         public Builder addPrivateKeys(List<String> pks) {
+            if (pks == null) {
+                throw new HypeError("Private key list cannot be null.");
+            }
             for (String pk : pks) {
                 addPrivateKey(pk);
             }
@@ -789,6 +830,9 @@ public class HyperliquidClient {
          * @return Builder instance
          */
         public Builder timeout(int timeout) {
+            if (timeout <= 0) {
+                throw new HypeError("Timeout must be greater than zero seconds.");
+            }
             this.timeout = timeout;
             return this;
         }
@@ -796,10 +840,13 @@ public class HyperliquidClient {
         /**
          * Add one API wallet object.
          *
-         * @param apiWallet API wallet
+         * @param apiWallet API wallet (cannot be null)
          * @return Builder instance
          */
         public Builder addApiWallet(ApiWallet apiWallet) {
+            if (apiWallet == null) {
+                throw new HypeError("API wallet cannot be null.");
+            }
             apiWallets.add(apiWallet);
             return this;
         }
@@ -847,6 +894,9 @@ public class HyperliquidClient {
          * @return Builder instance
          */
         public Builder okHttpClient(OkHttpClient client) {
+            if (client == null) {
+                throw new HypeError("OkHttpClient cannot be null; omit this setting to use the SDK default.");
+            }
             this.okHttpClient = client;
             return this;
         }
@@ -866,6 +916,39 @@ public class HyperliquidClient {
          */
         public Builder disableAutoWarmUpCache() {
             this.autoWarmUpCache = false;
+            return this;
+        }
+
+        /**
+         * Explicitly enable or disable cache warm-up.
+         * <p>
+         * Prefer this configuration-style method in new code; the existing
+         * {@link #disableAutoWarmUpCache()} remains supported.
+         * </p>
+         *
+         * @param enabled true to warm metadata caches during build
+         * @return Builder instance
+         */
+        public Builder autoWarmUpCache(boolean enabled) {
+            this.autoWarmUpCache = enabled;
+            return this;
+        }
+
+        /**
+         * Configure HTTP request/response logging verbosity.
+         * <p>
+         * All modes still use the SLF4J DEBUG level. For production systems,
+         * {@link HttpLogMode#BASIC} or {@link HttpLogMode#SUMMARY} is recommended.
+         * </p>
+         *
+         * @param mode HTTP logging mode (cannot be null)
+         * @return Builder instance
+         */
+        public Builder httpLogMode(HttpLogMode mode) {
+            if (mode == null) {
+                throw new HypeError("HTTP log mode cannot be null.");
+            }
+            this.httpLogMode = mode;
             return this;
         }
 
@@ -899,11 +982,23 @@ public class HyperliquidClient {
          * @return Builder instance
          */
         public Builder addPerpDex(String dex) {
+            if (dex == null || dex.isBlank()) {
+                throw new HypeError("Perp DEX name cannot be null or empty.");
+            }
             if (this.perpDexs == null) {
                 this.perpDexs = new ArrayList<>();
             }
             this.perpDexs.add(dex);
             return this;
+        }
+
+        private void validateBuildState() {
+            if (baseUrl == null || baseUrl.isBlank()) {
+                throw new HypeError("Base URL cannot be null or empty.");
+            }
+            if (timeout <= 0) {
+                throw new HypeError("Timeout must be greater than zero seconds.");
+            }
         }
 
         private OkHttpClient getOkHttpClient() {
@@ -927,8 +1022,9 @@ public class HyperliquidClient {
          * @throws HypeError If wallet private key format is invalid
          */
         public HyperliquidClient build() {
+            validateBuildState();
             OkHttpClient httpClient = getOkHttpClient();
-            HypeHttpClient hypeHttpClient = new HypeHttpClient(baseUrl, httpClient);
+            HypeHttpClient hypeHttpClient = new HypeHttpClient(baseUrl, httpClient, httpLogMode);
             // Create Info with perpDexs support for builder-deployed DEX preloading
             Info info = new Info(baseUrl, hypeHttpClient, skipWs, CacheConfig.defaultConfig(), perpDexs);
             Map<String, Exchange> exchangesByAlias = new LinkedHashMap<>();

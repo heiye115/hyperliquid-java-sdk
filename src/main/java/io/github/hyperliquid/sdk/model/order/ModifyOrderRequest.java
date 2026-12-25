@@ -80,6 +80,10 @@ public class ModifyOrderRequest {
         return modifyOrderRequest;
     }
 
+    public void setOrderType(OrderType orderType) {
+        this.orderType = orderType;
+    }
+
     public void setOrderType(TriggerOrderType trigger) {
         this.orderType = new OrderType(trigger);
     }

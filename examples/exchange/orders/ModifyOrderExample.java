@@ -2,10 +2,14 @@ package io.github.hyperliquid.sdk.examples.exchange.orders;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
+import io.github.hyperliquid.sdk.model.order.LimitOrderType;
 import io.github.hyperliquid.sdk.model.order.ModifyOrder;
+import io.github.hyperliquid.sdk.model.order.ModifyOrderReceipt;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderRequest;
+import io.github.hyperliquid.sdk.model.order.ModifyOrderTrackingOptions;
 import io.github.hyperliquid.sdk.model.order.TriggerOrderType;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -45,6 +49,9 @@ public class ModifyOrderExample {
         // Example 2: Batch modify multiple orders
         List<Long> existingOids = List.of(123456789L, 987654321L); // Replace with real OIDs
         batchModifyOrders(exchange, existingOids);
+
+        // Example 3: Modify and obtain the replacement order's lifecycle
+        trackedModifyOrder(exchange, existingOid);
     }
 
     /**
@@ -72,6 +79,34 @@ public class ModifyOrderExample {
             // Execute modification
             ModifyOrder result = exchange.modifyOrder(req);
             System.out.println("Modification successful. Result: " + result);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Demonstrates how to track the replacement order created by Hyperliquid's modify action.
+     *
+     * @param exchange The exchange API instance
+     * @param oid      The Order ID of the order to modify
+     */
+    public static void trackedModifyOrder(Exchange exchange, long oid) {
+        System.out.println("--- Example 3: Tracking modified order (OID: " + oid + ") ---");
+        try {
+            ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
+            req.setBuy(false);
+            req.setLimitPx("86200.0");
+            req.setSz("0.001");
+            req.setOrderType(LimitOrderType.gtc());
+
+            ModifyOrderTrackingOptions options = new ModifyOrderTrackingOptions(
+                    Duration.ofMillis(200), Duration.ofSeconds(5));
+            ModifyOrderReceipt receipt = exchange.modifyOrderTracked(req, null, options);
+            System.out.println("status=" + receipt.status()
+                    + ", replacementCloid=" + receipt.cloid()
+                    + ", serverStatus=" + receipt.serverOrderStatus()
+                    + ", replacementOid="
+                    + receipt.replacementOid());
         } catch (Exception e) {
             e.printStackTrace();
         }

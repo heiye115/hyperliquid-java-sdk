@@ -55,9 +55,11 @@ public class SpotOrdersExample {
         // ==================== 1. Spot market buy ====================
         System.out.println("\n--- Spot market buy example ---");
         try {
-            OrderRequest spotBuy = OrderRequest.Open.spotMarketBuy("PURR", "100.0");
-            Order order = exchange.order(spotBuy);
-            System.out.println("Spot market buy status: " + order.getStatus());
+            MarketOrderResult buyResult = exchange.spotMarketBuyWithResult("PURR/USDC", "100.0");
+            System.out.println("Spot market buy filled=" + buyResult.filledSz()
+                    + ", requested=" + buyResult.requestedSz()
+                    + ", fullyFilled=" + buyResult.fullyFilled()
+                    + ", error=" + buyResult.error());
         } catch (HypeError e) {
             System.err.println("Spot market buy failed: " + e.getMessage());
         }
@@ -65,9 +67,11 @@ public class SpotOrdersExample {
         // ==================== 2. Spot market sell ====================
         System.out.println("\n--- Spot market sell example ---");
         try {
-            OrderRequest spotSell = OrderRequest.Open.spotMarketSell("PURR", "50.0");
-            Order order = exchange.order(spotSell);
-            System.out.println("Spot market sell status: " + order.getStatus());
+            MarketOrderResult sellResult = exchange.spotMarketSellWithResult("PURR/USDC", "50.0");
+            System.out.println("Spot market sell filled=" + sellResult.filledSz()
+                    + ", requested=" + sellResult.requestedSz()
+                    + ", fullyFilled=" + sellResult.fullyFilled()
+                    + ", error=" + sellResult.error());
         } catch (HypeError e) {
             System.err.println("Spot market sell failed: " + e.getMessage());
         }
@@ -75,7 +79,7 @@ public class SpotOrdersExample {
         // ==================== 3. Spot limit buy ====================
         System.out.println("\n--- Spot limit buy example ---");
         try {
-            OrderRequest spotLimitBuy = OrderRequest.Open.spotLimitBuy("PURR", "100.0", "0.05");
+            OrderRequest spotLimitBuy = OrderRequest.Open.spotLimitBuy("PURR/USDC", "100.0", "0.05");
             Order order = exchange.order(spotLimitBuy);
             System.out.println("Spot limit buy status: " + order.getStatus());
         } catch (HypeError e) {
@@ -85,7 +89,7 @@ public class SpotOrdersExample {
         // ==================== 4. Spot limit sell ====================
         System.out.println("\n--- Spot limit sell example ---");
         try {
-            OrderRequest spotLimitSell = OrderRequest.Open.spotLimitSell("PURR", "100.0", "0.06");
+            OrderRequest spotLimitSell = OrderRequest.Open.spotLimitSell("PURR/USDC", "100.0", "0.06");
             Order order = exchange.order(spotLimitSell);
             System.out.println("Spot limit sell status: " + order.getStatus());
         } catch (HypeError e) {

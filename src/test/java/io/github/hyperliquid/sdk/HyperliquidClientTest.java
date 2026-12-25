@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Assumptions;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -24,11 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * handling, and log output verification.
  */
 public class HyperliquidClientTest {
-
-    /**
-     * Testnet private key (for testing only)
-     */
-    private static final String TESTNET_PRIVATE_KEY = "your_testnet_private_key_here";
 
     /**
      * Client under test
@@ -56,13 +52,18 @@ public class HyperliquidClientTest {
      */
     @BeforeEach
     void setUp() {
+        String testnetPrivateKey = System.getenv("HYPERLIQUID_TEST_PRIVATE_KEY");
+        Assumptions.assumeTrue(testnetPrivateKey != null && !testnetPrivateKey.isBlank(),
+                "HYPERLIQUID_TEST_PRIVATE_KEY is required for live testnet tests");
         originalErr = System.err;
         errContent = new ByteArrayOutputStream();
         System.setErr(new PrintStream(errContent));
 
         client = HyperliquidClient.builder()
-                // .testNetUrl()
-                .addPrivateKey(TESTNET_PRIVATE_KEY)
+                .testNetUrl()
+                .skipWs(true)
+                .disableAutoWarmUpCache()
+                .addPrivateKey(testnetPrivateKey)
                 .build();
 
         address = client.getSingleAddress();
@@ -471,7 +472,7 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        JsonNode h = null;//info.historicalOrders(address, start, end);
+        List<HistoricalOrders> h = info.historicalOrders(address);
         assertNotNull(h);
         assertHttpLogsPresent();
 
@@ -562,13 +563,13 @@ public class HyperliquidClientTest {
     }
 
     /**
-     * Vault details: invalid address expected to trigger 4xx
+     * Vault details: a valid address with no vault has no payload.
      */
     @Test
-    @DisplayName("Vault details error: invalid address triggers 4xx")
+    @DisplayName("Vault details: missing vault returns null")
     void testVaultDetailsInvalid() {
         Info info = client.getInfo();
-        assertThrows(HypeError.class, () -> info.vaultDetails("0x0000000000000000000000000000000000000000", address));
+        assertNull(info.vaultDetails("0x0000000000000000000000000000000000000000", address));
     }
 
     /**

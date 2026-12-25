@@ -3,6 +3,7 @@ package io.github.hyperliquid.sdk.apis;
 import io.github.hyperliquid.sdk.model.approve.ApproveAgent;
 import io.github.hyperliquid.sdk.model.approve.ApproveBuilderFee;
 import io.github.hyperliquid.sdk.model.info.ClearinghouseState;
+import io.github.hyperliquid.sdk.model.info.OrderStatus;
 import io.github.hyperliquid.sdk.model.info.SpotMeta;
 import io.github.hyperliquid.sdk.model.info.UpdateLeverage;
 import io.github.hyperliquid.sdk.model.order.*;
@@ -16,6 +17,7 @@ import tools.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -205,6 +207,7 @@ public class Exchange {
      * Order context
      */
     private OrderContext resolveOrderContext(OrderRequest req) {
+        requireOrderRequest(req);
         return switch (req.getInstrumentType()) {
             case PERP -> {
                 OrderRequest processed = preprocessOrder(req);
@@ -212,11 +215,36 @@ public class Exchange {
                 yield new OrderContext(assetId, processed);
             }
             case SPOT -> {
-                int assetId = resolveSpotAssetId(req.getCoin());
-                yield new OrderContext(assetId, req);
+                OrderRequest processed = preprocessOrder(req);
+                int assetId = resolveSpotAssetId(processed.getCoin());
+                yield new OrderContext(assetId, processed);
             }
             default -> throw new HypeError("Unsupported instrument type: " + req.getInstrumentType());
         };
+    }
+
+    /**
+     * Validate fields that must be present before an order can be prepared.
+     *
+     * @param req Order request
+     * @throws HypeError If a required field is missing
+     */
+    private void requireOrderRequest(OrderRequest req) {
+        if (req == null) {
+            throw new HypeError("OrderRequest cannot be null");
+        }
+        if (req.getInstrumentType() == null) {
+            throw new HypeError("OrderRequest.instrumentType cannot be null");
+        }
+        if (req.getCoin() == null || req.getCoin().isBlank()) {
+            throw new HypeError("OrderRequest.coin cannot be null or empty");
+        }
+        if (req.getIsBuy() == null) {
+            throw new HypeError("OrderRequest.isBuy cannot be null before signing");
+        }
+        if (req.getSz() == null || req.getSz().isBlank()) {
+            throw new HypeError("OrderRequest.sz cannot be null or empty");
+        }
     }
 
     /**
@@ -475,15 +503,15 @@ public class Exchange {
         if (req.getIsBuy() != null && req.getSz() != null && req.getLimitPx() != null) {
             return req;
         }
-        double szi = inferSignedPosition(req.getCoin());
-        if (szi == 0.0) {
+        BigDecimal szi = inferSignedPosition(req.getCoin());
+        if (szi.compareTo(BigDecimal.ZERO) == 0) {
             throw new HypeError("No position to close for coin " + req.getCoin());
         }
-        boolean isBuy = szi < 0.0;
+        boolean isBuy = szi.signum() < 0;
         if (req.getIsBuy() == null) {
             req.setIsBuy(isBuy);
         }
-        String sz = (req.getSz() != null && !req.getSz().isEmpty()) ? req.getSz() : String.valueOf(Math.abs(szi));
+        String sz = (req.getSz() != null && !req.getSz().isEmpty()) ? req.getSz() : szi.abs().toPlainString();
         if (req.getSz() == null) {
             req.setSz(sz);
         }
@@ -514,11 +542,11 @@ public class Exchange {
      * @throws HypeError If no position exists for the specified coin
      */
     private OrderRequest prepareLimitCloseRequest(OrderRequest req) {
-        double signedPosition = inferSignedPosition(req.getCoin());
-        if (signedPosition == 0.0) {
+        BigDecimal signedPosition = inferSignedPosition(req.getCoin());
+        if (signedPosition.compareTo(BigDecimal.ZERO) == 0) {
             throw new HypeError("No position to close for coin " + req.getCoin());
         }
-        boolean isBuy = signedPosition < 0.0;
+        boolean isBuy = signedPosition.signum() < 0;
         req.setIsBuy(isBuy);
         return req;
     }
@@ -607,24 +635,24 @@ public class Exchange {
      * </p>
      *
      * @param coin Coin name (e.g., "ETH")
-     * @return Signed size (double)
+     * @return Signed size; zero when there is no position
      * @throws HypeError If the user state cannot be retrieved or parsed
      */
-    private double inferSignedPosition(String coin) {
+    private BigDecimal inferSignedPosition(String coin) {
         ClearinghouseState state = info.clearinghouseState(resolvePositionAccountAddress(), extractDex(coin));
         if (state == null || state.getAssetPositions() == null)
-            return 0.0;
+            return BigDecimal.ZERO;
         for (ClearinghouseState.AssetPositions ap : state.getAssetPositions()) {
             ClearinghouseState.Position pos = ap.getPosition();
             if (pos != null && coin.equalsIgnoreCase(pos.getCoin())) {
                 try {
-                    return Double.parseDouble(pos.getSzi());
-                } catch (Exception e) {
+                    return new BigDecimal(pos.getSzi()).stripTrailingZeros();
+                } catch (NumberFormatException e) {
                     throw new HypeError("Failed to parse position size: " + pos.getSzi(), e);
                 }
             }
         }
-        return 0.0;
+        return BigDecimal.ZERO;
     }
 
     /**
@@ -670,15 +698,15 @@ public class Exchange {
         }
 
         // Automatically query position and infer
-        double szi = inferSignedPosition(coin);
-        if (szi == 0.0) {
+        BigDecimal szi = inferSignedPosition(coin);
+        if (szi.compareTo(BigDecimal.ZERO) == 0) {
             throw new HypeError(
                     "No position found for " + coin + ". Cannot auto-infer direction and size for positionTpsl.");
         }
 
         // Infer direction and quantity
-        boolean isBuy = szi > 0; // Long position needs to sell to close, so isBuy=true means long position
-        String sz = String.valueOf(Math.abs(szi));
+        boolean isBuy = szi.signum() > 0; // Long position needs to sell to close, so isBuy=true means long position
+        String sz = szi.abs().toPlainString();
 
         // Fill direction and quantity for all orders
         for (OrderRequest order : orders) {
@@ -703,17 +731,53 @@ public class Exchange {
      * @param coinName Name of the coin/asset (e.g., "ETH")
      * @return Default exchange response from the exchange
      * @throws HypeError If the amount format is invalid or the request fails
+     * @deprecated Parameter order is easy to misread. Use
+     *             {@link #updateIsolatedMargin(String, java.math.BigDecimal)}.
      */
+    @Deprecated(since = "0.2.26", forRemoval = false)
     public DefaultResponse updateIsolatedMargin(String amount, String coinName) {
-        int assetId = ensureAssetId(coinName);
+        BigDecimal parsedAmount;
         try {
-            long ntli = Signing.floatToUsdInt(Double.parseDouble(amount));
-            return postDefaultAction(action("updateIsolatedMargin",
-                    "asset", assetId,
-                    "isBuy", true,
-                    "ntli", ntli));
-        } catch (NumberFormatException e) {
-            throw new HypeError("Invalid amount format: " + amount + ". Must be a valid number.");
+            parsedAmount = new BigDecimal(amount);
+        } catch (NullPointerException | NumberFormatException e) {
+            throw new HypeError("Isolated margin amount cannot be null and must be a valid USD amount.", e);
+        }
+        return updateIsolatedMargin(coinName, parsedAmount);
+    }
+
+    /**
+     * Update isolated margin using coin-first parameters.
+     *
+     * @param coinName Name of the coin/asset (e.g., "ETH")
+     * @param amount   Amount in USD to add or remove; a negative amount removes margin
+     * @return Default exchange response
+     * @throws HypeError If coin or amount is invalid, or the amount has more than six decimals
+     */
+    public DefaultResponse updateIsolatedMargin(String coinName, java.math.BigDecimal amount) {
+        if (coinName == null || coinName.isBlank()) {
+            throw new HypeError("Isolated margin coin cannot be null or empty.");
+        }
+        if (amount == null) {
+            throw new HypeError("Isolated margin amount cannot be null.");
+        }
+        long ntli = usdAmountToWireInt(amount);
+        int assetId = ensureAssetId(coinName);
+        return postDefaultAction(action("updateIsolatedMargin",
+                "asset", assetId,
+                "isBuy", true,
+                "ntli", ntli));
+    }
+
+    private long usdAmountToWireInt(java.math.BigDecimal amount) {
+        try {
+            java.math.BigDecimal wire = amount.movePointRight(6);
+            if (wire.stripTrailingZeros().scale() > 0) {
+                throw new HypeError("Isolated margin amount has too much precision: " + amount.toPlainString()
+                        + ". At most 6 decimals are supported.");
+            }
+            return wire.longValueExact();
+        } catch (ArithmeticException e) {
+            throw new HypeError("Isolated margin amount is outside the supported range: " + amount.toPlainString(), e);
         }
     }
 
@@ -789,8 +853,14 @@ public class Exchange {
      * @throws HypeError If any order validation fails
      */
     private BulkOrder bulkOrdersInternal(List<OrderRequest> requests, Map<String, Object> builder, Object grouping) {
+        if (requests == null || requests.isEmpty()) {
+            throw new HypeError("Order request list cannot be null or empty.");
+        }
         List<OrderRequest> effectiveRequests = new ArrayList<>(requests.size());
         for (OrderRequest order : requests) {
+            if (order == null) {
+                throw new HypeError("Order request list cannot contain null entries.");
+            }
             effectiveRequests.add(preprocessOrder(order));
         }
         List<Map<String, Object>> wires = new ArrayList<>();
@@ -802,7 +872,7 @@ public class Exchange {
         if (grouping != null && !(grouping instanceof String s && s.isEmpty())) {
             action.put("grouping", grouping);
         }
-        return JSONUtil.convertValue(postAction(action), BulkOrder.class);
+        return convertDefaultOrReject(postAction(action), BulkOrder.class);
     }
 
     /**
@@ -859,6 +929,97 @@ public class Exchange {
     }
 
     /**
+     * Explicit batch placement for a list of order requests.
+     * <p>
+     * This method avoids the source ambiguity of {@code bulkOrders(null)}
+     * between the list and {@link OrderGroup} overloads.
+     * </p>
+     *
+     * @param requests Non-empty order request list
+     * @return BulkOrder response
+     */
+    public BulkOrder bulkOrderRequests(List<OrderRequest> requests) {
+        return bulkOrdersInternal(requests, null, null);
+    }
+
+    /**
+     * Explicit batch placement for a list of order requests.
+     *
+     * @param requests Non-empty order request list
+     * @param builder  Optional builder parameters (can be null)
+     * @return BulkOrder response
+     */
+    public BulkOrder bulkOrderRequests(List<OrderRequest> requests, Map<String, Object> builder) {
+        return bulkOrdersInternal(requests, builder, null);
+    }
+
+    /**
+     * Explicit batch placement for an {@link OrderGroup}.
+     *
+     * @param orderGroup Non-null order group
+     * @return BulkOrder response
+     */
+    public BulkOrder bulkOrderGroup(OrderGroup orderGroup) {
+        return bulkOrderGroup(orderGroup, null);
+    }
+
+    /**
+     * Explicit batch placement for an {@link OrderGroup}.
+     *
+     * @param orderGroup Non-null order group
+     * @param builder    Optional builder parameters (can be null)
+     * @return BulkOrder response
+     */
+    public BulkOrder bulkOrderGroup(OrderGroup orderGroup, Map<String, Object> builder) {
+        if (orderGroup == null) {
+            throw new HypeError("OrderGroup cannot be null.");
+        }
+        List<OrderRequest> orders = orderGroup.getOrders();
+        if (orders == null || orders.isEmpty()) {
+            throw new HypeError("No orders found in OrderGroup.");
+        }
+        if (GroupingType.POSITION_TPSL == orderGroup.getGroupingType()) {
+            inferAndFillPositionTpslOrders(orders);
+        }
+        return bulkOrdersInternal(orders, builder, orderGroup.getGroupingType().getValue());
+    }
+
+    /**
+     * Submit a spot market buy and return a normalized partial-fill view.
+     * <p>
+     * A spot market order is submitted as an IOC limit order and may be
+     * partially filled or rejected.
+     * </p>
+     *
+     * @param coin Spot pair (e.g. "PURR/USDC")
+     * @param sz   Base-asset quantity
+     * @return normalized execution result
+     */
+    public MarketOrderResult spotMarketBuyWithResult(String coin, String sz) {
+        return marketOrderWithResult(OrderRequest.Open.spotMarketBuy(coin, sz));
+    }
+
+    /**
+     * Submit a spot market sell and return a normalized partial-fill view.
+     *
+     * @param coin Spot pair (e.g. "PURR/USDC")
+     * @param sz   Base-asset quantity
+     * @return normalized execution result
+     */
+    public MarketOrderResult spotMarketSellWithResult(String coin, String sz) {
+        return marketOrderWithResult(OrderRequest.Open.spotMarketSell(coin, sz));
+    }
+
+    private MarketOrderResult marketOrderWithResult(OrderRequest request) {
+        try {
+            Order order = order(request);
+            return MarketOrderResult.from(order, request.getSz());
+        } catch (HypeError.ActionRejectedHypeError e) {
+            return new MarketOrderResult(request.getSz(), null, null, null, null, e.getErrorText(), false);
+        }
+    }
+
+    /**
      * Cancel an open order by its order ID (OID).
      *
      * @param coinName Name of the coin/asset (e.g., "ETH")
@@ -874,8 +1035,15 @@ public class Exchange {
      * Cancel multiple open orders.
      */
     public Cancel cancels(List<CancelRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            throw new HypeError("Cancel request list cannot be null or empty.");
+        }
         List<Map<String, Object>> cancels = new ArrayList<>();
         for (CancelRequest request : requests) {
+            if (request == null || request.getCoin() == null || request.getCoin().isBlank()
+                    || request.getOid() == null || request.getOid() <= 0) {
+                throw new HypeError("Each cancel request must contain a coin and positive order id.");
+            }
             int assetId = ensureAssetId(request.getCoin());
             Map<String, Object> cancel = new LinkedHashMap<>();
             cancel.put("a", assetId);
@@ -905,8 +1073,14 @@ public class Exchange {
      * Cancel multiple open orders by their client order IDs (Cloids).
      */
     public Cancel cancelByCloids(List<CancelByCloidRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            throw new HypeError("Cancel-by-cloid request list cannot be null or empty.");
+        }
         List<Map<String, Object>> cancels = new ArrayList<>();
         for (CancelByCloidRequest request : requests) {
+            if (request == null || request.getCoin() == null || request.getCoin().isBlank() || request.getCloid() == null) {
+                throw new HypeError("Each cancel-by-cloid request must contain a coin and cloid.");
+            }
             int assetId = ensureAssetId(request.getCoin());
             Map<String, Object> cancel = new LinkedHashMap<>();
             cancel.put("asset", assetId);
@@ -1063,14 +1237,19 @@ public class Exchange {
      * @throws HypeError If the modification fails
      */
     public ModifyOrder modifyOrder(ModifyOrderRequest request, Long expiresAfter) {
-        int assetId = ensureAssetId(request.getCoin());
-        Map<String, Object> wireAction = Signing.orderRequestToOrderActionWire(assetId, request);
+        requireModifyRequest(request);
+        // Preserve the caller's request object: normalization is local to what is signed.
+        ModifyOrderRequest wireRequest = copyModifyRequest(request);
+        int assetId = ensureAssetId(wireRequest.getCoin());
+        formatModifyOrderSize(wireRequest, info.getSzDecimals(wireRequest.getCoin()));
+        formatModifyOrderPrice(wireRequest, info.getSzDecimals(wireRequest.getCoin()), assetId, isSpotAssetId(assetId));
+        Map<String, Object> wireAction = Signing.orderRequestToOrderActionWire(assetId, wireRequest);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "modify");
-        action.put("oid", request.getOid());
+        action.put("oid", wireRequest.getOid());
         action.put("order", wireAction);
         JsonNode jsonNode = postAction(action, expiresAfter);
-        return JSONUtil.convertValue(jsonNode, ModifyOrder.class);
+        return convertDefaultOrReject(jsonNode, ModifyOrder.class);
     }
 
     /**
@@ -1085,6 +1264,118 @@ public class Exchange {
     }
 
     /**
+     * Modify an order and attach a fresh Cloid to the replacement order.
+     * <p>
+     * Hyperliquid returns only a default response for a successful modify. This
+     * method polls {@code orderStatusByCloid} so callers receive the replacement
+     * order's lifecycle instead of having to query open orders manually.
+     * </p>
+     *
+     * @param request modification request; its Cloid is used as the replacement Cloid
+     * @return tracked receipt
+     */
+    public ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request) {
+        return modifyOrderTracked(request, null, ModifyOrderTrackingOptions.defaults());
+    }
+
+    /**
+     * Modify an order with a custom expiration and track the replacement order.
+     *
+     * @param request      modification request
+     * @param expiresAfter optional expiration time
+     * @return tracked receipt
+     */
+    public ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request, Long expiresAfter) {
+        return modifyOrderTracked(request, expiresAfter, ModifyOrderTrackingOptions.defaults());
+    }
+
+    /**
+     * Modify an order with custom tracking options.
+     *
+     * @param request modification request
+     * @param expiresAfter optional expiration time
+     * @param options polling interval and timeout
+     * @return tracked receipt; a successful action can still return
+     *         {@link ModifyOrderTrackingStatus#TIMEOUT} if polling times out
+     */
+    public ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request, Long expiresAfter,
+                                                ModifyOrderTrackingOptions options) {
+        requireModifyRequest(request);
+        if (options == null) {
+            options = ModifyOrderTrackingOptions.defaults();
+        }
+        ModifyOrderRequest trackedRequest = copyModifyRequest(request);
+        Cloid replacementCloid = trackedRequest.getCloid() != null
+                ? trackedRequest.getCloid()
+                : Cloid.auto();
+        trackedRequest.setCloid(replacementCloid);
+
+        ModifyOrder exchangeResponse = modifyOrder(trackedRequest, expiresAfter);
+        return pollModifyByCloid(request.getOid(), replacementCloid, exchangeResponse, options);
+    }
+
+    private ModifyOrderReceipt pollModifyByCloid(Long oldOid, Cloid cloid, ModifyOrder exchangeResponse,
+                                                 ModifyOrderTrackingOptions options) {
+        long deadline = System.nanoTime() + options.timeout().toNanos();
+        int attempts = 0;
+        String lastError = null;
+
+        while (true) {
+            attempts++;
+            OrderStatus orderStatus = null;
+            try {
+                orderStatus = info.orderStatusByCloid(apiWallet.getPrimaryWalletAddress(), cloid);
+                lastError = null;
+                ModifyOrderTrackingStatus status = ModifyOrderReceipt.fromOrderStatus(orderStatus);
+                if (status != ModifyOrderTrackingStatus.PENDING) {
+                    return new ModifyOrderReceipt(oldOid, cloid, exchangeResponse, status,
+                            orderStatus, false, attempts, null);
+                }
+            } catch (RuntimeException e) {
+                lastError = e.getMessage();
+            }
+
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) {
+                return new ModifyOrderReceipt(oldOid, cloid, exchangeResponse,
+                        ModifyOrderTrackingStatus.TIMEOUT, orderStatus, true, attempts, lastError);
+            }
+            sleepInterruptibly(Math.min(options.pollInterval().toMillis(), remaining / 1_000_000L));
+        }
+    }
+
+    private ModifyOrderRequest copyModifyRequest(ModifyOrderRequest source) {
+        ModifyOrderRequest copy = new ModifyOrderRequest();
+        copy.setOid(source.getOid());
+        copy.setCoin(source.getCoin());
+        copy.setBuy(source.getIsBuy());
+        copy.setSz(source.getSz());
+        copy.setLimitPx(source.getLimitPx());
+        copy.setReduceOnly(source.getReduceOnly());
+        copy.setCloid(source.getCloid());
+        OrderType orderType = source.getOrderType();
+        if (orderType != null) {
+            if (orderType.getLimit() != null) {
+                copy.setOrderType(new LimitOrderType(orderType.getLimit().getTif()));
+            } else if (orderType.getTrigger() != null) {
+                TriggerOrderType sourceTrigger = orderType.getTrigger();
+                copy.setOrderType(new TriggerOrderType(
+                        sourceTrigger.getTriggerPx(), sourceTrigger.isMarket(), sourceTrigger.getTpslEnum()));
+            }
+        }
+        return copy;
+    }
+
+    private void sleepInterruptibly(long millis) {
+        try {
+            Thread.sleep(Math.max(0L, millis));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new HypeError("Interrupted while tracking modified order.", e);
+        }
+    }
+
+    /**
      * Batch modify existing orders.
      *
      * @param requests     List of modification requests
@@ -1093,13 +1384,21 @@ public class Exchange {
      * @throws HypeError If any modification fails
      */
     public ModifyOrder modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter) {
+        if (requests == null || requests.isEmpty()) {
+            throw new HypeError("Modification request list cannot be null or empty.");
+        }
         List<Map<String, Object>> actions = new ArrayList<>();
         for (ModifyOrderRequest request : requests) {
-            int assetId = ensureAssetId(request.getCoin());
+            requireModifyRequest(request);
+            ModifyOrderRequest wireRequest = copyModifyRequest(request);
+            int assetId = ensureAssetId(wireRequest.getCoin());
+            Integer szDecimals = info.getSzDecimals(wireRequest.getCoin());
+            formatModifyOrderSize(wireRequest, szDecimals);
+            formatModifyOrderPrice(wireRequest, szDecimals, assetId, isSpotAssetId(assetId));
             actions.add(new LinkedHashMap<>() {
                 {
-                    put("oid", request.getOid());
-                    put("order", Signing.orderRequestToOrderActionWire(assetId, request));
+                    put("oid", wireRequest.getOid());
+                    put("order", Signing.orderRequestToOrderActionWire(assetId, wireRequest));
                 }
             });
         }
@@ -1108,6 +1407,104 @@ public class Exchange {
         action.put("modifies", actions);
         JsonNode jsonNode = postAction(action, expiresAfter);
         return JSONUtil.convertValue(jsonNode, ModifyOrder.class);
+    }
+
+    /**
+     * Normalize a modification size using the asset's lot size.
+     */
+    private void formatModifyOrderSize(ModifyOrderRequest request, Integer szDecimals) {
+        if (request == null || request.getSz() == null || request.getSz().isEmpty() || szDecimals == null) {
+            return;
+        }
+        try {
+            BigDecimal size = new BigDecimal(request.getSz()).setScale(szDecimals, RoundingMode.DOWN);
+            request.setSz(Signing.removeTrailingZeros(size.toPlainString()));
+        } catch (NumberFormatException e) {
+            throw new HypeError("Invalid modify order size format: " + request.getSz()
+                    + ". Must be a valid number.");
+        }
+    }
+
+    /**
+     * Normalize a modification price using Hyperliquid tick rules.
+     * <p>
+     * Perpetual prices use at most 5 significant figures and
+     * {@code 6 - szDecimals} decimals; spot uses {@code 8 - szDecimals}.
+     * </p>
+     */
+    private void formatModifyOrderPrice(ModifyOrderRequest request, Integer szDecimals, int assetId, boolean spot) {
+        if (request == null || szDecimals == null) {
+            return;
+        }
+        int decimals = Math.max(0, (spot ? 8 : 6) - szDecimals);
+
+        if (request.getLimitPx() != null && !request.getLimitPx().isEmpty()) {
+            try {
+                BigDecimal price = new BigDecimal(request.getLimitPx())
+                        .round(new MathContext(5, RoundingMode.HALF_UP))
+                        .setScale(decimals, RoundingMode.HALF_UP);
+                request.setLimitPx(Signing.removeTrailingZeros(price.toPlainString()));
+            } catch (NumberFormatException e) {
+                throw new HypeError("Invalid modify limit price format: " + request.getLimitPx()
+                        + ". Must be a valid number.");
+            }
+        }
+
+        OrderType orderType = request.getOrderType();
+        if (orderType != null && orderType.getTrigger() != null) {
+            String triggerPx = orderType.getTrigger().getTriggerPx();
+            if (triggerPx != null && !triggerPx.isEmpty()) {
+                try {
+                    BigDecimal normalized = new BigDecimal(triggerPx)
+                            .round(new MathContext(5, RoundingMode.HALF_UP))
+                            .setScale(decimals, RoundingMode.HALF_UP);
+                    TriggerOrderType oldTrigger = orderType.getTrigger();
+                    TriggerOrderType newTrigger = new TriggerOrderType(
+                            Signing.removeTrailingZeros(normalized.toPlainString()),
+                            oldTrigger.isMarket(),
+                            oldTrigger.getTpslEnum());
+                    request.setOrderType(new OrderType(orderType.getLimit(), newTrigger));
+                } catch (NumberFormatException e) {
+                    throw new HypeError("Invalid modify trigger price format: " + triggerPx
+                            + ". Must be a valid number.");
+                }
+            }
+        }
+    }
+
+    private boolean isSpotAssetId(int assetId) {
+        return assetId >= 10_000 && assetId < 110_000;
+    }
+
+    /**
+     * Validate fields required by Hyperliquid's modify action.
+     *
+     * @param request Modification request
+     * @throws HypeError If a required field is missing
+     */
+    private void requireModifyRequest(ModifyOrderRequest request) {
+        if (request == null) {
+            throw new HypeError("ModifyOrderRequest cannot be null.");
+        }
+        if (request.getOid() == null || request.getOid() <= 0) {
+            throw new HypeError("ModifyOrderRequest.oid must be a positive number.");
+        }
+        if (request.getCoin() == null || request.getCoin().isBlank()) {
+            throw new HypeError("ModifyOrderRequest.coin cannot be null or empty.");
+        }
+        if (request.isBuy() == null) {
+            throw new HypeError("ModifyOrderRequest.isBuy cannot be null.");
+        }
+        if (request.getSz() == null || request.getSz().isBlank()) {
+            throw new HypeError("ModifyOrderRequest.sz cannot be null or empty.");
+        }
+        if (request.getLimitPx() == null || request.getLimitPx().isBlank()) {
+            throw new HypeError("ModifyOrderRequest.limitPx cannot be null or empty.");
+        }
+        if (request.getOrderType() == null
+                || (request.getOrderType().getLimit() == null && request.getOrderType().getTrigger() == null)) {
+            throw new HypeError("ModifyOrderRequest.orderType must contain a limit or trigger order type.");
+        }
     }
 
     /**
@@ -2316,13 +2713,13 @@ public class Exchange {
      */
     public Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid,
                                      Map<String, Object> builder) {
-        double szi = inferSignedPosition(coin);
-        if (szi == 0.0) {
+        BigDecimal szi = inferSignedPosition(coin);
+        if (szi.compareTo(BigDecimal.ZERO) == 0) {
             throw new HypeError("No position to close for coin " + coin);
         }
 
-        boolean isBuy = szi < 0;
-        String closeSz = (sz != null && !sz.isEmpty()) ? sz : String.valueOf(Math.abs(szi));
+        boolean isBuy = szi.signum() < 0;
+        String closeSz = (sz != null && !sz.isEmpty()) ? sz : szi.abs().toPlainString();
         OrderRequest req = OrderRequest.Close.market(coin, isBuy, closeSz, cloid);
 
         if (slippage != null && !slippage.isEmpty()) {
@@ -2344,12 +2741,12 @@ public class Exchange {
      * @throws HypeError Thrown when there is no position to close
      */
     public Order closePositionLimit(Tif tif, String coin, String limitPx, Cloid cloid) {
-        double szi = inferSignedPosition(coin);
-        if (szi == 0.0) {
+        BigDecimal szi = inferSignedPosition(coin);
+        if (szi.compareTo(BigDecimal.ZERO) == 0) {
             throw new HypeError("No position to close for coin " + coin);
         }
-        boolean isBuy = szi < 0.0;
-        OrderRequest req = OrderRequest.Close.limit(tif, coin, isBuy, String.valueOf(Math.abs(szi)), limitPx, cloid);
+        boolean isBuy = szi.signum() < 0;
+        OrderRequest req = OrderRequest.Close.limit(tif, coin, isBuy, szi.abs().toPlainString(), limitPx, cloid);
         return order(req);
     }
 
@@ -2389,25 +2786,24 @@ public class Exchange {
                 continue;
             }
 
-            double szi;
+            BigDecimal szi;
             try {
-                szi = Double.parseDouble(pos.getSzi());
-            } catch (Exception e) {
+                szi = new BigDecimal(pos.getSzi()).stripTrailingZeros();
+            } catch (NumberFormatException e) {
                 continue;
                 // Skip if parsing fails
             }
 
             // Skip coins without positions
-            if (szi == 0.0) {
+            if (szi.compareTo(BigDecimal.ZERO) == 0) {
                 continue;
             }
 
             // Infer closing direction: sell if long; buy if short
-            boolean isBuy = szi < 0;
-            double closeSz = Math.abs(szi);
+            boolean isBuy = szi.signum() < 0;
 
             // Build market close request
-            OrderRequest req = OrderRequest.Close.market(pos.getCoin(), isBuy, String.valueOf(closeSz), null);
+            OrderRequest req = OrderRequest.Close.market(pos.getCoin(), isBuy, szi.abs().toPlainString(), null);
             String slip = resolveSlippage(req);
             String slipPx = computeSlippagePrice(req.getCoin(), Boolean.TRUE.equals(req.getIsBuy()), slip);
             req.setLimitPx(slipPx);

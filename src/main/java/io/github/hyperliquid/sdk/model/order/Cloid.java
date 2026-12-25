@@ -62,6 +62,9 @@ public class Cloid {
         if (hex.length() != 32) {
             throw new HypeError("cloid is not 16 bytes");
         }
+        if (!hex.matches("^[0-9a-fA-F]{32}$")) {
+            throw new HypeError("cloid is not a hex string");
+        }
     }
 
     /**
@@ -72,6 +75,9 @@ public class Cloid {
      * @throws HypeError when formatted result length is not 16 bytes (e.g., value exceeds 32 hex length)
      */
     public static Cloid fromInt(Integer cloid) {
+        if (cloid == null) {
+            throw new HypeError("cloid cannot be null");
+        }
         String hex = Integer.toHexString(cloid);
         String padded = leftPad(hex);
         return new Cloid("0x" + padded);
@@ -84,6 +90,9 @@ public class Cloid {
      * @return Cloid instance
      */
     public static Cloid fromLong(Long cloid) {
+        if (cloid == null) {
+            throw new HypeError("cloid cannot be null");
+        }
         String hex = Long.toHexString(cloid);
         String padded = leftPad(hex);
         return new Cloid("0x" + padded);

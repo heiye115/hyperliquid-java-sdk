@@ -10,6 +10,7 @@ import io.github.hyperliquid.sdk.model.subscription.CandleSubscription;
 import io.github.hyperliquid.sdk.model.subscription.L2BookSubscription;
 import io.github.hyperliquid.sdk.model.subscription.OrderUpdatesSubscription;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.Map;
  * 5. Gracefully close WebSocket connection
  * </p>
  */
+@Disabled("manual long-running WebSocket suite; tests intentionally wait up to 10 minutes")
 public class WebsocketTest {
 
     public static void main(String[] args) throws JacksonException {

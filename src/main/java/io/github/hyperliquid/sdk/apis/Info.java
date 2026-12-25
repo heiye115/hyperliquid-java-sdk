@@ -196,6 +196,9 @@ public class Info {
      * @throws HypeError Thrown when name cannot be mapped
      */
     public Integer nameToAsset(String coinName) {
+        if (coinName == null || coinName.isBlank()) {
+            throw new HypeError("Coin name cannot be null or empty.");
+        }
         String normalizedInput = coinName.trim();
         DexQualifiedSymbol dexQualifiedSymbol = parseDexQualifiedSymbol(normalizedInput);
         if (dexQualifiedSymbol != null) {
@@ -1247,8 +1250,10 @@ public class Info {
     /**
      * Query user funding rate history by asset ID.
      * <p>
-     * This method converts the asset ID to the required coin string format
-     * and delegates to {@link #userFundingHistory(String, String, long, long)}.
+     * Hyperliquid's {@code userFunding} endpoint does not support server-side
+     * filtering by coin. The {@code coin} parameter is accepted only for source
+     * compatibility and is not sent to the exchange. This overload applies a
+     * client-side filter after retrieving the window.
      * </p>
      *
      * @param address User address
@@ -1258,7 +1263,10 @@ public class Info {
      * @return List of funding history entries
      */
     public List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs) {
-        return this.userFundingHistory(address, this.coinIdToInfoCoinString(coin), startMs, endMs);
+        String infoCoin = coinIdToInfoCoinString(coin);
+        return userFundingHistory(address, startMs, endMs).stream()
+                .filter(entry -> entry.getDelta() != null && infoCoin.equals(entry.getDelta().getCoin()))
+                .toList();
     }
 
     /**
@@ -1284,15 +1292,23 @@ public class Info {
     /**
      * Query user funding rate history (by coin name).
      *
+     * Hyperliquid's {@code userFunding} endpoint does not support server-side
+     * filtering by coin. The {@code coin} parameter is not sent to the exchange;
+     * this overload applies a client-side filter after retrieving the window.
+     *
      * @param address User address
-     * @param coin    Coin name or internal identifier (e.g., "BTC" or "@107")
+     * @param coin    Accepted for source compatibility; ignored by this endpoint
      * @param startMs Start milliseconds
      * @param endMs   End milliseconds
      * @return List of funding history entries
      */
     public List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs) {
-        return JSONUtil.toList(postInfo(payload("userFunding", "user", address, "startTime", startMs, "endTime", endMs)),
-                UserFundingEntry.class);
+        if (coin == null || coin.isBlank()) {
+            throw new HypeError("Coin cannot be null or empty.");
+        }
+        return userFundingHistory(address, startMs, endMs).stream()
+                .filter(entry -> entry.getDelta() != null && coin.equals(entry.getDelta().getCoin()))
+                .toList();
     }
 
     /**
@@ -1473,6 +1489,36 @@ public class Info {
     }
 
     /**
+     * Find vault details without forcing callers to handle a nullable result.
+     * <p>
+     * Hyperliquid answers absent vaults with an empty/null info body rather than an
+     * HTTP error, so an explicit {@link java.util.Optional} query makes the contract clear.
+     * </p>
+     *
+     * @param vaultAddress Vault address
+     * @param user         User address (optional)
+     * @return vault details when present
+     * @throws HypeError if vaultAddress is null or empty
+     */
+    public java.util.Optional<VaultDetails> findVaultDetails(String vaultAddress, String user) {
+        if (vaultAddress == null || vaultAddress.isBlank()) {
+            throw new HypeError("Vault address cannot be null or empty.");
+        }
+        return java.util.Optional.ofNullable(vaultDetails(vaultAddress, user));
+    }
+
+    /**
+     * Find the latest completed candle without returning null.
+     *
+     * @param coin     Coin name or internal identifier
+     * @param interval Candle interval
+     * @return latest candle when available
+     */
+    public java.util.Optional<Candle> findLatestCandle(String coin, CandleInterval interval) {
+        return java.util.Optional.ofNullable(candleSnapshotLatest(coin, interval));
+    }
+
+    /**
      * Spot Deploy Auction status.
      *
      * @param address User address
@@ -1618,7 +1664,9 @@ public class Info {
      */
     @Deprecated
     public boolean queryUserDexAbstractionState(String address) {
-        return postInfo(payload("userDexAbstraction", "user", address)).asBoolean();
+        // Some deployments now reject the legacy /info shape, while the newer
+        // userAbstraction endpoint returns a compatible superset of states.
+        return "dexAbstraction".equals(userAbstraction(address));
     }
 
     /**
