@@ -109,3 +109,9 @@ local.properties
 .feisuan
 .claude/
 CLAUDE.md
+
+# AI maintainer runtime artifacts
+maintainer/state/
+maintainer/logs/
+maintainer/worktrees/
+maintainer/env.local
