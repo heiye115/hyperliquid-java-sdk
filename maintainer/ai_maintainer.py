@@ -200,7 +200,9 @@ class GitHubError(Exception):
 class GitHubClient:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.token = os.environ.get("GITHUB_TOKEN", "").strip()
+        # owner's token var takes precedence; GITHUB_TOKEN stays as generic fallback
+        self.token = (os.environ.get("GITHUB_HEIYE115_API_TOKEN", "")
+                      or os.environ.get("GITHUB_TOKEN", "")).strip()
         self.mode = "token" if self.token else "anonymous-read-only"
         self.call_count = 0
 
@@ -208,13 +210,13 @@ class GitHubClient:
         url = f"https://api.github.com{path}"
         cmd = ["curl", "-sS", "--max-time", "30", "-X", method,
                "-H", "Accept: application/vnd.github+json",
-               "-H", "X-GitHub-Api-Version: 2022-11-28",
-               "-w", "\n%{http_code}", url]
+               "-H", "X-GitHub-Api-Version: 2022-11-28"]
         if self.token:
-            cmd[5:5] = ["-H", f"Authorization: Bearer {self.token}"]
+            cmd += ["-H", f"Authorization: Bearer {self.token}"]
         if body is not None:
-            cmd[5:5] = ["-H", "Content-Type: application/json",
-                        "--data", json.dumps(body)]
+            cmd += ["-H", "Content-Type: application/json",
+                    "--data", json.dumps(body)]
+        cmd += ["-w", "\n%{http_code}", url]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             raise GitHubError(0, f"curl error: {r.stderr}", url)
@@ -626,6 +628,12 @@ class PRAgent:
         """Rule-based review. Returns (decision, findings)."""
         findings = []
         decision = "APPROVE"
+        owner = self.cfg["repo"].split("/")[0]
+
+        if (pr.get("user") or {}).get("login") == owner:
+            findings.append("SELF-AUTHORED: PR created by repo owner — owner review "
+                            "required (maintainer never auto-merges owner/self PRs)")
+            decision = "MANUAL"
 
         base = (pr.get("base") or {}).get("ref", "")
         if base in self.cfg["protected_branches"]:
@@ -695,7 +703,9 @@ class PRAgent:
 
         # Merge gate — every condition must hold
         merged = False
+        pr_author = (pr.get("user") or {}).get("login", "")
         if (decision == "APPROVE" and self.cfg["auto_merge_enabled"] and self.gh.token
+                and pr_author != self.cfg["repo"].split("/")[0]   # never self-merge
                 and (pr.get("base") or {}).get("ref") == self.cfg["dev_branch"]
                 and mergeable_state in ("clean", "has_hooks")
                 and (pr.get("state") == "open")
@@ -928,7 +938,8 @@ def selftest(cfg):
         ("maven", mvn.returncode == 0),
         ("github-api-reachable", gh_cli.stdout.strip() == "200"),
         ("test-key-set", bool(os.environ.get("HYPERLIQUID_TEST_PRIVATE_KEY"))),
-        ("github-token-set", bool(os.environ.get("GITHUB_TOKEN", "").strip())),
+        ("github-token-set", bool((os.environ.get("GITHUB_HEIYE115_API_TOKEN", "")
+                                   or os.environ.get("GITHUB_TOKEN", "")).strip())),
     ]
     print("\nSafety guard tests:")
     for name, status, note in results:

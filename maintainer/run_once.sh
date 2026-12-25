@@ -11,6 +11,11 @@ if [ -f "$STATE_DIR/env.local" ]; then
   set -a; . "$STATE_DIR/env.local"; set +a
 fi
 
+# owner token var → generic name expected by the maintainer script
+if [ -z "${GITHUB_TOKEN:-}" ] && [ -n "${GITHUB_HEIYE115_API_TOKEN:-}" ]; then
+  export GITHUB_TOKEN="$GITHUB_HEIYE115_API_TOKEN"
+fi
+
 # mkdir-based lock (portable, stale-lock safe via 35-min age check)
 LOCK="$STATE_DIR/lock"
 if mkdir "$LOCK" 2>/dev/null; then
@@ -29,4 +34,6 @@ else
 fi
 
 cd "$SCRIPT_DIR"
-exec /usr/bin/python3 ai_maintainer.py run
+# no exec: python must run as a child so the EXIT trap can release the lock
+/usr/bin/python3 ai_maintainer.py run
+exit $?
