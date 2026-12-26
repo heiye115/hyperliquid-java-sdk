@@ -1,0 +1,47 @@
+{
+  "repo": "heiye115/hyperliquid-java-sdk",
+  "protected_branches": [
+    "master"
+  ],
+  "dev_branch": "dev/0.2.26",
+  "interval_minutes": 30,
+  "merge_method": "merge",
+  "auto_merge_enabled": true,
+  "auto_comment_enabled": true,
+  "high_risk_paths": [
+    "Signing.java",
+    "SigningUtil",
+    "wallet",
+    "Wallet",
+    "privateKey",
+    "PrivateKey",
+    "MsgPack",
+    "msgpack"
+  ],
+  "test_include": "CoreValidationTest,SigningTrailingZerosTest,BigDecimalCloseMigrationTest,UsabilityApiTest,ExternalSigningTest,OrderTest,ModifyOrderTrackingTest",
+  "testnet_url": "https://api.hyperliquid-testnet.xyz",
+  "max_retries": 3,
+  "diff_lines_manual_review": 800,
+  "api_page_size": 50,
+  "test_exclude_network": [
+    "HyperliquidClientTest",
+    "WebsocketTest"
+  ],
+  "deep_ai_enabled": true,
+  "deep_ai_max_work_orders": 2,
+  "deep_ai_timeout_seconds": 2700,
+  "deep_ai_fix_topics": [
+    "cache",
+    "docs",
+    "general",
+    "websocket",
+    "spot"
+  ],
+  "deep_ai_allowed_paths": [
+    "src/**",
+    "docs/**",
+    "examples/**",
+    "README*"
+  ],
+  "deep_ai_max_changed_lines": 800
+}
