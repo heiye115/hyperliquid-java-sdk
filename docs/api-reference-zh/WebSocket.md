@@ -30,8 +30,9 @@
 |------|------|
 | `void subscribe(Subscription subscription, MessageCallback callback)` | 等价于 `subscribeWithHandle` 但忽略返回值 |
 | `ActiveSubscription subscribeWithHandle(Subscription subscription, MessageCallback callback)` | 类型安全；转为 JSON 后走 JsonNode 流程 |
-| `void subscribe(JsonNode subscription, MessageCallback callback)` | 原始 JSON |
 | `ActiveSubscription subscribeWithHandle(JsonNode subscription, MessageCallback callback)` | 返回 ActiveSubscription 用于定向取消订阅 |
+| `ActiveSubscription subscribeTyped(Subscription subscription, Class<T> type, Consumer<T> callback)` | 提取 `data` 并转换为 `T` |
+| `ActiveSubscription subscribeTyped(Subscription subscription, TypeReference<T> type, Consumer<T> callback)` | 泛型版本 |
 
 完全相同订阅 + 相同 callback 会返回已有 ActiveSubscription。
 
@@ -40,7 +41,6 @@
 | 方法 | 说明 |
 |------|------|
 | `void unsubscribe(Subscription subscription)` | 按**内容相等**移除一条；若该 identifier 下无完全相同订阅体则发 `unsubscribe` |
-| `void unsubscribe(JsonNode subscription)` | 同上 |
 | `boolean unsubscribe(ActiveSubscription activeSub)` | 按 id 移除一条 |
 | `boolean unsubscribe(long subscriptionId)` | 同上 |
 
@@ -61,9 +61,9 @@
 
 ## 多用户隔离（专属连接）
 
-`orderUpdates` 和 `userEvents` 的服务端消息**不包含 `user` 字段**，无法在共享连接上路由到正确的回调。SDK 通过**按用户分配专属 WebSocket 连接**解决此问题：
+`orderUpdates`、`userEvents` 和 `notification` 的服务端消息**不包含 `user` 字段**，无法在共享连接上路由到正确的回调。SDK 通过**按用户分配专属 WebSocket 连接**解决此问题：
 
-- 当 `orderUpdates` 或 `userEvents` 订阅包含 `user` 字段时，主管理器将其路由到以 `"user:{address}"` 为 key 的专属连接。
+- 当 `orderUpdates`、`userEvents` 或 `notification` 订阅包含 `user` 字段时，主管理器将其路由到以 `"user:{address}"` 为 key 的专属连接。
 - 同一钱包的 `orderUpdates` 和 `userEvents` **共享一个**专属连接（减少连接数）。
 - 专属连接继承主管理器的退避、探测和监听器配置。
 - 引用计数生命周期：当某用户的所有订阅被移除后，专属连接在 30 秒空闲延迟后自动关闭。
@@ -86,7 +86,7 @@
 与订阅 JSON 的 `subscriptionToIdentifier` 一致，用于将服务端推送路由到对应 callback：
 
 - `l2Book:{coin}`、`trades:{coin}`、`bbo:{coin}`、`candle:{coin},{interval}`
-- `allMids`、`userEvents`、`orderUpdates`
+- `fastAssetCtxs`、`pac`、`sac`、`userEvents`、`orderUpdates`
 - `userFills:{user}`、`userFundings:{user}`、`userNonFundingLedgerUpdates:{user}`、`webData2`
 - `activeAssetCtx:{coin}`、`activeAssetData:{coin},{user}`、`openOrders:{user}`、`clearinghouseState:{user}`、`spotState:{user}`
 
@@ -98,3 +98,54 @@
 
 - `Info.closeWs()` → `wsManager.stop()`。
 - `skipWs == true` 时：`subscribe` / `getSubscriptions` 等会抛 `HypeError`；`unsubscribe` 部分为 no-op；监听器设置直接返回。
+
+## 0.3.0 新增订阅
+
+| 类 | type | 参数 |
+|----|------|------|
+| `NotificationSubscription` | `notification` | `user`（专属连接） |
+| `WebData3Subscription` | `webData3` | `user` |
+| `UserTwapSliceFillsSubscription` | `userTwapSliceFills` | `user` |
+| `UserTwapHistorySubscription` | `userTwapHistory` | `user` |
+| `AllDexsClearinghouseStateSubscription` | `allDexsClearinghouseState` | `user` |
+| `OutcomeMetaUpdatesSubscription` | `outcomeMetaUpdates` | — |
+| `FastAssetCtxsSubscription` | `fastAssetCtxs` | — |
+| `L2Subscription` | `l2` | `c`（coin）、可选 `s`（nSigFigs）、`m`（mantissa） |
+| `PacSubscription` | `pac` | — |
+| `SacSubscription` | `sac` | — |
+
+`FastAssetCtxsSubscription` 取代已废弃的 `allMids` 订阅；REST `Info.allMids()` 不变。
+
+### 压缩载荷
+
+`fastAssetCtxs`、`l2` 的压缩 diff（`data.c`）、`pac`、`sac` 发送 base64 字符串，
+其字节是 **raw DEFLATE** 流（RFC 1951，没有 zlib/gzip 包装）。解码方式：
+
+```java
+import io.github.hyperliquid.sdk.websocket.WsCompression;
+
+info.subscribeWithHandle(FastAssetCtxsSubscription.of(), msg -> {
+    tools.jackson.databind.JsonNode data =
+            WsCompression.decodeBase64RawDeflate(msg.path("data"));
+    // data: { "BTC": { "markPx": "...", "midPx": "..." }, ... }
+});
+```
+
+### 类型化回调
+
+对于未压缩的 JSON 载荷，`Info.subscribeTyped(...)` 会提取 `data` 并转换为目标类型：
+
+```java
+info.subscribeTyped(WebData3Subscription.of(address), MyWebData3.class, value -> {
+    // value 为转换后的 data 对象
+});
+```
+
+压缩载荷请使用 `WsCompression`，不要用 `subscribeTyped`。
+
+### 新增路由 identifier
+
+- `webData3:{user}`、`userTwapSliceFills:{user}`、`userTwapHistory:{user}`、
+  `allDexsClearinghouseState:{user}`、`notification:{user}`
+- `outcomeMetaUpdates`、`fastAssetCtxs`、`pac`、`sac`
+- `l2:{coin}`（压缩 diff 会广播给所有 `l2` 订阅者；coin 在解码后的载荷内）

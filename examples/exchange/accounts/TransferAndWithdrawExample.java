@@ -26,10 +26,10 @@ public class TransferAndWithdrawExample {
 
         // Execute transfer and withdrawal scenarios in sequence.
         Exchange exchange = client.getExchange();
-        System.out.println(exchange.usdTransfer("1", destination));
-        System.out.println(exchange.spotTransfer("0.1", destination, "USDC"));
+        System.out.println(exchange.usdSend("1", destination));
+        System.out.println(exchange.spotSend("0.1", destination, "USDC"));
         System.out.println(exchange.sendAsset(destination, "", "", "USDC", "1", null));
         System.out.println(exchange.usdClassTransfer(true, "1"));
-        System.out.println(exchange.withdrawFromBridge("1", destination));
+        System.out.println(exchange.withdraw3("1", destination));
     }
 }

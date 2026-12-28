@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.order;
 /**
  * Identifies an open order to cancel by coin symbol and exchange order id (OID).
  * <p>
- * Used with {@link io.github.hyperliquid.sdk.apis.Exchange#cancels(java.util.List)}.
+ * Used with {@link io.github.hyperliquid.sdk.apis.Exchange#cancelOrders(java.util.List)}.
  * </p>
  */
 public class CancelRequest {

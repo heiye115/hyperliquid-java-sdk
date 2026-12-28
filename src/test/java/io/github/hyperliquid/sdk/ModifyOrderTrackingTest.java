@@ -53,7 +53,7 @@ public class ModifyOrderTrackingTest {
             String body = requestBody(request);
             bodies.add(body);
             JsonNode json = JSONUtil.readTree(body);
-            String payloadType = json.path("type").asText("");
+            String payloadType = json.path("type").asString("");
 
             if ("/exchange".equals(request.url().encodedPath())) {
                 modifyAccepted.set(true);
@@ -137,8 +137,8 @@ public class ModifyOrderTrackingTest {
                 .filter(body -> body.contains("\"type\":\"modify\""))
                 .findFirst()
                 .orElseThrow());
-        assertEquals("12.346", exchangePayload.path("action").path("order").path("p").asText());
-        assertEquals("0.12", exchangePayload.path("action").path("order").path("s").asText());
+        assertEquals("12.346", exchangePayload.path("action").path("order").path("p").asString());
+        assertEquals("0.12", exchangePayload.path("action").path("order").path("s").asString());
     }
 
     @Test

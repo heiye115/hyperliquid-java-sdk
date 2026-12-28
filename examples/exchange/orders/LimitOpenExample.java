@@ -34,7 +34,7 @@ public class LimitOpenExample {
 
         Exchange ex = client.getExchange();
 
-        // Example 1: Open long position with limit order (GTC - Good Till Cancel)
+        // Example 1: Open long position with limit order (GTC - Good Till CancelResponse)
         OrderRequest gtcReq = OrderRequest.Open.limit(Tif.GTC, "ETH", true, "0.01", "1800.0");
         try {
             Order order = ex.order(gtcReq);
@@ -43,7 +43,7 @@ public class LimitOpenExample {
             System.err.println("GTC limit order failed: " + e.getMessage());
         }
 
-        // Example 2: Open long position with limit order (IOC - Immediate Or Cancel)
+        // Example 2: Open long position with limit order (IOC - Immediate Or CancelResponse)
         OrderRequest iocReq = OrderRequest.Open.limit(Tif.IOC, "ETH", true, "0.01", "1800.0");
         try {
             Order order = ex.order(iocReq);

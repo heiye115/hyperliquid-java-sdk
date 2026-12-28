@@ -24,7 +24,8 @@ public enum HttpLogMode {
     SUMMARY,
 
     /**
-     * Log complete request and response bodies (legacy behavior).
+     * Log complete request and response bodies. Opt in explicitly; this may
+     * expose account activity in logs.
      */
     FULL
 }

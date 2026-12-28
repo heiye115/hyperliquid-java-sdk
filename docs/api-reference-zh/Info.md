@@ -96,11 +96,9 @@
 | `List<FundingHistory> fundingHistory(String coin, long startMs, long endMs)` | 币种资金费率历史 |
 | `List<FundingHistory> fundingHistory(String coin, long startMs, Long endMs)` | `endMs` 可 null |
 | `List<UserFundingEntry> userFundingHistory(String address, long startMs, Long endMs)` | `type: userFunding`；`endMs` 可 null |
-| `List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs)` | 使用 **默认盘 meta 的 universe 下标** 转为 `@" + id`；仅适用于该 universe 内的 perp asset id |
-| `List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs)` | `coin` 可为名称或 `@id` 形式 |
 | `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, long endMs)` | 非资金费账本 |
 | `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, Long endMs)` | `endMs` 可 null |
-| `List<HistoricalOrders> historicalOrders(String address)` | 历史订单（服务端默认窗口） |
+| `List<HistoricalOrder> historicalOrders(String address)` | 历史订单（服务端默认窗口） |
 | `List<TwapSliceFill> userTwapSliceFills(String address, long startMs, long endMs)` | TWAP 成交切片 |
 | `List<TwapSliceFill> userTwapSliceFills(String address)` | 最新（服务端默认窗口） |
 | `List<TwapHistoryEntry> twapHistory(String address)` | `type: twapHistory`；可按 `twapId` 自行过滤 |
@@ -109,28 +107,45 @@
 | `OrderStatus orderStatusByCloid(String address, String cloid)` | 字符串解析为 `Cloid` |
 | `ClearinghouseState clearinghouseState(String address)` | `type: clearinghouseState`，默认 dex |
 | `ClearinghouseState clearinghouseState(String address, String dex)` | 可指定 dex |
-| `ClearinghouseState userState(String address)` | 与 `clearinghouseState(address, null)` 相同 |
 | `SpotClearinghouseState spotClearinghouseState(String user)` | `type: spotClearinghouseState` |
 | `UserRateLimit userRateLimit(String address)` | `type: userRateLimit` |
 | `List<PortfolioEntry> portfolio(String address)` | `type: portfolio` |
 | `UserRole userRole(String address)` | `type: userRole` |
 | `VaultDetails vaultDetails(String vaultAddress, String user)` | `type: vaultDetails`；`user` 可 null |
 | `SpotDeployState spotDeployState(String address)` | `type: spotDeployState` |
-| `ReferralState queryReferralState(String address)` | `type: referral` |
-| `List<SubAccount> querySubAccounts(String address)` | `type: subAccounts` |
-| `List<String> queryUserToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
-| `DeployAuctionStatus queryPerpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
-| `SpotDeployState querySpotDeployAuctionStatus(String address)` | **等价于** `spotDeployState(address)` |
-| `@Deprecated boolean queryUserDexAbstractionState(String address)` | `type: userDexAbstraction`；建议改用 `userAbstraction` / Exchange 侧抽象设置 |
+| `ReferralState referral(String address)` | `type: referral` |
+| `List<SubAccount> subAccounts(String address)` | `type: subAccounts` |
+| `List<String> userToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
+| `DeployAuctionStatus perpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
 | `String userAbstraction(String user)` | `type: userAbstraction`，返回纯文本状态 |
 | `List<VaultEquity> userVaultEquities(String address)` | `type: userVaultEquities` |
-| `List<ExtraAgent> extraAgents(String address)` | `type: extraAgents` |
-| `DelegatorSummary userStakingSummary(String address)` | `type: delegatorSummary` |
-| `List<Delegation> userStakingDelegations(String address)` | `type: delegations` |
-| `List<DelegatorReward> userStakingRewards(String address)` | `type: delegatorRewards` |
+| `UserAuthState userAuthState(String user)` | `type: userAuthState` |
+| `DelegatorSummary delegatorSummary(String address)` | `type: delegatorSummary` |
+| `List<Delegation> delegations(String address)` | `type: delegations` |
+| `List<DelegatorReward> delegatorRewards(String address)` | `type: delegatorRewards` |
 | `List<DelegatorHistoryEntry> delegatorHistory(String user)` | `type: delegatorHistory` |
 | `List<String> approvedBuilders(String user)` | `type: approvedBuilders` |
 | `Long maxBuilderFee(String user, String builder)` | `type: maxBuilderFee`，返回数值（文本解析为 `Long`） |
+
+## 0.3.0 新增官方接口
+
+| 方法 | 说明 |
+|------|------|
+| `ActiveAssetData activeAssetData(String user, String coin)` | `type: activeAssetData` |
+| `List<Meta> allPerpMetas()` | `type: allPerpMetas` |
+| `PerpAnnotation perpAnnotation(String coin)` | `type: perpAnnotation` |
+| `List<PerpCategory> perpCategories()` | `type: perpCategories` |
+| `List<PerpConciseAnnotation> perpConciseAnnotations()` | `type: perpConciseAnnotations` |
+| `PerpDexLimits perpDexLimits(String dex)` | `type: perpDexLimits` |
+| `List<String> perpsAtOpenInterestCap()` | `type: perpsAtOpenInterestCap`，默认 dex |
+| `List<String> perpsAtOpenInterestCap(String dex)` | 可指定 dex |
+| `List<PredictedFunding> predictedFundings()` | `type: predictedFundings` |
+| `TokenDetails tokenDetails(String tokenId)` | `type: tokenDetails` |
+| `SpotPairDeployAuctionStatus spotPairDeployAuctionStatus()` | `type: spotPairDeployAuctionStatus` |
+| `OutcomeMeta outcomeMeta()` | `type: outcomeMeta` |
+| `List<OutcomeTemplate> outcomeTemplates()` | `type: outcomeTemplates` |
+| `SettledOutcome settledOutcome(int outcome)` | `type: settledOutcome` |
+| `OutcomeDeployerLimits outcomeDeployerLimits(String venue)` | `type: outcomeDeployerLimits` |
 
 ## Borrow / Lend 查询
 
@@ -150,11 +165,11 @@
 |------|------|
 | `void subscribe(Subscription subscription, MessageCallback callback)` | 类型安全订阅；内部会 **remap** `coin`（现货别名、`dex:COIN` 等） |
 | `ActiveSubscription subscribeWithHandle(Subscription subscription, MessageCallback callback)` | 同上，返回可单独取消的 ActiveSubscription |
-| `void subscribe(JsonNode subscription, MessageCallback callback)` | 原始 JSON 订阅 |
-| `ActiveSubscription subscribeWithHandle(JsonNode subscription, MessageCallback callback)` | |
+| `ActiveSubscription subscribeWithHandle(JsonNode subscription, MessageCallback callback)` | 原始 JSON escape hatch |
+| `ActiveSubscription subscribeTyped(Subscription subscription, Class<T> type, Consumer<T> callback)` | 提取 `data` 并转换为 `T` |
+| `ActiveSubscription subscribeTyped(Subscription subscription, TypeReference<T> type, Consumer<T> callback)` | 泛型版本 |
 | `Map<String, ActiveSubscription> getSubscriptions()` | 当前订阅快照 |
 | `void unsubscribe(Subscription subscription)` | 取消订阅 |
-| `void unsubscribe(JsonNode subscription)` | |
 | `boolean unsubscribe(ActiveSubscription activeSub)` | 按 ActiveSubscription 取消 |
 | `boolean unsubscribe(long subscriptionId)` | 按句柄内 id 取消 |
 | `void closeWs()` | 关闭 WS |

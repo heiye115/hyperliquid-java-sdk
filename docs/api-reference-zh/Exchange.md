@@ -44,20 +44,20 @@
 |------|------|
 | `Order order(OrderRequest req)` | 单笔下单；永续会走 `prepareRequest`（市价开仓滑价、平仓推断、触发单默认价等）+ 数量/价格精度格式化 |
 | `Order order(OrderRequest req, Map<String, Object> builder)` | 可选 **builder**：仅保留官方字段 `b`（builder 地址）、`f`（非负整数 fee） |
-| `BulkOrder bulkOrders(List<OrderRequest> requests)` | 批量，`grouping` 默认由内部 `buildOrderAction` 设为 `"na"`，若再传 `grouping` 会覆盖 |
-| `BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping)` | `grouping`：`"na"` \| `"normalTpsl"` \| `"positionTpsl"` |
-| `BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping)` | 同上，`PriorityGrouping` 枚举形式 |
-| `BulkOrder bulkOrders(OrderGroup orderGroup)` | 从 `OrderGroup` 推断 grouping |
-| `BulkOrder bulkOrders(OrderGroup orderGroup, Map<String, Object> builder)` | `positionTpsl` 且缺方向/数量时，会按持仓**自动补全** |
-| `Cancel cancel(String coinName, long oid)` | 按 OID 撤单 |
-| `Cancel cancels(List<CancelRequest> requests)` | 批量撤单 |
-| `Cancel cancelByCloid(String coinName, Cloid cloid)` | 按客户端订单 ID 撤单 |
-| `Cancel cancelByCloids(List<CancelByCloidRequest> requests)` | 批量按 cloid |
-| `ModifyOrder modifyOrder(ModifyOrderRequest request)` | 改单 |
-| `ModifyOrder modifyOrder(ModifyOrderRequest request, Long expiresAfter)` | 改单 + 过期 |
-| `ModifyOrder modifyOrders(List<ModifyOrderRequest> requests)` | 批量改单 `batchModify` |
-| `ModifyOrder modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter)` | |
-| `TwapOrder twapOrder(TwapOrderRequest req)` | TWAP 下单 |
+| `BulkOrderResponse bulkOrders(List<OrderRequest> requests)` | 批量，`grouping` 默认由内部 `buildOrderAction` 设为 `"na"`，若再传 `grouping` 会覆盖 |
+| `BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping)` | `grouping`：`"na"` \| `"normalTpsl"` \| `"positionTpsl"` |
+| `BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping)` | 同上，`PriorityGrouping` 枚举形式 |
+| `BulkOrderResponse bulkOrders(OrderGroup orderGroup)` | 从 `OrderGroup` 推断 grouping |
+| `BulkOrderResponse bulkOrders(OrderGroup orderGroup, Map<String, Object> builder)` | `positionTpsl` 且缺方向/数量时，会按持仓**自动补全** |
+| `CancelResponse cancel(String coinName, long oid)` | 按 OID 撤单 |
+| `CancelResponse cancelOrders(List<CancelRequest> requests)` | 批量撤单 |
+| `CancelResponse cancelByCloid(String coinName, Cloid cloid)` | 按客户端订单 ID 撤单 |
+| `CancelResponse cancelByCloids(List<CancelByCloidRequest> requests)` | 批量按 cloid |
+| `ModifyOrderResponse modifyOrder(ModifyOrderRequest request)` | 改单 |
+| `ModifyOrderResponse modifyOrder(ModifyOrderRequest request, Long expiresAfter)` | 改单 + 过期 |
+| `ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests)` | 批量改单 `batchModify` |
+| `ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter)` | |
+| `TwapOrderResponse twapOrder(TwapOrderRequest req)` | TWAP 下单 |
 | `TwapCancelResult twapCancel(String coinName, long twapId)` | 按 TWAP id 撤单 |
 | `TrailingStopResult trailingStop(String coin, boolean isBuy, String sz, boolean reduceOnly, String retracementPct, String retracementPx, String activationPx)` | 追踪止损；`retracementPct`/`retracementPx` **必须二选一**（否则抛 `HypeError`）；返回 `{"type":"trailingStop","data":{"oid":...}}` |
 
@@ -65,7 +65,7 @@
 
 | 方法 | 说明 |
 |------|------|
-| `UpdateLeverage updateLeverage(String coinName, boolean crossed, int leverage)` | 修改杠杆与全仓/逐仓 |
+| `UpdateLeverageResponse updateLeverage(String coinName, boolean crossed, int leverage)` | 修改杠杆与全仓/逐仓 |
 | `DefaultResponse updateIsolatedMargin(String amount, String coinName)` | 逐仓保证金调整；`amount` 为字符串数字，内部转为 USD 整数单位 |
 | `DefaultResponse topUpIsolatedOnlyMargin(String coin, String leverage)` | `topUpIsolatedOnlyMargin`；`leverage` 为字符串 |
 
@@ -79,7 +79,7 @@
 | `Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid)` | 可部分平仓、自定义滑点、cloid |
 | `Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid, Map<String, Object> builder)` | 带 builder |
 | `Order closePositionLimit(Tif tif, String coin, String limitPx, Cloid cloid)` | 限价平仓，数量取绝对持仓 |
-| `BulkOrder closeAllPositions()` | 遍历账户持仓，逐币市价平仓；使用批量 `bulkOrders`（`na`） |
+| `BulkOrderResponse closeAllPositions()` | 遍历账户持仓，逐币市价平仓；使用批量 `bulkOrders`（`na`） |
 
 ## 其他交易相关
 
@@ -91,12 +91,12 @@
 
 | 方法 | 说明 |
 |------|------|
-| `DefaultResponse usdTransfer(String amount, String destination)` | USDC 转账（用户签名） |
-| `DefaultResponse spotTransfer(String amount, String destination, String token)` | 现货代币转账（用户签名） |
-| `DefaultResponse withdrawFromBridge(String amount, String destination)` | `withdraw3` 跨链提款（用户签名） |
+| `DefaultResponse usdSend(String amount, String destination)` | USDC 转账（用户签名） |
+| `DefaultResponse spotSend(String amount, String destination, String token)` | 现货代币转账（用户签名） |
+| `DefaultResponse withdraw3(String amount, String destination)` | `withdraw3` 跨链提款（用户签名） |
 | `DefaultResponse usdClassTransfer(boolean toPerp, String amount)` | Spot ↔ Perp USDC；若设置了 `vaultAddress`，金额字符串会附加 ` subaccount:0x...`（与 Python 一致） |
 | `DefaultResponse sendAsset(String destination, String sourceDex, String destinationDex, String token, String amount, String fromSubAccount)` | 跨 DEX 转资产；`fromSubAccount` 可 null，否则可用当前 `vaultAddress` |
-| `ApproveBuilderFee approveBuilderFee(String builder, String maxFeeRate)` | 授权 builder 费率上限；返回类型为 `io.github.hyperliquid.sdk.model.approve.ApproveBuilderFee` |
+| `ApproveBuilderFeeResponse approveBuilderFee(String builder, String maxFeeRate)` | 授权 builder 费率上限；返回类型为 `io.github.hyperliquid.sdk.model.approve.ApproveBuilderFeeResponse` |
 | `DefaultResponse setReferrer(String code)` | 绑定推荐码；使用 `signL1Action` 路径，载荷含 `expiresAfter` |
 | `DefaultResponse createSubAccount(String name)` | 创建子账户 |
 | `DefaultResponse subAccountTransfer(String subAccountUser, boolean isDeposit, long usd)` | 主子账户 USDC；`usd` 为 **micro USDC**（如 1_000_000 = 1 USDC） |
@@ -105,15 +105,19 @@
 | `DefaultResponse tokenDelegate(String validator, long wei, boolean isUndelegate)` | HYPE 质押/解质押 |
 | `DefaultResponse convertToMultiSigUser(String signersJson)` | 转为多签账户（signers 的 JSON 字符串形式） |
 | `DefaultResponse convertToMultiSigUser(List<String> authorizedUsers, int threshold)` | 转为多签账户（内部按字典序排序 authorizedUsers） |
-| `DefaultResponse cDeposit2(long wei)` | `cDeposit2` 存款（wei） |
+| `DefaultResponse cDeposit(long wei)` | `cDeposit` 从现货质押（用户签名 EIP-712） |
+| `DefaultResponse cWithdraw(long wei)` | `cWithdraw` 从质押提取（7 天队列，用户签名 EIP-712） |
+| `DefaultResponse cDeposit2(long wei)` | `cDeposit2` 通过 agent 钱包充值（L1） |
+| `DefaultResponse agentSendAsset(String destination, String sourceDex, String destinationDex, String token, String amount, String fromSubAccount)` | agent 签名的跨 DEX 代币转账（L1） |
+| `DefaultResponse sendToEvmWithData(String token, String amount, String sourceDex, String destinationRecipient, String addressEncoding, int destinationChainId, long gasLimit, String data)` | Core → EVM 带 `ICoreReceiveWithData` calldata 的转账（用户签名 EIP-712） |
 | `DefaultResponse hip3LiquidatorTransfer(String dex, long ntl, boolean isDeposit)` | HIP-3 DEX 的 backstop liquidator 地址存取 |
-| `ApproveAgent approveAgent(String name)` | 随机生成 agent 私钥，用户签名 `approveAgent`；返回 `ApproveAgent`（含新 agent 私钥与地址） |
+| `ApproveAgentResponse approveAgent(String name)` | 随机生成 agent 私钥，用户签名 `approveAgent`；返回 `ApproveAgentResponse`（含新 agent 私钥与地址） |
 | `JsonNode approveAgent(String name, String agentAddress)` | 批准指定 agent 地址（进程内私钥签名） |
 | `DefaultResponse agentEnableDexAbstraction()` | 启用 Agent 侧 Dex 抽象 |
-| `AgentSetAbstraction agentSetAbstraction(String abstraction)` | 设置 Agent 抽象模式（如与 Python 一致的 `"u"`/`"p"`/`"i"`） |
+| `AgentSetAbstractionResponse agentSetAbstraction(String abstraction)` | 设置 Agent 抽象模式（如与 Python 一致的 `"u"`/`"p"`/`"i"`） |
 | `DefaultResponse userDexAbstraction(String user, boolean enabled)` | 用户侧 Dex 抽象开关（用户签名） |
-| `UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode mode)` | 用户抽象（`signUserSetAbstractionAction`） |
-| `UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode mode, String signatureChainId)` | 可选 EIP-712 `signatureChainId`（十六进制链 ID 字符串） |
+| `UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode mode)` | 用户抽象（`signUserSetAbstractionAction`） |
+| `UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode mode, String signatureChainId)` | 可选 EIP-712 `signatureChainId`（十六进制链 ID 字符串） |
 
 ## Spot 部署（spotDeploy）
 

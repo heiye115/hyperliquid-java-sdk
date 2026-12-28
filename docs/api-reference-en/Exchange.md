@@ -44,28 +44,28 @@ Two-step flow lives on **`HyperliquidClient`** (works with a wallet-less `builde
 |--------|-------------|
 | `Order order(OrderRequest req)` | Single order; perp runs `prepareRequest` + size/price rounding |
 | `Order order(OrderRequest req, Map<String, Object> builder)` | Optional **builder**: only `b` (address), `f` (non-negative integer fee) |
-| `BulkOrder bulkOrders(List<OrderRequest> requests)` | Batch; default grouping `"na"` from `buildOrderAction` unless overridden |
-| `BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping)` | `grouping`: `"na"` \| `"normalTpsl"` \| `"positionTpsl"` |
-| `BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping)` | Same, `PriorityGrouping` enum form |
-| `BulkOrder bulkOrders(OrderGroup orderGroup)` | Grouping from `OrderGroup` |
-| `BulkOrder bulkOrders(OrderGroup orderGroup, Map<String, Object> builder)` | For `positionTpsl`, may auto-fill side/size from position |
-| `Cancel cancel(String coinName, long oid)` | Cancel by OID |
-| `Cancel cancels(List<CancelRequest> requests)` | Batch cancel |
-| `Cancel cancelByCloid(String coinName, Cloid cloid)` | Cancel by client order id |
-| `Cancel cancelByCloids(List<CancelByCloidRequest> requests)` | Batch by cloid |
-| `ModifyOrder modifyOrder(ModifyOrderRequest request)` | Modify order |
-| `ModifyOrder modifyOrder(ModifyOrderRequest request, Long expiresAfter)` | With expiry |
-| `ModifyOrder modifyOrders(List<ModifyOrderRequest> requests)` | `batchModify` |
-| `ModifyOrder modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter)` | |
-| `TwapOrder twapOrder(TwapOrderRequest req)` | TWAP order placement |
-| `TwapCancelResult twapCancel(String coinName, long twapId)` | Cancel by TWAP id |
+| `BulkOrderResponse bulkOrders(List<OrderRequest> requests)` | Batch; default grouping `"na"` from `buildOrderAction` unless overridden |
+| `BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping)` | `grouping`: `"na"` \| `"normalTpsl"` \| `"positionTpsl"` |
+| `BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping)` | Same, `PriorityGrouping` enum form |
+| `BulkOrderResponse bulkOrders(OrderGroup orderGroup)` | Grouping from `OrderGroup` |
+| `BulkOrderResponse bulkOrders(OrderGroup orderGroup, Map<String, Object> builder)` | For `positionTpsl`, may auto-fill side/size from position |
+| `CancelResponse cancel(String coinName, long oid)` | CancelResponse by OID |
+| `CancelResponse cancelOrders(List<CancelRequest> requests)` | Batch cancel |
+| `CancelResponse cancelByCloid(String coinName, Cloid cloid)` | CancelResponse by client order id |
+| `CancelResponse cancelByCloids(List<CancelByCloidRequest> requests)` | Batch by cloid |
+| `ModifyOrderResponse modifyOrder(ModifyOrderRequest request)` | Modify order |
+| `ModifyOrderResponse modifyOrder(ModifyOrderRequest request, Long expiresAfter)` | With expiry |
+| `ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests)` | `batchModify` |
+| `ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter)` | |
+| `TwapOrderResponse twapOrder(TwapOrderRequest req)` | TWAP order placement |
+| `TwapCancelResult twapCancel(String coinName, long twapId)` | CancelResponse by TWAP id |
 | `TrailingStopResult trailingStop(String coin, boolean isBuy, String sz, boolean reduceOnly, String retracementPct, String retracementPx, String activationPx)` | Trailing stop; **exactly one** of `retracementPct`/`retracementPx` required (else `HypeError`); returns `{"type":"trailingStop","data":{"oid":...}}` |
 
 **Note:** Single `order()` auto-fills some close-position and trigger defaults; **`bulkOrders` batch closes require explicit side/size** (see source). `positionTpsl` is the exception.
 
 | Method | Description |
 |--------|-------------|
-| `UpdateLeverage updateLeverage(String coinName, boolean crossed, int leverage)` | Leverage and cross/isolated |
+| `UpdateLeverageResponse updateLeverage(String coinName, boolean crossed, int leverage)` | Leverage and cross/isolated |
 | `DefaultResponse updateIsolatedMargin(String amount, String coinName)` | Isolated margin update; `amount` string parsed to internal USD int |
 | `DefaultResponse topUpIsolatedOnlyMargin(String coin, String leverage)` | `topUpIsolatedOnlyMargin`; `leverage` is a string |
 
@@ -79,7 +79,7 @@ Two-step flow lives on **`HyperliquidClient`** (works with a wallet-less `builde
 | `Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid)` | Partial, slippage, cloid |
 | `Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid, Map<String, Object> builder)` | With builder |
 | `Order closePositionLimit(Tif tif, String coin, String limitPx, Cloid cloid)` | Limit close, size = \|position\| |
-| `BulkOrder closeAllPositions()` | One IOC market close per coin via `bulkOrders` (`na`) |
+| `BulkOrderResponse closeAllPositions()` | One IOC market close per coin via `bulkOrders` (`na`) |
 
 ## Other trading
 
@@ -91,12 +91,12 @@ Two-step flow lives on **`HyperliquidClient`** (works with a wallet-less `builde
 
 | Method | Description |
 |--------|-------------|
-| `DefaultResponse usdTransfer(String amount, String destination)` | USDC send (user-signed) |
-| `DefaultResponse spotTransfer(String amount, String destination, String token)` | Spot token send (user-signed) |
-| `DefaultResponse withdrawFromBridge(String amount, String destination)` | `withdraw3` bridge withdraw (user-signed) |
+| `DefaultResponse usdSend(String amount, String destination)` | USDC send (user-signed) |
+| `DefaultResponse spotSend(String amount, String destination, String token)` | Spot token send (user-signed) |
+| `DefaultResponse withdraw3(String amount, String destination)` | `withdraw3` bridge withdraw (user-signed) |
 | `DefaultResponse usdClassTransfer(boolean toPerp, String amount)` | Spot ↔ perp USDC; if `vaultAddress` set, amount string may append ` subaccount:0x...` |
 | `DefaultResponse sendAsset(String destination, String sourceDex, String destinationDex, String token, String amount, String fromSubAccount)` | Cross-DEX send; `fromSubAccount` null or vault |
-| `ApproveBuilderFee approveBuilderFee(String builder, String maxFeeRate)` | Approve builder fee cap; returns `io.github.hyperliquid.sdk.model.approve.ApproveBuilderFee` |
+| `ApproveBuilderFeeResponse approveBuilderFee(String builder, String maxFeeRate)` | Approve builder fee cap; returns `io.github.hyperliquid.sdk.model.approve.ApproveBuilderFeeResponse` |
 | `DefaultResponse setReferrer(String code)` | Referral bind; uses `signL1Action` payload with `expiresAfter` |
 | `DefaultResponse createSubAccount(String name)` | Create subaccount |
 | `DefaultResponse subAccountTransfer(String subAccountUser, boolean isDeposit, long usd)` | Main ↔ sub USDC; **micro USDC** (e.g. 1_000_000 = 1 USDC) |
@@ -105,15 +105,19 @@ Two-step flow lives on **`HyperliquidClient`** (works with a wallet-less `builde
 | `DefaultResponse tokenDelegate(String validator, long wei, boolean isUndelegate)` | HYPE stake / unstake |
 | `DefaultResponse convertToMultiSigUser(String signersJson)` | Convert to multisig (signers as JSON string) |
 | `DefaultResponse convertToMultiSigUser(List<String> authorizedUsers, int threshold)` | Convert to multisig (list sorted lexicographically internally) |
-| `DefaultResponse cDeposit2(long wei)` | `cDeposit2` deposit (wei) |
+| `DefaultResponse cDeposit(long wei)` | `cDeposit` deposit from spot into staking (user-signed EIP-712) |
+| `DefaultResponse cWithdraw(long wei)` | `cWithdraw` withdrawal from staking (7-day queue, user-signed EIP-712) |
+| `DefaultResponse cDeposit2(long wei)` | `cDeposit2` deposit with an agent wallet (L1) |
+| `DefaultResponse agentSendAsset(String destination, String sourceDex, String destinationDex, String token, String amount, String fromSubAccount)` | Agent-signed cross-DEX token send (L1) |
+| `DefaultResponse sendToEvmWithData(String token, String amount, String sourceDex, String destinationRecipient, String addressEncoding, int destinationChainId, long gasLimit, String data)` | Core → EVM transfer with `ICoreReceiveWithData` calldata (user-signed EIP-712) |
 | `DefaultResponse hip3LiquidatorTransfer(String dex, long ntl, boolean isDeposit)` | Deposit/withdraw from an HIP-3 DEX's backstop liquidator address |
-| `ApproveAgent approveAgent(String name)` | Random agent key + `approveAgent`; returns new agent key/address |
+| `ApproveAgentResponse approveAgent(String name)` | Random agent key + `approveAgent`; returns new agent key/address |
 | `JsonNode approveAgent(String name, String agentAddress)` | Approve an existing agent address (in-process key signing) |
 | `DefaultResponse agentEnableDexAbstraction()` | Enable agent-side DEX abstraction |
-| `AgentSetAbstraction agentSetAbstraction(String abstraction)` | Agent abstraction mode (`"u"`/`"p"`/`"i"` etc., Python-aligned) |
+| `AgentSetAbstractionResponse agentSetAbstraction(String abstraction)` | Agent abstraction mode (`"u"`/`"p"`/`"i"` etc., Python-aligned) |
 | `DefaultResponse userDexAbstraction(String user, boolean enabled)` | User-side DEX abstraction (user-signed) |
-| `UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode mode)` | User abstraction (`signUserSetAbstractionAction`) |
-| `UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode mode, String signatureChainId)` | Optional EIP-712 `signatureChainId` hex string |
+| `UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode mode)` | User abstraction (`signUserSetAbstractionAction`) |
+| `UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode mode, String signatureChainId)` | Optional EIP-712 `signatureChainId` hex string |
 
 ## Spot deploy (`spotDeploy`)
 

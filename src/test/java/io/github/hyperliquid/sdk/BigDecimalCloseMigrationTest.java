@@ -39,7 +39,7 @@ public class BigDecimalCloseMigrationTest {
             String body = requestBody(request);
             bodies.add(body);
             JsonNode json = JSONUtil.readTree(body);
-            String type = json.path("type").asText("");
+            String type = json.path("type").asString("");
 
             if ("/exchange".equals(request.url().encodedPath())) {
                 return response(request, "{\"status\":\"ok\",\"response\":{\"type\":\"order\",\"data\":{\"statuses\":[]}}}");
@@ -94,12 +94,12 @@ public class BigDecimalCloseMigrationTest {
                 .findFirst()
                 .orElseThrow();
         JsonNode action = JSONUtil.readTree(exchangePayload).path("action");
-        assertEquals("order", action.path("type").asText());
+        assertEquals("order", action.path("type").asString());
         assertEquals(0, action.path("orders").get(0).path("a").asInt());
         assertFalse(action.path("orders").get(0).path("b").asBoolean());
         // 100000.000000 must not become 1.0E8 or another double-derived representation.
-        assertEquals("100000", action.path("orders").get(0).path("s").asText());
-        assertEquals("47500", action.path("orders").get(0).path("p").asText());
+        assertEquals("100000", action.path("orders").get(0).path("s").asString());
+        assertEquals("47500", action.path("orders").get(0).path("p").asString());
         assertTrue(action.path("orders").get(0).path("r").asBoolean());
     }
 
@@ -116,7 +116,7 @@ public class BigDecimalCloseMigrationTest {
                 .orElseThrow();
         JsonNode order = JSONUtil.readTree(exchangePayload).path("action").path("orders").get(0);
         assertFalse(order.path("b").asBoolean());
-        assertEquals("100000", order.path("s").asText());
-        assertEquals("50000", order.path("p").asText());
+        assertEquals("100000", order.path("s").asString());
+        assertEquals("50000", order.path("p").asString());
     }
 }

@@ -18,6 +18,22 @@ public class ActiveAssetDataSub extends Subscription {
         this.user = user;
     }
 
+    public String getCoin() {
+        return coin;
+    }
+
+    public void setCoin(String coin) {
+        this.coin = coin;
+    }
+
+    public String getUser() {
+        return user;
+    }
+
+    public void setUser(String user) {
+        this.user = user;
+    }
+
     public static ActiveAssetDataSub of(String coin, String user) {
         return new ActiveAssetDataSub(coin, user);
     }

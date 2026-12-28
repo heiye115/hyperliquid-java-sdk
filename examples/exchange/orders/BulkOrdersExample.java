@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.examples.exchange.orders;
 import tools.jackson.core.JacksonException;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
-import io.github.hyperliquid.sdk.model.order.BulkOrder;
+import io.github.hyperliquid.sdk.model.order.BulkOrderResponse;
 import io.github.hyperliquid.sdk.model.order.OrderRequest;
 import io.github.hyperliquid.sdk.model.order.Tif;
 import io.github.hyperliquid.sdk.utils.HypeError;
@@ -47,7 +47,7 @@ public class BulkOrdersExample {
         );
 
         try {
-            BulkOrder result = ex.bulkOrders(openOrders);
+            BulkOrderResponse result = ex.bulkOrders(openOrders);
             System.out.println("Bulk open result: " + JSONUtil.writeValueAsString(result));
         } catch (HypeError | JacksonException e) {
             System.err.println("Bulk open failed: " + e.getMessage());
@@ -61,7 +61,7 @@ public class BulkOrdersExample {
         );
 
         try {
-            BulkOrder result = ex.bulkOrders(closeOrders);
+            BulkOrderResponse result = ex.bulkOrders(closeOrders);
             System.out.println("Bulk close result: " + JSONUtil.writeValueAsString(result));
         } catch (HypeError | JacksonException e) {
             System.err.println("Bulk close failed: " + e.getMessage());

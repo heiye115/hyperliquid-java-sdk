@@ -6,9 +6,9 @@ import java.util.List;
 
 /**
  * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#cancel(String, long)},
- * {@link io.github.hyperliquid.sdk.apis.Exchange#cancels(java.util.List)}, and cancel-by-cloid variants.
+ * {@link io.github.hyperliquid.sdk.apis.Exchange#cancelOrders(java.util.List)}, and cancel-by-cloid variants.
  */
-public class Cancel {
+public class CancelResponse {
 
     /**
      * Top-level status string from the exchange (e.g. {@code "ok"} or {@code "err"}).
@@ -38,7 +38,7 @@ public class Cancel {
 
     @Override
     public String toString() {
-        return "Cancel{" +
+        return "CancelResponse{" +
                 "status='" + status + '\'' +
                 ", response=" + response +
                 '}';

@@ -1,20 +1,19 @@
-package io.github.hyperliquid.sdk.model.approve;
+package io.github.hyperliquid.sdk.model.userabstraction;
 
 import tools.jackson.databind.JsonNode;
 
 /**
- * Response body for {@link io.github.hyperliquid.sdk.apis.Exchange#approveBuilderFee(String, String)}:
- * top-level {@code status} plus raw JSON {@code response} from the exchange.
+ * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#userSetAbstraction(String, UserAbstractionMode)}.
  */
-public class ApproveBuilderFee {
+public class UserSetAbstractionResponse {
 
     /**
-     * Top-level status ({@code ok} / {@code err}).
+     * Top-level status (typically {@code "ok"}).
      */
     private String status;
 
     /**
-     * Parsed JSON payload for the approve-builder-fee action.
+     * Raw JSON response from the exchange.
      */
     private JsonNode response;
 

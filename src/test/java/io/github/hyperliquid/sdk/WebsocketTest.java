@@ -102,11 +102,11 @@ public class WebsocketTest {
         info.subscribe(btcCandle, msg -> {
             JsonNode data = msg.get("data");
             if (data != null) {
-                String open = data.path("o").asText();
-                String high = data.path("h").asText();
-                String low = data.path("l").asText();
-                String close = data.path("c").asText();
-                String volume = data.path("v").asText();
+                String open = data.path("o").asString();
+                String high = data.path("h").asString();
+                String low = data.path("l").asString();
+                String close = data.path("c").asString();
+                String volume = data.path("v").asString();
                 System.out.printf("[Candle] BTC 1m - O: %s, H: %s, L: %s, C: %s, V: %s%n",
                         open, high, low, close, volume);
             }
@@ -117,11 +117,11 @@ public class WebsocketTest {
         info.subscribe(ethCandle, msg -> {
             JsonNode data = msg.get("data");
             if (data != null) {
-                String open = data.path("o").asText();
-                String high = data.path("h").asText();
-                String low = data.path("l").asText();
-                String close = data.path("c").asText();
-                String volume = data.path("v").asText();
+                String open = data.path("o").asString();
+                String high = data.path("h").asString();
+                String low = data.path("l").asString();
+                String close = data.path("c").asString();
+                String volume = data.path("v").asString();
                 System.out.printf("[Candle] ETH 1m - O: %s, H: %s, L: %s, C: %s, V: %s%n",
                         open, high, low, close, volume);
             }

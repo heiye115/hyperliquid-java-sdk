@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.examples.exchange.orders;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.order.LimitOrderType;
-import io.github.hyperliquid.sdk.model.order.ModifyOrder;
+import io.github.hyperliquid.sdk.model.order.ModifyOrderResponse;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderReceipt;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderRequest;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderTrackingOptions;
@@ -77,7 +77,7 @@ public class ModifyOrderExample {
             req.setOrderType(TriggerOrderType.sl("86200.0", true));
 
             // Execute modification
-            ModifyOrder result = exchange.modifyOrder(req);
+            ModifyOrderResponse result = exchange.modifyOrder(req);
             System.out.println("Modification successful. Result: " + result);
         } catch (Exception e) {
             e.printStackTrace();
@@ -138,7 +138,7 @@ public class ModifyOrderExample {
             req2.setOrderType(TriggerOrderType.tp("89100.0", true));
 
             // Execute batch modification
-            ModifyOrder result = exchange.modifyOrders(List.of(req1, req2));
+            ModifyOrderResponse result = exchange.modifyOrders(List.of(req1, req2));
             System.out.println("Batch modification successful. Result: " + result);
         } catch (Exception e) {
             e.printStackTrace();

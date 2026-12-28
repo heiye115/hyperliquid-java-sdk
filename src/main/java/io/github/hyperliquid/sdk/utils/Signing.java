@@ -17,7 +17,7 @@ import java.util.*;
  * Signature and conversion utilities (covering core functions: floating-point conversion, order wire conversion, action hashing, EIP-712 signing).
  * <p>
  * Design objectives:
- * - Implement strict address length validation in addressToBytes method (default 20 bytes), with option to enable compatibility downgrade strategy;
+ * - Enforce strict 20-byte address validation in addressToBytes; no truncation or padding fallback;
  * - Supplement key methods with detailed documentation, including @return and @throws annotations for IDE-friendly hints and secondary development.
  * <p>
  * Order placement / cancellation / all Exchange trading behaviors: must use sign_l1_action (i.e., L1 action signing process — msgpack(action) → actionHash → construct phantom agent → sign phantom agent with EIP-712).
@@ -60,6 +60,9 @@ public final class Signing {
     private static final String TYPE_CONVERT_TO_MULTI_SIG_USER = "convertToMultiSigUser";
     private static final String TYPE_APPROVE_AGENT = "approveAgent";
     private static final String TYPE_USER_SET_ABSTRACTION = "userSetAbstraction";
+    private static final String TYPE_C_DEPOSIT = "cDeposit";
+    private static final String TYPE_C_WITHDRAW = "cWithdraw";
+    private static final String TYPE_SEND_TO_EVM_WITH_DATA = "sendToEvmWithData";
 
     private static final String USER_DEX_ABSTRACTION_PRIMARY_TYPE = "HyperliquidTransaction:UserDexAbstraction";
     private static final String USD_SEND_PRIMARY_TYPE = "HyperliquidTransaction:UsdSend";
@@ -73,6 +76,9 @@ public final class Signing {
     private static final String CONVERT_TO_MULTI_SIG_USER_PRIMARY_TYPE = "HyperliquidTransaction:ConvertToMultiSigUser";
     private static final String APPROVE_AGENT_PRIMARY_TYPE = "HyperliquidTransaction:ApproveAgent";
     private static final String USER_SET_ABSTRACTION_PRIMARY_TYPE = "HyperliquidTransaction:UserSetAbstraction";
+    private static final String C_DEPOSIT_PRIMARY_TYPE = "HyperliquidTransaction:CDeposit";
+    private static final String C_WITHDRAW_PRIMARY_TYPE = "HyperliquidTransaction:CWithdraw";
+    private static final String SEND_TO_EVM_WITH_DATA_PRIMARY_TYPE = "HyperliquidTransaction:SendToEvmWithData";
 
     /**
      * Create a field definition for EIP-712 typed data.
@@ -149,6 +155,25 @@ public final class Signing {
             field("user", "address"),
             field("abstraction", "string"),
             field("nonce", "uint64"));
+    private static final List<Map<String, Object>> C_DEPOSIT_SIGN_TYPES = List.of(
+            field("hyperliquidChain", "string"),
+            field("wei", "uint64"),
+            field("nonce", "uint64"));
+    private static final List<Map<String, Object>> C_WITHDRAW_SIGN_TYPES = List.of(
+            field("hyperliquidChain", "string"),
+            field("wei", "uint64"),
+            field("nonce", "uint64"));
+    private static final List<Map<String, Object>> SEND_TO_EVM_WITH_DATA_SIGN_TYPES = List.of(
+            field("hyperliquidChain", "string"),
+            field("token", "string"),
+            field("amount", "string"),
+            field("sourceDex", "string"),
+            field("destinationRecipient", "string"),
+            field("addressEncoding", "string"),
+            field("destinationChainId", "uint32"),
+            field("gasLimit", "uint64"),
+            field("data", "bytes"),
+            field("nonce", "uint64"));
     /**
      * Sign types for the multiSig envelope, mirroring the Python SDK's
      * {@code MULTI_SIG_ENVELOPE_SIGN_TYPES}.
@@ -170,17 +195,11 @@ public final class Signing {
             Map.entry(TYPE_TOKEN_DELEGATE, new UserSignedActionSpec(TOKEN_DELEGATE_PRIMARY_TYPE, TOKEN_DELEGATE_SIGN_TYPES)),
             Map.entry(TYPE_CONVERT_TO_MULTI_SIG_USER, new UserSignedActionSpec(CONVERT_TO_MULTI_SIG_USER_PRIMARY_TYPE, CONVERT_TO_MULTI_SIG_USER_SIGN_TYPES)),
             Map.entry(TYPE_APPROVE_AGENT, new UserSignedActionSpec(APPROVE_AGENT_PRIMARY_TYPE, APPROVE_AGENT_SIGN_TYPES)),
-            Map.entry(TYPE_USER_SET_ABSTRACTION, new UserSignedActionSpec(USER_SET_ABSTRACTION_PRIMARY_TYPE, USER_SET_ABSTRACTION_SIGN_TYPES)));
+            Map.entry(TYPE_USER_SET_ABSTRACTION, new UserSignedActionSpec(USER_SET_ABSTRACTION_PRIMARY_TYPE, USER_SET_ABSTRACTION_SIGN_TYPES)),
+            Map.entry(TYPE_C_DEPOSIT, new UserSignedActionSpec(C_DEPOSIT_PRIMARY_TYPE, C_DEPOSIT_SIGN_TYPES)),
+            Map.entry(TYPE_C_WITHDRAW, new UserSignedActionSpec(C_WITHDRAW_PRIMARY_TYPE, C_WITHDRAW_SIGN_TYPES)),
+            Map.entry(TYPE_SEND_TO_EVM_WITH_DATA, new UserSignedActionSpec(SEND_TO_EVM_WITH_DATA_PRIMARY_TYPE, SEND_TO_EVM_WITH_DATA_SIGN_TYPES)));
 
-    /**
-     * Address length strict mode switch:
-     * - true (default): addressToBytes will strictly require address to be 20 bytes (40 hexadecimal characters), otherwise throw
-     * IllegalArgumentException;
-     * - false: Perform compatibility downgrade for non-20-byte input (>20 truncate to last 20 bytes; <20 pad with zeros on the left).
-     * <p>
-     * Can be controlled via system property hyperliquid.address.strict to set default value
-     */
-    private static volatile boolean STRICT_ADDRESS_LENGTH = Boolean.TRUE;
 
     private Signing() {
     }
@@ -542,17 +561,18 @@ public final class Signing {
         packer.packString(String.valueOf(obj));
     }
 
+
     /**
-     * Convert address string to byte array (remove 0x prefix).
+     * Convert an Ethereum address string to its 20-byte representation.
      * <p>
-     * Behavior description:
-     * - Strict mode (enabled by default): Only accepts 20-byte addresses (40 hexadecimal characters), otherwise throws IllegalArgumentException;
-     * - Compatibility mode (can be enabled via setStrictAddressLength(false) or -Dhyperliquid.address.strict=false):
-     * Non-20-byte input will be downgraded: if length is greater than 20, truncate to the last 20 bytes; if length is less than 20, pad with zeros on the left to 20 bytes.
+     * The address must be exactly 20 bytes (40 hexadecimal characters), with or
+     * without the {@code 0x} prefix. This strict check is intentional: accepting
+     * truncated or left-padded addresses would silently sign a different owner.
+     * </p>
      *
-     * @param address Ethereum address, supports with or without 0x prefix
+     * @param address Ethereum address
      * @return 20-byte representation of the address
-     * @throws IllegalArgumentException Thrown when address is null, non-hexadecimal, or not 20 bytes in strict mode
+     * @throws IllegalArgumentException Thrown when address is null, non-hexadecimal, or not 20 bytes
      */
     public static byte[] addressToBytes(String address) {
         if (address == null) {
@@ -568,25 +588,11 @@ public final class Signing {
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("address contains non-hex characters: " + address, e);
         }
-
-        if (STRICT_ADDRESS_LENGTH) {
-            if (full.length != 20) {
-                throw new IllegalArgumentException(
-                        "address must be exactly 20 bytes (40 hex chars), got " + full.length + " bytes");
-            }
-            return full;
+        if (full.length != 20) {
+            throw new IllegalArgumentException(
+                    "address must be exactly 20 bytes (40 hex chars), got " + full.length + " bytes");
         }
-
-        // Compatibility mode: >20 bytes take last 20 bytes; <20 bytes pad with zeros on the left
-        if (full.length > 20) {
-            return Arrays.copyOfRange(full, full.length - 20, full.length);
-        }
-        if (full.length == 20) {
-            return full;
-        }
-        byte[] out = new byte[20];
-        System.arraycopy(full, 0, out, 20 - full.length, full.length);
-        return out;
+        return full;
     }
 
     /**
@@ -1127,23 +1133,6 @@ public final class Signing {
         return wire;
     }
 
-    /**
-     * Set address length validation strict mode.
-     *
-     * @param strict Whether to strictly require address to be 20 bytes
-     */
-    public static void setStrictAddressLength(boolean strict) {
-        STRICT_ADDRESS_LENGTH = strict;
-    }
-
-    /**
-     * Get current address length validation mode.
-     *
-     * @return true means strict mode; false means compatibility mode
-     */
-    public static boolean isStrictAddressLength() {
-        return STRICT_ADDRESS_LENGTH;
-    }
 
     /**
      * Multi-signature action signing.

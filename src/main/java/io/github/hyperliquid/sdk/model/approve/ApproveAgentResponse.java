@@ -3,12 +3,12 @@ package io.github.hyperliquid.sdk.model.approve;
 import tools.jackson.databind.JsonNode;
 
 /**
- * ApproveAgent wraps the return value of approveAgent:
+ * ApproveAgentResponse wraps the return value of approveAgent:
  * - response: server /exchange JSON response;
  * - agentPrivateKey: newly generated Agent private key (0x prefix hexadecimal string);
  * - agentAddress: newly generated Agent address (0x prefix hexadecimal string).
  */
-public class ApproveAgent {
+public class ApproveAgentResponse {
 
     /**
      * Server response JSON
@@ -32,7 +32,7 @@ public class ApproveAgent {
      * @param agentPrivateKey newly generated Agent private key (0x prefix)
      * @param agentAddress    newly generated Agent address (0x prefix)
      */
-    public ApproveAgent(JsonNode response, String agentPrivateKey, String agentAddress) {
+    public ApproveAgentResponse(JsonNode response, String agentPrivateKey, String agentAddress) {
         this.response = response;
         this.agentPrivateKey = agentPrivateKey;
         this.agentAddress = agentAddress;

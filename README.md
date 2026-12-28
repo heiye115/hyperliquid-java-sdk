@@ -23,6 +23,17 @@ This SDK is a pure Java client for the Hyperliquid decentralized exchange, makin
 - **🌐 Powerful WebSocket:** Auto-reconnect, exponential backoff, and type-safe real-time data subscriptions.
 - **🧩 Fluent & Intuitive API:** A clean, modern API designed for an excellent developer experience.
 
+## 🆕 What's New in 0.3.0
+
+- **Clean break from 0.2.x:** deprecated/compatibility APIs removed; Info method names now match the official `/info` types (`referral`, `subAccounts`, `userToMultiSigSigners`, `perpDeployAuctionStatus`, `delegatorSummary`, ...).
+- **15 new Info endpoints:** `userAuthState`, `activeAssetData`, `allPerpMetas`, `perpAnnotation`, `perpCategories`, `perpConciseAnnotations`, `perpDexLimits`, `perpsAtOpenInterestCap`, `predictedFundings`, `tokenDetails`, `spotPairDeployAuctionStatus`, `outcomeMeta`, `outcomeTemplates`, `settledOutcome`, `outcomeDeployerLimits`.
+- **4 new Exchange actions:** `cDeposit`, `cWithdraw`, `agentSendAsset`, `sendToEvmWithData`.
+- **10 new WebSocket subscriptions:** `notification`, `webData3`, `userTwapSliceFills`, `userTwapHistory`, `allDexsClearinghouseState`, `outcomeMetaUpdates`, `fastAssetCtxs`, `l2`, `pac`, `sac`, plus `WsCompression` for base64 raw-DEFLATE payloads and `Info.subscribeTyped(...)`.
+- **Safer defaults:** HTTP logging defaults to `BASIC`; `close()` releases SDK-owned OkHttp resources; every request carries `User-Agent: hyperliquid-java-sdk/0.3.0`.
+- **Dependency refresh:** Jackson 3.3.1, Web3j 6.2.0, MessagePack 0.9.15, JUnit 5.14.5; added a `security` profile with OWASP dependency-check.
+
+See [CHANGELOG.md](CHANGELOG.md) for the 0.2.26 → 0.3.0 migration table.
+
 ## 🛠️ Installation
 
 - **Requirements**: JDK `21+`, Maven or Gradle.
@@ -156,8 +167,8 @@ The `Info` API provides access to all public market data and private user data.
 **Get User State:**
 
 ```java
-ClearinghouseState userState = info.userState("0xYourAddress");
-LOGGER.info("Withdrawable: {}", userState.getWithdrawable());
+ClearinghouseState state = info.clearinghouseState("0xYourAddress");
+LOGGER.info("Withdrawable: {}", state.getWithdrawable());
 ```
 
 **Get Open Orders:**
@@ -237,7 +248,7 @@ Place multiple orders in a single atomic request.
 
 ```java
 List<OrderRequest> orders = List.of(slOrder, tpOrder);
-BulkOrder bulkResponse = exchange.bulkOrders(orders);
+BulkOrderResponse bulkResponse = exchange.bulkOrders(orders);
 ```
 
 **Modify an Order:**
@@ -247,7 +258,7 @@ ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
 req.setBuy(false);
 req.setLimitPx("86200.0");
 req.setSz("0.001");
-ModifyOrder result = exchange.modifyOrder(req);
+ModifyOrderResponse result = exchange.modifyOrder(req);
 ```
 
 **Modify and track the replacement order:**
@@ -272,17 +283,17 @@ The original `req` is not mutated; generated tracking Cloids are exposed on
 SDK could not observe the replacement within the configured window. Modify
 size and price are normalized with the same tick/lot rules as order placement.
 
-**Cancel an Order:**
+**CancelResponse an Order:**
 
 ```java
 // Assumes 'oid' is the ID of an open order
-Cancel cancelResponse = exchange.cancel("ETH", oid);
+CancelResponse cancelResponse = exchange.cancel("ETH", oid);
 ```
 
 **Update Leverage:**
 
 ```java
-UpdateLeverage leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20x leverage, isolated margin
+UpdateLeverageResponse leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20x leverage, isolated margin
 ```
 
 For isolated margin, prefer the coin-first API:
@@ -291,8 +302,8 @@ For isolated margin, prefer the coin-first API:
 exchange.updateIsolatedMargin("ETH", new BigDecimal("10.5"));
 ```
 
-The legacy `updateIsolatedMargin(String amount, String coinName)` method is
-deprecated because its parameter order is easy to misread.
+The amount-first `updateIsolatedMargin(String amount, String coinName)` overload was
+removed in 0.3.0; the coin-first overload above is the only API.
 
 **Check an order explicitly:**
 
@@ -308,7 +319,7 @@ if (!order.isSuccess()) {
 order.requireSuccess();
 ```
 
-The same helpers are available on `BulkOrder`. For a batch, `requireSuccess()`
+The same helpers are available on `BulkOrderResponse`. For a batch, `requireSuccess()`
 fails if any child order failed.
 
 **Spot market orders can partially fill:**
@@ -326,8 +337,8 @@ if (!result.fullyFilled()) {
 **Explicit batch methods:**
 
 ```java
-BulkOrder response = exchange.bulkOrderRequests(List.of(order1, order2));
-BulkOrder groupedResponse = exchange.bulkOrderGroup(orderGroup);
+BulkOrderResponse response = exchange.bulkOrders(List.of(order1, order2));
+BulkOrderResponse groupedResponse = exchange.bulkOrders(orderGroup);
 ```
 
 **Configure HTTP logging:**
@@ -338,8 +349,8 @@ HyperliquidClient client = HyperliquidClient.builder()
     .build();
 ```
 
-`FULL` is the legacy behavior and logs complete bodies at DEBUG level. `BASIC`
-logs endpoint/status/duration only. Private keys are never logged.
+`BASIC` is the default and logs endpoint/status/duration only. `FULL` is opt-in
+and logs complete bodies at DEBUG level. Private keys are never logged in any mode.
 
 ### Real-time Data (WebSocket)
 
@@ -391,9 +402,29 @@ export HYPERLIQUID_TEST_PRIVATE_KEY="0xYourTestnetPrivateKey"
 mvn test
 ```
 
-`HyperliquidClientTest` runs live read-only testnet checks when this variable is set
-and is skipped otherwise. `OrderTest` and `WebsocketTest` are manual suites; they
-are disabled by default because they create long-running subscriptions or submit orders.
+`HyperliquidClientTest`, `TestnetInfoIntegrationTest`,
+`TestnetWebSocketIntegrationTest`, and `TestnetExchangeIntegrationTest` run live
+testnet checks when this variable is set and are skipped otherwise. `OrderTest` and
+`WebsocketTest` are manual suites; they are disabled by default because they create
+long-running subscriptions or submit orders.
+
+### Security scanning
+
+```bash
+# Requires an NVD API key for reliable downloads:
+mvn -P security verify -Dnvd.api.key=YOUR_NVD_KEY
+```
+
+The `security` profile runs OWASP dependency-check and fails on CVSS >= 7. The
+normal build has no vulnerability-scanning side effects.
+
+### Release artifacts
+
+```bash
+mvn -P central package
+```
+
+This produces the binary, sources, and javadoc jars in `target/`.
 
 
 ## 📄 License

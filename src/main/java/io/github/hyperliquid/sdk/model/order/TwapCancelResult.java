@@ -6,7 +6,7 @@ import tools.jackson.databind.JsonNode;
  * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#twapCancel(String, long)}.
  * <p>
  * {@code response} is kept as a raw {@link JsonNode}, same reasoning as
- * {@link TwapOrder}: on a request-level failure it's a plain error string,
+ * {@link TwapOrderResponse}: on a request-level failure it's a plain error string,
  * not the nested {@code {"type":...,"data":{"status":...}}} object success
  * returns.
  * </p>
@@ -35,7 +35,7 @@ public class TwapCancelResult {
     public boolean isSuccess() {
         if (response == null || !response.isObject()) return false;
         JsonNode dataStatus = response.path("data").path("status");
-        return dataStatus.isTextual() && "success".equals(dataStatus.asText());
+        return dataStatus.isTextual() && "success".equals(dataStatus.asString());
     }
 
     /**
@@ -45,12 +45,12 @@ public class TwapCancelResult {
      */
     public String getError() {
         if (response == null) return null;
-        if (response.isTextual()) return response.asText();
+        if (response.isTextual()) return response.asString();
         if (response.isObject()) {
             JsonNode dataStatus = response.path("data").path("status");
             if (dataStatus.isObject()) {
                 JsonNode error = dataStatus.path("error");
-                if (!error.isMissingNode() && !error.isNull()) return error.asText();
+                if (!error.isMissingNode() && !error.isNull()) return error.asString();
             }
         }
         return null;

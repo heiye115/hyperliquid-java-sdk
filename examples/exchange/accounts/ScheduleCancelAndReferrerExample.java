@@ -4,7 +4,7 @@ import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 
 /**
- * Schedule Cancel and Referrer Example: demonstrates risk controls and referral
+ * Schedule CancelResponse and Referrer Example: demonstrates risk controls and referral
  * configuration calls in the Exchange API.
  */
 public class ScheduleCancelAndReferrerExample {

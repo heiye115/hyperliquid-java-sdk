@@ -91,14 +91,13 @@ public class HyperliquidClientTest {
     }
 
     /**
-     * Utility method: verify that logs contain basic POST/Request/Response
-     * keywords.
+     * Utility method: verify that BASIC HTTP logs contain the endpoint and status.
      */
     private void assertHttpLogsPresent() {
         String logs = errContent.toString();
-        assertTrue(logs.contains("/info"));
-        assertTrue(logs.contains("POST:"));
-        assertTrue(logs.contains("Request:"));
+        assertTrue(logs.contains("/info"), logs);
+        assertTrue(logs.contains("POST /info"), logs);
+        assertTrue(logs.contains("HTTP "), logs);
     }
 
     /**
@@ -106,7 +105,7 @@ public class HyperliquidClientTest {
      * user state.
      */
     @Test
-    @DisplayName("Account info: clearinghouseState/userState return structure and logs")
+    @DisplayName("Account info: clearinghouseState return structure and logs")
     void testGetAccountInfo() {
         resetLogs();
         Info info = client.getInfo();
@@ -115,11 +114,6 @@ public class HyperliquidClientTest {
         assertNotNull(state.getAssetPositions());
         assertHttpLogsPresent();
 
-        resetLogs();
-        ClearinghouseState userState = info.userState(address);
-        assertNotNull(userState);
-        assertNotNull(userState.getAssetPositions());
-        assertHttpLogsPresent();
     }
 
     /**
@@ -344,8 +338,7 @@ public class HyperliquidClientTest {
             assertNotNull(b1);
             assertNotNull(b1.getLevels());
             assertHttpLogsPresent();
-        } catch (HypeError.ServerHypeError e) {
-            assertHttpLogsPresent();
+        } catch (HypeError e) {
             resetLogs();
             L2Book fallback = info.l2Book("BTC");
             assertNotNull(fallback);
@@ -431,18 +424,6 @@ public class HyperliquidClientTest {
         List<UserFundingEntry> a1 = info.userFundingHistory(address, start, end);
         assertNotNull(a1);
         assertHttpLogsPresent();
-
-        resetLogs();
-        List<UserFundingEntry> a2 = info.userFundingHistory(address, "BTC", start, end);
-        assertNotNull(a2);
-        assertHttpLogsPresent();
-
-        // Asset ID variant
-        resetLogs();
-        int btcId = info.nameToAsset("BTC");
-        List<UserFundingEntry> a3 = info.userFundingHistory(address, btcId, start, end);
-        assertNotNull(a3);
-        assertHttpLogsPresent();
     }
 
     /**
@@ -472,7 +453,7 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        List<HistoricalOrders> h = info.historicalOrders(address);
+        List<HistoricalOrder> h = info.historicalOrders(address);
         assertNotNull(h);
         assertHttpLogsPresent();
 
@@ -605,22 +586,22 @@ public class HyperliquidClientTest {
      * Referral, sub-accounts and multi-sig signer mappings
      */
     @Test
-    @DisplayName("User mappings: queryReferralState/querySubAccounts/queryUserToMultiSigSigners")
+    @DisplayName("User mappings: referral/subAccounts/userToMultiSigSigners")
     void testUserMappings() {
         Info info = client.getInfo();
 
         resetLogs();
-        ReferralState a = info.queryReferralState(address);
+        ReferralState a = info.referral(address);
         assertNotNull(a);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<SubAccount> b = info.querySubAccounts(address);
+        List<SubAccount> b = info.subAccounts(address);
         assertNotNull(b);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<String> c = info.queryUserToMultiSigSigners(address);
+        List<String> c = info.userToMultiSigSigners(address);
         assertNotNull(c);
         assertHttpLogsPresent();
     }
@@ -629,12 +610,12 @@ public class HyperliquidClientTest {
      * Deployment auction status and DEX abstraction state
      */
     @Test
-    @DisplayName("Deployment status: queryPerpDeployAuctionStatus/querySpotDeployAuctionStatus/DEX abstraction state")
+    @DisplayName("Deployment status: perpDeployAuctionStatus/spotDeployState/DEX abstraction state")
     void testDeployAndAbstraction() {
         Info info = client.getInfo();
 
         resetLogs();
-        DeployAuctionStatus p = info.queryPerpDeployAuctionStatus();
+        DeployAuctionStatus p = info.perpDeployAuctionStatus();
         assertNotNull(p);
         assertHttpLogsPresent();
 
@@ -644,7 +625,8 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        boolean d = info.queryUserDexAbstractionState(address);
+        String abstraction = info.userAbstraction(address);
+        assertNotNull(abstraction);
         assertHttpLogsPresent();
     }
 
@@ -652,18 +634,13 @@ public class HyperliquidClientTest {
      * User Vault equities and extra agents
      */
     @Test
-    @DisplayName("Equities and agents: userVaultEquities/extraAgents")
-    void testVaultEquitiesAndExtraAgents() {
+    @DisplayName("Equities and agents: userVaultEquities")
+    void testUserVaultEquities() {
         Info info = client.getInfo();
 
         resetLogs();
         List<VaultEquity> e1 = info.userVaultEquities(address);
         assertNotNull(e1);
-        assertHttpLogsPresent();
-
-        resetLogs();
-        List<ExtraAgent> e2 = info.extraAgents(address);
-        assertNotNull(e2);
         assertHttpLogsPresent();
     }
 

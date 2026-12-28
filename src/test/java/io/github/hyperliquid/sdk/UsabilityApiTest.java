@@ -2,7 +2,7 @@ package io.github.hyperliquid.sdk;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
-import io.github.hyperliquid.sdk.model.order.BulkOrder;
+import io.github.hyperliquid.sdk.model.order.BulkOrderResponse;
 import io.github.hyperliquid.sdk.model.order.MarketOrderResult;
 import io.github.hyperliquid.sdk.model.order.Order;
 import io.github.hyperliquid.sdk.utils.HypeError;
@@ -70,11 +70,11 @@ public class UsabilityApiTest {
 
     @Test
     void bulkHelpersExposeChildStatusErrors() {
-        BulkOrder bulk = new BulkOrder();
+        BulkOrderResponse bulk = new BulkOrderResponse();
         bulk.setStatus("ok");
         JsonNode status = JSONUtil.readTree("{\"error\":\"Order was never placed\"}");
-        bulk.setResponse(new BulkOrder.Response());
-        bulk.getResponse().setData(new BulkOrder.Response.Data());
+        bulk.setResponse(new BulkOrderResponse.Response());
+        bulk.getResponse().setData(new BulkOrderResponse.Response.Data());
         bulk.getResponse().getData().setStatuses(List.of(status));
 
         assertFalse(bulk.isSuccess());
@@ -110,7 +110,6 @@ public class UsabilityApiTest {
         Exchange exchange = new Exchange(null, null, null);
         assertThrows(HypeError.class, () -> exchange.updateIsolatedMargin("BTC", new BigDecimal("0.1234567")));
         assertThrows(HypeError.class, () -> exchange.updateIsolatedMargin("BTC", (BigDecimal) null));
-        assertThrows(HypeError.class, () -> exchange.updateIsolatedMargin("not-a-number", "BTC"));
     }
 
     @Test
@@ -124,7 +123,7 @@ public class UsabilityApiTest {
             }).build();
             HypeHttpClient httpClient = new HypeHttpClient("https://api.hyperliquid-testnet.xyz", client, mode);
             JsonNode response = httpClient.post("/info", JSONUtil.readTree("{\"type\":\"meta\"}"));
-            assertEquals("meta", response.get("type").asText(), "mode=" + mode);
+            assertEquals("meta", response.get("type").asString(), "mode=" + mode);
         }
     }
 

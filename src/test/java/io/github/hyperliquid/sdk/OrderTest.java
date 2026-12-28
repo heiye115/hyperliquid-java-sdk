@@ -117,7 +117,7 @@ public class OrderTest {
      */
     @Test
     public void testCancel() {
-        Cancel eth = client.getExchange().cancel("ETH", 0000L);
+        CancelResponse eth = client.getExchange().cancel("ETH", 0000L);
         System.out.println(eth);
     }
 
@@ -127,8 +127,8 @@ public class OrderTest {
                 new CancelRequest("ETH", 0000L),
                 new CancelRequest("ETH", 0000L)
         );
-        Cancel cancels = client.getExchange().cancels(requests);
-        System.out.println(cancels);
+        CancelResponse cancelOrders = client.getExchange().cancelOrders(requests);
+        System.out.println(cancelOrders);
     }
 
     @Test
@@ -137,8 +137,8 @@ public class OrderTest {
                 CancelByCloidRequest.of("BTC", Cloid.fromStr("0x...")),
                 CancelByCloidRequest.of("BTC", Cloid.fromStr("0x..."))
         );
-        Cancel cancels = client.getExchange().cancelByCloids(requests);
-        System.out.println(cancels);
+        CancelResponse cancelOrders = client.getExchange().cancelByCloids(requests);
+        System.out.println(cancelOrders);
     }
 
     /**
@@ -218,7 +218,7 @@ public class OrderTest {
                 .buy("0.002")
                 .takeProfit("90000.0")
                 .stopLoss("90000.0");
-//        BulkOrder bulkOrder = client.getExchange().bulkOrders(builder.buildNormalTpsl());
+//        BulkOrderResponse bulkOrder = client.getExchange().bulkOrders(builder.buildNormalTpsl());
 //        System.out.println(JSONUtil.writeValueAsString(bulkOrder));
 
         List<OrderRequest> orders = new ArrayList<>();
@@ -226,7 +226,7 @@ public class OrderTest {
         orders.add(OrderRequest.builder().perp("BTC").sell("0.001").limitPrice("93000.0").orderType(TriggerOrderType.tp("92000.0", false)).reduceOnly().build());
         orders.add(OrderRequest.builder().perp("BTC").sell("0").limitPrice("90000.0").orderType(TriggerOrderType.sl("90000.0", true)).reduceOnly().build());
         OrderGroup orderGroup = new OrderGroup(orders, GroupingType.NORMAL_TPSL);
-        BulkOrder bulkOrder2 = client.getExchange().bulkOrders(orderGroup);
+        BulkOrderResponse bulkOrder2 = client.getExchange().bulkOrders(orderGroup);
         System.out.println(JSONUtil.writeValueAsString(bulkOrder2));
 
     }
@@ -241,7 +241,7 @@ public class OrderTest {
                 .closePosition("0.01", true)
                 .takeProfit("3600.0")
                 .stopLoss("3400.0");
-        BulkOrder bulkOrder = client.getExchange().bulkOrders(builder.buildPositionTpsl());
+        BulkOrderResponse bulkOrder = client.getExchange().bulkOrders(builder.buildPositionTpsl());
         System.out.println(bulkOrder);
     }
 
@@ -251,7 +251,7 @@ public class OrderTest {
         orders.add(OrderRequest.builder().perp("BTC").sell("0.001").limitPrice("93000.0").orderType(TriggerOrderType.tp("93000.0", false)).reduceOnly().build());
         orders.add(OrderRequest.builder().perp("BTC").sell("0").limitPrice("90000.0").orderType(TriggerOrderType.sl("90000.0", true)).reduceOnly().build());
         OrderGroup orderGroup = new OrderGroup(orders, GroupingType.POSITION_TPSL);
-        BulkOrder bulkOrder = client.getExchange().bulkOrders(orderGroup);
+        BulkOrderResponse bulkOrder = client.getExchange().bulkOrders(orderGroup);
         System.out.println(JSONUtil.writeValueAsString(bulkOrder));
     }
 
@@ -272,7 +272,7 @@ public class OrderTest {
                 .limitPrice("3600.0")
                 .build();
 
-        BulkOrder bulkOrder = client.getExchange().bulkOrders(List.of(buyOrder, sellOrder));
+        BulkOrderResponse bulkOrder = client.getExchange().bulkOrders(List.of(buyOrder, sellOrder));
         System.out.println(bulkOrder);
     }
 
@@ -368,8 +368,8 @@ public class OrderTest {
     }
 
     @Test
-    public void testUserState() throws JacksonException {
-        ClearinghouseState clearinghouseState = client.getInfo().userState("0x...");
+    public void testClearinghouseState() throws JacksonException {
+        ClearinghouseState clearinghouseState = client.getInfo().clearinghouseState("0x...");
         System.out.println(JSONUtil.writeValueAsString(clearinghouseState));
 
     }
@@ -391,7 +391,7 @@ public class OrderTest {
         req.setReduceOnly(true);
         req.setOrderType(TriggerOrderType.sl("91000.0", true));
 
-        ModifyOrder modifyOrder = client.getExchange().modifyOrder(req);
+        ModifyOrderResponse modifyOrder = client.getExchange().modifyOrder(req);
         System.out.println(modifyOrder);
     }
 
@@ -410,7 +410,7 @@ public class OrderTest {
         req2.setSz("0.001");
         req2.setReduceOnly(Boolean.TRUE);
         req2.setOrderType(TriggerOrderType.tp("89100.0", Boolean.TRUE));
-        ModifyOrder modifyOrder = client.getExchange().modifyOrders(List.of(req1, req2));
+        ModifyOrderResponse modifyOrder = client.getExchange().modifyOrders(List.of(req1, req2));
         System.out.println(modifyOrder);
     }
 
@@ -448,7 +448,7 @@ public class OrderTest {
 
     @Test
     public void testUpdateLeverage() throws JacksonException {
-        UpdateLeverage updateLeverage = client.getExchange().updateLeverage("xyz:SILVER", false, 3);
+        UpdateLeverageResponse updateLeverage = client.getExchange().updateLeverage("xyz:SILVER", false, 3);
         System.out.println(JSONUtil.writeValueAsString(updateLeverage));
     }
 
@@ -502,6 +502,6 @@ public class OrderTest {
         JsonNode resp = backend.postSignedAction(req.getAction(), req.getNonce(), signature);
         System.out.println("==== Step 3: submitted response ====");
         System.out.println(JSONUtil.writeValueAsString(resp));
-        assertEquals("ok", resp.path("status").asText());
+        assertEquals("ok", resp.path("status").asString());
     }
 }

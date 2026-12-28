@@ -108,7 +108,7 @@ public class WebsocketTypeSafeExample {
 
         // ==================== 6. Subscribe to All Coins Mid Prices ====================
         System.out.println("--- Subscribe to All Coins Mid Prices ---");
-        AllMidsSubscription allMids = AllMidsSubscription.create();
+        FastAssetCtxsSubscription allMids = FastAssetCtxsSubscription.create();
 
         info.subscribe(allMids, msg -> {
             JsonNode data = msg.get("data");

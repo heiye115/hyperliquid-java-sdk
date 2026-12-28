@@ -1,15 +1,15 @@
 package io.github.hyperliquid.sdk.apis;
 
-import io.github.hyperliquid.sdk.model.approve.ApproveAgent;
-import io.github.hyperliquid.sdk.model.approve.ApproveBuilderFee;
+import io.github.hyperliquid.sdk.model.approve.ApproveAgentResponse;
+import io.github.hyperliquid.sdk.model.approve.ApproveBuilderFeeResponse;
 import io.github.hyperliquid.sdk.model.info.ClearinghouseState;
 import io.github.hyperliquid.sdk.model.info.OrderStatus;
 import io.github.hyperliquid.sdk.model.info.SpotMeta;
-import io.github.hyperliquid.sdk.model.info.UpdateLeverage;
+import io.github.hyperliquid.sdk.model.info.UpdateLeverageResponse;
 import io.github.hyperliquid.sdk.model.order.*;
-import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstraction;
+import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstractionResponse;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
-import io.github.hyperliquid.sdk.model.userabstraction.UserSetAbstraction;
+import io.github.hyperliquid.sdk.model.userabstraction.UserSetAbstractionResponse;
 import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
 import io.github.hyperliquid.sdk.utils.*;
 import tools.jackson.databind.JsonNode;
@@ -140,10 +140,10 @@ public class Exchange {
      * @param coinName Coin name
      * @param crossed  Whether cross margin
      * @param leverage Leverage multiple
-     * @return UpdateLeverage
+     * @return UpdateLeverageResponse
      *
      */
-    public UpdateLeverage updateLeverage(String coinName, boolean crossed, int leverage) {
+    public UpdateLeverageResponse updateLeverage(String coinName, boolean crossed, int leverage) {
         int assetId = ensureAssetId(coinName);
         Map<String, Object> actions = new LinkedHashMap<>() {
             {
@@ -153,7 +153,7 @@ public class Exchange {
                 this.put("leverage", leverage);
             }
         };
-        return JSONUtil.convertValue(postAction(actions), UpdateLeverage.class);
+        return JSONUtil.convertValue(postAction(actions), UpdateLeverageResponse.class);
     }
 
     /**
@@ -192,13 +192,13 @@ public class Exchange {
             throw new HypeError.NotSentHypeError("Order not sent, preparation failed: " + e.getMessage(), e);
         }
         JsonNode node = postAction(action, req.getExpiresAfter());
-        if (node != null && "err".equalsIgnoreCase(node.path("status").asText())) {
+        if (node != null && "err".equalsIgnoreCase(node.path("status").asString())) {
             // Request-level failure: `response` is a bare string, which Order's typed
             // `response` cannot hold — converting used to throw an opaque Jackson error
             // and lose the exchange's message.
             JsonNode resp = node.get("response");
             throw new HypeError.ActionRejectedHypeError(
-                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asText() : resp.toString()));
+                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asString() : resp.toString()));
         }
         return JSONUtil.convertValue(node, Order.class);
     }
@@ -724,26 +724,6 @@ public class Exchange {
         }
     }
 
-    /**
-     * Update isolated margin for a specified asset.
-     *
-     * @param amount   Amount in USD to add or remove (as a string)
-     * @param coinName Name of the coin/asset (e.g., "ETH")
-     * @return Default exchange response from the exchange
-     * @throws HypeError If the amount format is invalid or the request fails
-     * @deprecated Parameter order is easy to misread. Use
-     *             {@link #updateIsolatedMargin(String, java.math.BigDecimal)}.
-     */
-    @Deprecated(since = "0.2.26", forRemoval = false)
-    public DefaultResponse updateIsolatedMargin(String amount, String coinName) {
-        BigDecimal parsedAmount;
-        try {
-            parsedAmount = new BigDecimal(amount);
-        } catch (NullPointerException | NumberFormatException e) {
-            throw new HypeError("Isolated margin amount cannot be null and must be a valid USD amount.", e);
-        }
-        return updateIsolatedMargin(coinName, parsedAmount);
-    }
 
     /**
      * Update isolated margin using coin-first parameters.
@@ -815,10 +795,10 @@ public class Exchange {
      *                 ✅ Set or modify TP/SL for existing positions
      *                 ✅ Don't open new positions, only set protection for existing
      *                 positions
-     * @return BulkOrder response object
+     * @return BulkOrderResponse response object
      * @throws HypeError If any order validation fails
      */
-    public BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping) {
+    public BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping) {
         return bulkOrdersInternal(requests, builder, grouping);
     }
 
@@ -834,10 +814,10 @@ public class Exchange {
      * @param requests Order request list
      * @param builder  Optional builder parameters (can be null)
      * @param grouping Priority grouping (can be null)
-     * @return BulkOrder response object
+     * @return BulkOrderResponse response object
      * @throws HypeError If any order validation fails
      */
-    public BulkOrder bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping) {
+    public BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping) {
         return bulkOrdersInternal(requests, builder, grouping == null ? null : grouping.toWireMap());
     }
 
@@ -849,10 +829,10 @@ public class Exchange {
      * @param builder  Optional builder parameters (can be null)
      * @param grouping Grouping value: a String ("na"/"normalTpsl"/"positionTpsl") or
      *                 a wire Map (e.g. {"p": 12345}); null/empty means no override
-     * @return BulkOrder response object
+     * @return BulkOrderResponse response object
      * @throws HypeError If any order validation fails
      */
-    private BulkOrder bulkOrdersInternal(List<OrderRequest> requests, Map<String, Object> builder, Object grouping) {
+    private BulkOrderResponse bulkOrdersInternal(List<OrderRequest> requests, Map<String, Object> builder, Object grouping) {
         if (requests == null || requests.isEmpty()) {
             throw new HypeError("Order request list cannot be null or empty.");
         }
@@ -872,7 +852,7 @@ public class Exchange {
         if (grouping != null && !(grouping instanceof String s && s.isEmpty())) {
             action.put("grouping", grouping);
         }
-        return convertDefaultOrReject(postAction(action), BulkOrder.class);
+        return convertDefaultOrReject(postAction(action), BulkOrderResponse.class);
     }
 
     /**
@@ -883,10 +863,10 @@ public class Exchange {
      * </p>
      *
      * @param orderGroup Order group containing orders and grouping type
-     * @return BulkOrder response object
+     * @return BulkOrderResponse response object
      * @throws HypeError If any order validation fails
      */
-    public BulkOrder bulkOrders(OrderGroup orderGroup) {
+    public BulkOrderResponse bulkOrders(OrderGroup orderGroup) {
         return bulkOrders(orderGroup, null);
     }
 
@@ -899,10 +879,10 @@ public class Exchange {
      *
      * @param orderGroup Order group containing orders and grouping type
      * @param builder    Optional builder parameters (can be null)
-     * @return BulkOrder response object
+     * @return BulkOrderResponse response object
      * @throws HypeError If any order validation fails
      */
-    public BulkOrder bulkOrders(OrderGroup orderGroup, Map<String, Object> builder) {
+    public BulkOrderResponse bulkOrders(OrderGroup orderGroup, Map<String, Object> builder) {
         List<OrderRequest> orders = orderGroup.getOrders();
         if (orders == null || orders.isEmpty()) {
             throw new HypeError("No orders found in OrderGroup.");
@@ -921,68 +901,14 @@ public class Exchange {
      * </p>
      *
      * @param requests List of order requests
-     * @return BulkOrder response object
+     * @return BulkOrderResponse response object
      * @throws HypeError If any order validation fails
      */
-    public BulkOrder bulkOrders(List<OrderRequest> requests) {
+    public BulkOrderResponse bulkOrders(List<OrderRequest> requests) {
         return bulkOrders(requests, null, (String) null);
     }
 
-    /**
-     * Explicit batch placement for a list of order requests.
-     * <p>
-     * This method avoids the source ambiguity of {@code bulkOrders(null)}
-     * between the list and {@link OrderGroup} overloads.
-     * </p>
-     *
-     * @param requests Non-empty order request list
-     * @return BulkOrder response
-     */
-    public BulkOrder bulkOrderRequests(List<OrderRequest> requests) {
-        return bulkOrdersInternal(requests, null, null);
-    }
 
-    /**
-     * Explicit batch placement for a list of order requests.
-     *
-     * @param requests Non-empty order request list
-     * @param builder  Optional builder parameters (can be null)
-     * @return BulkOrder response
-     */
-    public BulkOrder bulkOrderRequests(List<OrderRequest> requests, Map<String, Object> builder) {
-        return bulkOrdersInternal(requests, builder, null);
-    }
-
-    /**
-     * Explicit batch placement for an {@link OrderGroup}.
-     *
-     * @param orderGroup Non-null order group
-     * @return BulkOrder response
-     */
-    public BulkOrder bulkOrderGroup(OrderGroup orderGroup) {
-        return bulkOrderGroup(orderGroup, null);
-    }
-
-    /**
-     * Explicit batch placement for an {@link OrderGroup}.
-     *
-     * @param orderGroup Non-null order group
-     * @param builder    Optional builder parameters (can be null)
-     * @return BulkOrder response
-     */
-    public BulkOrder bulkOrderGroup(OrderGroup orderGroup, Map<String, Object> builder) {
-        if (orderGroup == null) {
-            throw new HypeError("OrderGroup cannot be null.");
-        }
-        List<OrderRequest> orders = orderGroup.getOrders();
-        if (orders == null || orders.isEmpty()) {
-            throw new HypeError("No orders found in OrderGroup.");
-        }
-        if (GroupingType.POSITION_TPSL == orderGroup.getGroupingType()) {
-            inferAndFillPositionTpslOrders(orders);
-        }
-        return bulkOrdersInternal(orders, builder, orderGroup.getGroupingType().getValue());
-    }
 
     /**
      * Submit a spot market buy and return a normalized partial-fill view.
@@ -1020,25 +946,25 @@ public class Exchange {
     }
 
     /**
-     * Cancel an open order by its order ID (OID).
+     * CancelResponse an open order by its order ID (OID).
      *
      * @param coinName Name of the coin/asset (e.g., "ETH")
      * @param oid      The order ID (OID) of the order to cancel
-     * @return Cancel response object
+     * @return CancelResponse response object
      * @throws HypeError If the request fails
      */
-    public Cancel cancel(String coinName, long oid) {
-        return cancels(List.of(new CancelRequest(coinName, oid)));
+    public CancelResponse cancel(String coinName, long oid) {
+        return cancelOrders(List.of(new CancelRequest(coinName, oid)));
     }
 
     /**
-     * Cancel multiple open orders.
+     * CancelResponse multiple open orders.
      */
-    public Cancel cancels(List<CancelRequest> requests) {
+    public CancelResponse cancelOrders(List<CancelRequest> requests) {
         if (requests == null || requests.isEmpty()) {
-            throw new HypeError("Cancel request list cannot be null or empty.");
+            throw new HypeError("CancelResponse request list cannot be null or empty.");
         }
-        List<Map<String, Object>> cancels = new ArrayList<>();
+        List<Map<String, Object>> cancelOrders = new ArrayList<>();
         for (CancelRequest request : requests) {
             if (request == null || request.getCoin() == null || request.getCoin().isBlank()
                     || request.getOid() == null || request.getOid() <= 0) {
@@ -1048,35 +974,35 @@ public class Exchange {
             Map<String, Object> cancel = new LinkedHashMap<>();
             cancel.put("a", assetId);
             cancel.put("o", request.getOid());
-            cancels.add(cancel);
+            cancelOrders.add(cancel);
         }
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "cancel");
-        action.put("cancels", cancels);
-        return JSONUtil.convertValue(postAction(action), Cancel.class);
+        action.put("cancelOrders", cancelOrders);
+        return JSONUtil.convertValue(postAction(action), CancelResponse.class);
     }
 
 
     /**
-     * Cancel an open order by its client order ID (Cloid).
+     * CancelResponse an open order by its client order ID (Cloid).
      *
      * @param coinName Name of the coin/asset (e.g., "ETH")
      * @param cloid    The client order ID (Cloid) of the order to cancel
-     * @return Cancel response object
+     * @return CancelResponse response object
      * @throws HypeError If the request fails
      */
-    public Cancel cancelByCloid(String coinName, Cloid cloid) {
+    public CancelResponse cancelByCloid(String coinName, Cloid cloid) {
         return cancelByCloids(List.of(new CancelByCloidRequest(coinName, cloid)));
     }
 
     /**
-     * Cancel multiple open orders by their client order IDs (Cloids).
+     * CancelResponse multiple open orders by their client order IDs (Cloids).
      */
-    public Cancel cancelByCloids(List<CancelByCloidRequest> requests) {
+    public CancelResponse cancelByCloids(List<CancelByCloidRequest> requests) {
         if (requests == null || requests.isEmpty()) {
-            throw new HypeError("Cancel-by-cloid request list cannot be null or empty.");
+            throw new HypeError("CancelResponse-by-cloid request list cannot be null or empty.");
         }
-        List<Map<String, Object>> cancels = new ArrayList<>();
+        List<Map<String, Object>> cancelOrders = new ArrayList<>();
         for (CancelByCloidRequest request : requests) {
             if (request == null || request.getCoin() == null || request.getCoin().isBlank() || request.getCloid() == null) {
                 throw new HypeError("Each cancel-by-cloid request must contain a coin and cloid.");
@@ -1085,12 +1011,12 @@ public class Exchange {
             Map<String, Object> cancel = new LinkedHashMap<>();
             cancel.put("asset", assetId);
             cancel.put("cloid", request.getCloid().getRaw());
-            cancels.add(cancel);
+            cancelOrders.add(cancel);
         }
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "cancelByCloid");
-        action.put("cancels", cancels);
-        return JSONUtil.convertValue(postAction(action), Cancel.class);
+        action.put("cancelOrders", cancelOrders);
+        return JSONUtil.convertValue(postAction(action), CancelResponse.class);
     }
 
     /**
@@ -1109,7 +1035,7 @@ public class Exchange {
      * @param req TWAP order parameters
      * @return TWAP order response (holds the assigned {@code twapId} on success)
      */
-    public TwapOrder twapOrder(TwapOrderRequest req) {
+    public TwapOrderResponse twapOrder(TwapOrderRequest req) {
         int assetId = switch (req.getInstrumentType()) {
             case PERP -> ensureAssetId(req.getCoin());
             case SPOT -> resolveSpotAssetId(req.getCoin());
@@ -1144,11 +1070,11 @@ public class Exchange {
             action.put("details", details);
         }
 
-        return JSONUtil.convertValue(postAction(action), TwapOrder.class);
+        return JSONUtil.convertValue(postAction(action), TwapOrderResponse.class);
     }
 
     /**
-     * Cancel a running TWAP order.
+     * CancelResponse a running TWAP order.
      *
      * @param coinName Name of the coin/asset (e.g., "ETH")
      * @param twapId   The TWAP id returned by {@link #twapOrder(TwapOrderRequest)}
@@ -1233,10 +1159,10 @@ public class Exchange {
      *
      * @param request      The modification request containing new order parameters
      * @param expiresAfter Optional expiration time in milliseconds
-     * @return ModifyOrder response object
+     * @return ModifyOrderResponse response object
      * @throws HypeError If the modification fails
      */
-    public ModifyOrder modifyOrder(ModifyOrderRequest request, Long expiresAfter) {
+    public ModifyOrderResponse modifyOrder(ModifyOrderRequest request, Long expiresAfter) {
         requireModifyRequest(request);
         // Preserve the caller's request object: normalization is local to what is signed.
         ModifyOrderRequest wireRequest = copyModifyRequest(request);
@@ -1249,17 +1175,17 @@ public class Exchange {
         action.put("oid", wireRequest.getOid());
         action.put("order", wireAction);
         JsonNode jsonNode = postAction(action, expiresAfter);
-        return convertDefaultOrReject(jsonNode, ModifyOrder.class);
+        return convertDefaultOrReject(jsonNode, ModifyOrderResponse.class);
     }
 
     /**
      * Modify an existing order with default expiration.
      *
      * @param request The modification request
-     * @return ModifyOrder response object
+     * @return ModifyOrderResponse response object
      * @throws HypeError If the modification fails
      */
-    public ModifyOrder modifyOrder(ModifyOrderRequest request) {
+    public ModifyOrderResponse modifyOrder(ModifyOrderRequest request) {
         return modifyOrder(request, null);
     }
 
@@ -1310,11 +1236,11 @@ public class Exchange {
                 : Cloid.auto();
         trackedRequest.setCloid(replacementCloid);
 
-        ModifyOrder exchangeResponse = modifyOrder(trackedRequest, expiresAfter);
+        ModifyOrderResponse exchangeResponse = modifyOrder(trackedRequest, expiresAfter);
         return pollModifyByCloid(request.getOid(), replacementCloid, exchangeResponse, options);
     }
 
-    private ModifyOrderReceipt pollModifyByCloid(Long oldOid, Cloid cloid, ModifyOrder exchangeResponse,
+    private ModifyOrderReceipt pollModifyByCloid(Long oldOid, Cloid cloid, ModifyOrderResponse exchangeResponse,
                                                  ModifyOrderTrackingOptions options) {
         long deadline = System.nanoTime() + options.timeout().toNanos();
         int attempts = 0;
@@ -1380,10 +1306,10 @@ public class Exchange {
      *
      * @param requests     List of modification requests
      * @param expiresAfter Optional expiration time in milliseconds
-     * @return ModifyOrder response object (status of the batch operation)
+     * @return ModifyOrderResponse response object (status of the batch operation)
      * @throws HypeError If any modification fails
      */
-    public ModifyOrder modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter) {
+    public ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter) {
         if (requests == null || requests.isEmpty()) {
             throw new HypeError("Modification request list cannot be null or empty.");
         }
@@ -1406,7 +1332,7 @@ public class Exchange {
         action.put("type", "batchModify");
         action.put("modifies", actions);
         JsonNode jsonNode = postAction(action, expiresAfter);
-        return JSONUtil.convertValue(jsonNode, ModifyOrder.class);
+        return JSONUtil.convertValue(jsonNode, ModifyOrderResponse.class);
     }
 
     /**
@@ -1511,10 +1437,10 @@ public class Exchange {
      * Batch modify existing orders with default expiration.
      *
      * @param requests List of modification requests
-     * @return ModifyOrder response object
+     * @return ModifyOrderResponse response object
      * @throws HypeError If any modification fails
      */
-    public ModifyOrder modifyOrders(List<ModifyOrderRequest> requests) {
+    public ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests) {
         return modifyOrders(requests, null);
     }
 
@@ -1603,12 +1529,12 @@ public class Exchange {
      *
      * @param abstraction Agent abstraction value (valid values: "u", "p", "i")
      *                    one of the strings ["i", "u", "p"] where "i" is "disabled", "u" is "unifiedAccount", and "p" is "portfolioMargin
-     * @return AgentSetAbstraction
+     * @return AgentSetAbstractionResponse
      * @throws HypeError If the request fails
      */
-    public AgentSetAbstraction agentSetAbstraction(String abstraction) {
+    public AgentSetAbstractionResponse agentSetAbstraction(String abstraction) {
         JsonNode jsonNode = postAction(action("agentSetAbstraction", "abstraction", abstraction));
-        return JSONUtil.convertValue(jsonNode, AgentSetAbstraction.class);
+        return JSONUtil.convertValue(jsonNode, AgentSetAbstractionResponse.class);
     }
 
     /**
@@ -1670,7 +1596,7 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public DefaultResponse usdTransfer(String amount, String destination) {
+    public DefaultResponse usdSend(String amount, String destination) {
         long time = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "usdSend");
@@ -1695,7 +1621,7 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public DefaultResponse spotTransfer(String amount, String destination, String token) {
+    public DefaultResponse spotSend(String amount, String destination, String token) {
         long time = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "spotSend");
@@ -1720,7 +1646,7 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public DefaultResponse withdrawFromBridge(String amount, String destination) {
+    public DefaultResponse withdraw3(String amount, String destination) {
         long time = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "withdraw3");
@@ -1799,6 +1725,119 @@ public class Exchange {
     }
 
     /**
+     * Transfer tokens on behalf of the principal via an agent wallet
+     * ({@code agentSendAsset}, L1 action).
+     * <p>
+     * The destination must match the source address. Use an empty string for
+     * {@code sourceDex}/{@code destinationDex} to select the default USDC perp
+     * DEX, or {@code "spot"} for the spot account.
+     * </p>
+     *
+     * @param destination     Destination address (0x prefix)
+     * @param sourceDex       Source DEX ("" = default perp DEX, "spot" = spot)
+     * @param destinationDex  Destination DEX ("" = default perp DEX, "spot" = spot)
+     * @param token           Token identifier (e.g. "PURR:0x...")
+     * @param amount          Amount to send (not in wei)
+     * @param fromSubAccount  Source sub-account address ("" for main account)
+     * @return Default exchange response
+     * @throws HypeError If validation, signing or the request fails
+     */
+    public DefaultResponse agentSendAsset(String destination, String sourceDex, String destinationDex,
+                                          String token, String amount, String fromSubAccount) {
+        if (destination == null || destination.isBlank()) {
+            throw new HypeError("Destination cannot be null or empty.");
+        }
+        if (sourceDex == null || destinationDex == null) {
+            throw new HypeError("sourceDex and destinationDex cannot be null (use an empty string for the default DEX).");
+        }
+        if (token == null || token.isBlank()) {
+            throw new HypeError("Token cannot be null or empty.");
+        }
+        if (amount == null || amount.isBlank()) {
+            throw new HypeError("Amount cannot be null or empty.");
+        }
+        long nonce = Signing.getTimestampMs();
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "agentSendAsset");
+        action.put("destination", destination);
+        action.put("sourceDex", sourceDex);
+        action.put("destinationDex", destinationDex);
+        action.put("token", token);
+        action.put("amount", amount);
+        action.put("fromSubAccount", fromSubAccount == null ? "" : fromSubAccount);
+        action.put("nonce", nonce);
+
+        Map<String, Object> signature = Signing.signL1Action(
+                apiWallet.getCredentials(), action, null, nonce,
+                resolveEffectiveExpiresAfter(null), isMainnet());
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("action", action);
+        payload.put("nonce", nonce);
+        payload.put("signature", signature);
+        payload.put("vaultAddress", null);
+        payload.put("expiresAfter", resolveEffectiveExpiresAfter(null));
+        return convertDefaultOrReject(hypeHttpClient.post("/exchange", payload), DefaultResponse.class);
+    }
+
+    /**
+     * Transfer tokens from Core to EVM with an extra data payload
+     * ({@code sendToEvmWithData}, user-signed EIP-712).
+     * <p>
+     * The linked contract must implement {@code ICoreReceiveWithData}. It is the
+     * caller's responsibility to ensure the token is properly linked.
+     * </p>
+     *
+     * @param token                 Token identifier (e.g. "PURR:0x...")
+     * @param amount                Amount to send as a string
+     * @param sourceDex             Source DEX ("" = default perp DEX, "spot" = spot)
+     * @param destinationRecipient  Destination recipient in the configured address encoding
+     * @param addressEncoding       "hex" or "base58"
+     * @param destinationChainId    Destination EVM chain ID
+     * @param gasLimit              Gas limit for the linked contract call
+     * @param data                  Calldata as a 0x-prefixed hex string
+     * @return Default exchange response
+     * @throws HypeError If validation, signing or the request fails
+     */
+    public DefaultResponse sendToEvmWithData(String token, String amount, String sourceDex,
+                                             String destinationRecipient, String addressEncoding,
+                                             int destinationChainId, long gasLimit, String data) {
+        if (token == null || token.isBlank()) {
+            throw new HypeError("Token cannot be null or empty.");
+        }
+        if (amount == null || amount.isBlank()) {
+            throw new HypeError("Amount cannot be null or empty.");
+        }
+        if (sourceDex == null) {
+            throw new HypeError("sourceDex cannot be null (use an empty string for the default DEX).");
+        }
+        if (destinationRecipient == null || destinationRecipient.isBlank()) {
+            throw new HypeError("Destination recipient cannot be null or empty.");
+        }
+        if (!"hex".equals(addressEncoding) && !"base58".equals(addressEncoding)) {
+            throw new HypeError("Address encoding must be 'hex' or 'base58'.");
+        }
+        if (data == null || !data.startsWith("0x")) {
+            throw new HypeError("Data must be a 0x-prefixed hex string.");
+        }
+        long nonce = Signing.getTimestampMs();
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "sendToEvmWithData");
+        action.put("token", token);
+        action.put("amount", amount);
+        action.put("sourceDex", sourceDex);
+        action.put("destinationRecipient", destinationRecipient);
+        action.put("addressEncoding", addressEncoding);
+        action.put("destinationChainId", destinationChainId);
+        action.put("gasLimit", gasLimit);
+        action.put("data", data);
+        action.put("nonce", nonce);
+
+        Map<String, Object> signature = Signing.signKnownUserSignedAction(
+                apiWallet.getCredentials(), action, isMainnet());
+        return postDefaultActionWithSignature(action, signature, nonce);
+    }
+
+    /**
      * Approve a maximum fee rate for a builder (requires user signature).
      *
      * @param builder    Builder wallet address (0x prefix)
@@ -1806,7 +1845,7 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public ApproveBuilderFee approveBuilderFee(String builder, String maxFeeRate) {
+    public ApproveBuilderFeeResponse approveBuilderFee(String builder, String maxFeeRate) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveBuilderFee");
@@ -1819,7 +1858,7 @@ public class Exchange {
                 action,
                 isMainnet());
         JsonNode jsonNode = postActionWithSignature(action, signature, nonce);
-        return JSONUtil.convertValue(jsonNode, ApproveBuilderFee.class);
+        return JSONUtil.convertValue(jsonNode, ApproveBuilderFeeResponse.class);
     }
 
     /**
@@ -1919,6 +1958,51 @@ public class Exchange {
                 "vaultAddress", safeLower(vaultAddress),
                 "isDeposit", isDeposit,
                 "usd", usd));
+    }
+
+    /**
+     * Deposit native tokens from the user's spot account into staking
+     * ({@code cDeposit}, user-signed EIP-712).
+     *
+     * @param wei Amount of wei to deposit
+     * @return Default exchange response
+     * @throws HypeError If signing or the request fails
+     */
+    public DefaultResponse cDeposit(long wei) {
+        if (wei <= 0) {
+            throw new HypeError("cDeposit wei must be positive.");
+        }
+        long nonce = Signing.getTimestampMs();
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "cDeposit");
+        action.put("wei", wei);
+        action.put("nonce", nonce);
+        Map<String, Object> signature = Signing.signKnownUserSignedAction(
+                apiWallet.getCredentials(), action, isMainnet());
+        return postDefaultActionWithSignature(action, signature, nonce);
+    }
+
+    /**
+     * Withdraw native tokens from staking into the user's spot account
+     * ({@code cWithdraw}, user-signed EIP-712). Withdrawals enter a 7-day
+     * unstaking queue.
+     *
+     * @param wei Amount of wei to withdraw
+     * @return Default exchange response
+     * @throws HypeError If signing or the request fails
+     */
+    public DefaultResponse cWithdraw(long wei) {
+        if (wei <= 0) {
+            throw new HypeError("cWithdraw wei must be positive.");
+        }
+        long nonce = Signing.getTimestampMs();
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "cWithdraw");
+        action.put("wei", wei);
+        action.put("nonce", nonce);
+        Map<String, Object> signature = Signing.signKnownUserSignedAction(
+                apiWallet.getCredentials(), action, isMainnet());
+        return postDefaultActionWithSignature(action, signature, nonce);
     }
 
     /**
@@ -2187,7 +2271,7 @@ public class Exchange {
      * @param name Optional Agent name (for display purposes), can be null
      * @return Server response and generated Agent private key/address
      */
-    public ApproveAgent approveAgent(String name) {
+    public ApproveAgentResponse approveAgent(String name) {
         // Generate a fresh random agent wallet (0x-prefixed private key + address)
         Signing.GeneratedWallet agent = Signing.generateWallet();
         String agentPrivateKey = agent.privateKey();
@@ -2213,7 +2297,7 @@ public class Exchange {
         }
 
         JsonNode resp = postActionWithSignature(action, signature, nonce);
-        return new ApproveAgent(resp, agentPrivateKey, agentAddress);
+        return new ApproveAgentResponse(resp, agentPrivateKey, agentAddress);
     }
 
     public JsonNode approveAgent(String name, String agentAddress) {
@@ -2534,7 +2618,7 @@ public class Exchange {
      * @return true if status is "ok", false otherwise
      */
     private boolean isOk(JsonNode node) {
-        return node != null && node.has("status") && "ok".equalsIgnoreCase(node.get("status").asText());
+        return node != null && node.has("status") && "ok".equalsIgnoreCase(node.get("status").asString());
     }
 
     /**
@@ -2544,9 +2628,9 @@ public class Exchange {
      * @return true if response contains "already set" error, false otherwise
      */
     private boolean isAlreadySet(JsonNode node) {
-        return node != null && node.has("status") && "err".equalsIgnoreCase(node.get("status").asText())
+        return node != null && node.has("status") && "err".equalsIgnoreCase(node.get("status").asString())
                 && node.has("response") && node.get("response").isTextual()
-                && node.get("response").asText().toLowerCase().contains("already set");
+                && node.get("response").asString().toLowerCase().contains("already set");
     }
 
     /**
@@ -2771,9 +2855,9 @@ public class Exchange {
      * @return Batch order response JSON
      * @throws HypeError Thrown when there are no positions to close
      */
-    public BulkOrder closeAllPositions() {
+    public BulkOrderResponse closeAllPositions() {
         // Query all positions for the current account
-        ClearinghouseState state = info.userState(resolvePositionAccountAddress());
+        ClearinghouseState state = info.clearinghouseState(resolvePositionAccountAddress());
         if (state == null || state.getAssetPositions() == null || state.getAssetPositions().isEmpty()) {
             throw new HypeError("No positions to close");
         }
@@ -3493,10 +3577,10 @@ public class Exchange {
      * shape).
      */
     private <T> T convertDefaultOrReject(JsonNode node, Class<T> type) {
-        if (node != null && "err".equalsIgnoreCase(node.path("status").asText())) {
+        if (node != null && "err".equalsIgnoreCase(node.path("status").asString())) {
             JsonNode resp = node.get("response");
             throw new HypeError.ActionRejectedHypeError(
-                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asText() : resp.toString()));
+                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asString() : resp.toString()));
         }
         return JSONUtil.convertValue(node, type);
     }
@@ -3530,7 +3614,7 @@ public class Exchange {
      * @param signatureChainId    Optional EIP-712 chain ID in hexadecimal format for wallet signing context
      * @return Default exchange response
      */
-    public UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode userAbstractionMode, String signatureChainId) {
+    public UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode userAbstractionMode, String signatureChainId) {
         Map<String, Object> action = new LinkedHashMap<>();
         long nonce = Signing.getTimestampMs();
         action.put("type", "userSetAbstraction");
@@ -3544,7 +3628,7 @@ public class Exchange {
                 signatureChainId,
                 isMainnet());
         JsonNode jsonNode = postActionWithSignature(action, signature, nonce);
-        return JSONUtil.convertValue(jsonNode, UserSetAbstraction.class);
+        return JSONUtil.convertValue(jsonNode, UserSetAbstractionResponse.class);
     }
 
     /**
@@ -3554,7 +3638,7 @@ public class Exchange {
      * @param userAbstractionMode Abstraction level
      * @return Default exchange response
      */
-    public UserSetAbstraction userSetAbstraction(String user, UserAbstractionMode userAbstractionMode) {
+    public UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode userAbstractionMode) {
         return userSetAbstraction(user, userAbstractionMode, null);
     }
 }

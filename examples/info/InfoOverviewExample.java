@@ -17,7 +17,7 @@ import java.util.Map;
  * <li>meta(): load perpetual market metadata</li>
  * <li>l2Book(): get L2 order book snapshot</li>
  * <li>candleSnapshotByCount(): get recent candles</li>
- * <li>userState() and userRateLimit(): query basic account information</li>
+ * <li>clearinghouseState() and userRateLimit(): query basic account information</li>
  * </ul>
  * All calls use HTTP only and do not require private keys.
  * </p>
@@ -31,7 +31,7 @@ public class InfoOverviewExample {
      * <ul>
      * <li>Public market data (allMids, meta, l2Book, candle) does NOT require any
      * key.</li>
-     * <li>User endpoints (userState, userRateLimit) only require a wallet address
+     * <li>User endpoints (clearinghouseState, userRateLimit) only require a wallet address
      * string,
      * which can be passed via the PRIMARY_WALLET_ADDRESS environment variable.</li>
      * </ul>
@@ -107,7 +107,7 @@ public class InfoOverviewExample {
 
         // ==================== 6. Optional: query user state and rate limit if wallet
         // address is provided ====================
-        System.out.println("\n--- 5) userState() and userRateLimit(): account-related data (optional) ---");
+        System.out.println("\n--- 5) clearinghouseState() and userRateLimit(): account-related data (optional) ---");
         String address = System.getenv("PRIMARY_WALLET_ADDRESS");
         if (address == null || address.isBlank()) {
             System.out.println("PRIMARY_WALLET_ADDRESS is not set, skip user-related queries.");
@@ -115,7 +115,7 @@ public class InfoOverviewExample {
             // Info user APIs only need the address string, no private key is required
             address = address.toLowerCase();
 
-            ClearinghouseState state = info.userState(address);
+            ClearinghouseState state = info.clearinghouseState(address);
             if (state != null && state.getMarginSummary() != null) {
                 System.out.println("Account info:");
                 System.out.println("  Account value    : " + state.getMarginSummary().getAccountValue());

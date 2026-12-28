@@ -485,7 +485,7 @@ public class WebsocketManager {
         subscriptionRouting.clear();
         dedicatedRefCount.clear();
 
-        // Cancel all scheduled tasks first
+        // CancelResponse all scheduled tasks first
         cancelTask(reconnectFuture);
         cancelTask(networkMonitorFuture);
 
@@ -854,15 +854,6 @@ public class WebsocketManager {
         return subscribeWithHandle(jsonNode, callback);
     }
 
-    /**
-     * Subscribe to messages (compatible version, using JsonNode).
-     *
-     * @param subscription Subscription object
-     * @param callback     Callback
-     */
-    public void subscribe(JsonNode subscription, MessageCallback callback) {
-        subscribeWithHandle(subscription, callback);
-    }
 
     /**
      * Determine whether a subscription requires a dedicated connection.
@@ -874,8 +865,8 @@ public class WebsocketManager {
      */
     private boolean requiresDedicatedConnection(JsonNode subscription) {
         if (!subscription.has("type")) return false;
-        String type = subscription.get("type").asText();
-        return "orderUpdates".equals(type) || "userEvents".equals(type);
+        String type = subscription.get("type").asString();
+        return "orderUpdates".equals(type) || "userEvents".equals(type) || "notification".equals(type);
     }
 
     /**
@@ -888,10 +879,10 @@ public class WebsocketManager {
     private String buildDedicatedKey(JsonNode subscription) {
         JsonNode userNode = subscription.get("user");
         if (userNode == null || !userNode.isTextual()) {
-            String type = subscription.has("type") ? subscription.get("type").asText() : "unknown";
+            String type = subscription.has("type") ? subscription.get("type").asString() : "unknown";
             throw new IllegalArgumentException(type + " subscription requires a user field");
         }
-        return "user:" + userNode.asText().toLowerCase(Locale.ROOT);
+        return "user:" + userNode.asString().toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -974,11 +965,11 @@ public class WebsocketManager {
     }
 
     /**
-     * Unsubscribe (compatible version, using JsonNode).
+     * Unsubscribe using a raw subscription JSON object.
      *
      * @param subscription Subscription object
      */
-    public void unsubscribe(JsonNode subscription) {
+    void unsubscribe(JsonNode subscription) {
         if (subscription == null) {
             throw new IllegalArgumentException("subscription cannot be null");
         }
@@ -1102,13 +1093,13 @@ public class WebsocketManager {
 
         String type = null;
         if (isSubscription) {
-            type = jsonNode.get("type").asText();
+            type = jsonNode.get("type").asString();
         } else if (isChannel) {
             JsonNode channelNode = jsonNode.get("channel");
             if (channelNode.isTextual()) {
-                type = channelNode.asText();
+                type = channelNode.asString();
             } else if (channelNode.isObject() && channelNode.has("type")) {
-                type = channelNode.get("type").asText();
+                type = channelNode.get("type").asString();
             }
             // Skip non-subscription messages
             if ("pong".equals(type)) return null;
@@ -1127,13 +1118,13 @@ public class WebsocketManager {
             case "allMids": {
                 if (isSubscription) {
                     if (!jsonNode.has("dex")) return type;
-                    String dex = jsonNode.get("dex").asText();
+                    String dex = jsonNode.get("dex").asString();
                     if (dex == null || dex.isEmpty()) return type;
                     return buildIdentifier(type, dex.toLowerCase(Locale.ROOT));
                 }
                 JsonNode data = jsonNode.get("data");
                 if (data != null && data.has("dex")) {
-                    String dex = data.get("dex").asText();
+                    String dex = data.get("dex").asString();
                     if (dex != null && !dex.isEmpty()) {
                         return buildIdentifier(type, dex.toLowerCase(Locale.ROOT));
                     }
@@ -1159,14 +1150,14 @@ public class WebsocketManager {
             case "candle": {
                 if (isSubscription) {
                     String coinKey = extractCoinIdentifier(jsonNode.get("coin"));
-                    String interval = jsonNode.has("interval") ? jsonNode.get("interval").asText() : null;
+                    String interval = jsonNode.has("interval") ? jsonNode.get("interval").asString() : null;
                     if (coinKey != null && interval != null)
                         return buildIdentifier(type, coinKey + "," + interval);
                 } else {
                     JsonNode data = jsonNode.get("data");
                     if (data != null) {
-                        String s = data.path("s").asText(null);
-                        String i = data.path("i").asText(null);
+                        String s = data.path("s").asString(null);
+                        String i = data.path("i").asString(null);
                         if (s != null && i != null)
                             return buildIdentifier(type, s.toLowerCase(Locale.ROOT) + "," + i);
                     }
@@ -1180,7 +1171,7 @@ public class WebsocketManager {
                 // Message side: data structure differs from standard userField pattern
                 JsonNode data = jsonNode.get("data");
                 String user = (data != null && data.isObject() && data.has("user"))
-                        ? data.get("user").asText().toLowerCase(Locale.ROOT) : null;
+                        ? data.get("user").asString().toLowerCase(Locale.ROOT) : null;
                 return buildIdentifier(type, user);
             }
             case "webData2":
@@ -1213,6 +1204,40 @@ public class WebsocketManager {
                     return buildIdentifier(type, coinKey + "," + user);
                 return type;
             }
+            case "notification":
+                return buildIdentifier(type, extractUserString(userField(jsonNode, isSubscription)));
+            case "webData3": {
+                if (isSubscription) {
+                    return buildIdentifier(type, extractUserString(jsonNode.get("user")));
+                }
+                JsonNode data = jsonNode.get("data");
+                String user = data != null ? extractUserString(data.path("userState").path("user")) : null;
+                return buildIdentifier(type, user);
+            }
+            case "userTwapSliceFills":
+            case "userTwapHistory":
+            case "allDexsClearinghouseState":
+                return buildIdentifier(type, extractUserString(userField(jsonNode, isSubscription)));
+            case "outcomeMetaUpdates":
+            case "fastAssetCtxs":
+            case "pac":
+            case "sac":
+                return type;
+            case "l2": {
+                if (isSubscription) {
+                    return buildIdentifier(type, extractCoinIdentifier(jsonNode.get("c")));
+                }
+                JsonNode data = jsonNode.get("data");
+                if (data == null) return type;
+                if (data.has("s")) {
+                    return buildIdentifier(type, extractCoinIdentifier(data.path("s").path("coin")));
+                }
+                if (data.has("u")) {
+                    return buildIdentifier(type, extractCoinIdentifier(data.path("u").path("c")));
+                }
+                // Compressed diff: the coin is inside the decoded payload; route to all l2 subscribers.
+                return type;
+            }
             case "twapStates": {
                 // twapStates pushes {dex, user, states} on every update; the message
                 // carries user (+dex), so identifiers can be multiplexed per user/dex
@@ -1220,7 +1245,7 @@ public class WebsocketManager {
                 String user = extractUserString(userField(jsonNode, isSubscription));
                 if (user != null) {
                     JsonNode dexNode = isSubscription ? jsonNode.get("dex") : jsonNode.path("data").path("dex");
-                    String dex = (dexNode != null && dexNode.isTextual()) ? dexNode.asText() : null;
+                    String dex = (dexNode != null && dexNode.isTextual()) ? dexNode.asString() : null;
                     return dex == null || dex.isEmpty()
                             ? buildIdentifier(type, user)
                             : buildIdentifier(type, user + ":" + dex);
@@ -1250,7 +1275,7 @@ public class WebsocketManager {
      * Extract lowercase user string from a user JsonNode, returns null if absent or non-textual.
      */
     private String extractUserString(JsonNode userNode) {
-        return (userNode != null && userNode.isTextual()) ? userNode.asText().toLowerCase(Locale.ROOT) : null;
+        return (userNode != null && userNode.isTextual()) ? userNode.asString().toLowerCase(Locale.ROOT) : null;
     }
 
     /**
@@ -1260,7 +1285,7 @@ public class WebsocketManager {
         if (coinNode == null) return null;
         return coinNode.isNumber()
                 ? String.valueOf(coinNode.asInt())
-                : coinNode.asText().toLowerCase(Locale.ROOT);
+                : coinNode.asString().toLowerCase(Locale.ROOT);
     }
 
     /**

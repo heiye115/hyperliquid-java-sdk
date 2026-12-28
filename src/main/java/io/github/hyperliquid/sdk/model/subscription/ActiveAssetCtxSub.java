@@ -14,6 +14,14 @@ public class ActiveAssetCtxSub extends Subscription {
         this.coin = coin;
     }
 
+    public String getCoin() {
+        return coin;
+    }
+
+    public void setCoin(String coin) {
+        this.coin = coin;
+    }
+
     public static ActiveAssetCtxSub of(String coin) {
         return new ActiveAssetCtxSub(coin);
     }

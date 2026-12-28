@@ -9,7 +9,7 @@ import io.github.hyperliquid.sdk.model.order.CancelRequest;
 import java.util.List;
 
 /**
- * Cancel Open Orders Example: demonstrates how to query active orders and
+ * CancelResponse Open Orders Example: demonstrates how to query active orders and
  * submit a batch cancel request.
  */
 public class CancelOpenOrdersExample {
@@ -42,6 +42,6 @@ public class CancelOpenOrdersExample {
         }
 
         // Execute batch cancellation for all collected open orders.
-        System.out.println(exchange.cancels(cancelRequests));
+        System.out.println(exchange.cancelOrders(cancelRequests));
     }
 }

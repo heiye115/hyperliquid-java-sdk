@@ -9,7 +9,7 @@ import io.github.hyperliquid.sdk.utils.HypeError;
 /**
  * Represents a bulk order response.
  */
-public class BulkOrder {
+public class BulkOrderResponse {
 
     /**
      * The status of the bulk order. (ok)
@@ -51,7 +51,7 @@ public class BulkOrder {
         if (statuses.isEmpty()) {
             return false;
         }
-        return statuses.stream().noneMatch(BulkOrder::isErrorStatus);
+        return statuses.stream().noneMatch(BulkOrderResponse::isErrorStatus);
     }
 
     /**
@@ -64,10 +64,10 @@ public class BulkOrder {
             if (isErrorStatus(item)) {
                 JsonNode error = item.get("error");
                 if (error != null && !error.isNull()) {
-                    return error.asText();
+                    return error.asString();
                 }
-                if (item.isTextual() && !"success".equalsIgnoreCase(item.asText())) {
-                    return item.asText();
+                if (item.isTextual() && !"success".equalsIgnoreCase(item.asString())) {
+                    return item.asString();
                 }
             }
         }
@@ -100,7 +100,7 @@ public class BulkOrder {
             return true;
         }
         return (item.has("error") && !item.get("error").isNull())
-                || (item.isTextual() && !"success".equalsIgnoreCase(item.asText()));
+                || (item.isTextual() && !"success".equalsIgnoreCase(item.asString()));
     }
 
     private List<JsonNode> statuses() {
@@ -169,7 +169,7 @@ public class BulkOrder {
 
     @Override
     public String toString() {
-        return "BulkOrder{" +
+        return "BulkOrderResponse{" +
                 "status='" + status + '\'' +
                 ", response=" + response +
                 '}';

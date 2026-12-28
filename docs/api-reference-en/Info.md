@@ -96,11 +96,9 @@ Multi-DEX perp: `dex:COIN` uses that DEX’s `meta` and offset rules (offset rel
 | `List<FundingHistory> fundingHistory(String coin, long startMs, long endMs)` | Funding history for coin |
 | `List<FundingHistory> fundingHistory(String coin, long startMs, Long endMs)` | `endMs` nullable |
 | `List<UserFundingEntry> userFundingHistory(String address, long startMs, Long endMs)` | `type: userFunding` |
-| `List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs)` | Converts int using **default** `meta` universe index → `"@" + id`; only valid for assets in that universe |
-| `List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs)` | Name or `@id` |
 | `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, long endMs)` | Non-funding ledger |
 | `List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, Long endMs)` | Nullable end |
-| `List<HistoricalOrders> historicalOrders(String address)` | Historical orders (server default window) |
+| `List<HistoricalOrder> historicalOrders(String address)` | Historical orders (server default window) |
 | `List<TwapSliceFill> userTwapSliceFills(String address, long startMs, long endMs)` | TWAP slice fills |
 | `List<TwapSliceFill> userTwapSliceFills(String address)` | Latest window |
 | `List<TwapHistoryEntry> twapHistory(String address)` | `type: twapHistory`; filter by `twapId` yourself |
@@ -109,28 +107,45 @@ Multi-DEX perp: `dex:COIN` uses that DEX’s `meta` and offset rules (offset rel
 | `OrderStatus orderStatusByCloid(String address, String cloid)` | Parses string to `Cloid` |
 | `ClearinghouseState clearinghouseState(String address)` | `type: clearinghouseState`, default DEX |
 | `ClearinghouseState clearinghouseState(String address, String dex)` | Optional DEX |
-| `ClearinghouseState userState(String address)` | Same as `clearinghouseState(address, null)` |
 | `SpotClearinghouseState spotClearinghouseState(String user)` | `type: spotClearinghouseState` |
 | `UserRateLimit userRateLimit(String address)` | `type: userRateLimit` |
 | `List<PortfolioEntry> portfolio(String address)` | `type: portfolio` |
 | `UserRole userRole(String address)` | `type: userRole` |
 | `VaultDetails vaultDetails(String vaultAddress, String user)` | `type: vaultDetails`; `user` optional |
 | `SpotDeployState spotDeployState(String address)` | `type: spotDeployState` |
-| `ReferralState queryReferralState(String address)` | `type: referral` |
-| `List<SubAccount> querySubAccounts(String address)` | `type: subAccounts` |
-| `List<String> queryUserToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
-| `DeployAuctionStatus queryPerpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
-| `SpotDeployState querySpotDeployAuctionStatus(String address)` | **Same as** `spotDeployState(address)` |
-| `@Deprecated boolean queryUserDexAbstractionState(String address)` | Prefer `userAbstraction` / Exchange abstraction APIs |
+| `ReferralState referral(String address)` | `type: referral` |
+| `List<SubAccount> subAccounts(String address)` | `type: subAccounts` |
+| `List<String> userToMultiSigSigners(String address)` | `type: userToMultiSigSigners` |
+| `DeployAuctionStatus perpDeployAuctionStatus()` | `type: perpDeployAuctionStatus` |
 | `String userAbstraction(String user)` | `type: userAbstraction`, plain-text status |
 | `List<VaultEquity> userVaultEquities(String address)` | `type: userVaultEquities` |
-| `List<ExtraAgent> extraAgents(String address)` | `type: extraAgents` |
-| `DelegatorSummary userStakingSummary(String address)` | `type: delegatorSummary` |
-| `List<Delegation> userStakingDelegations(String address)` | `type: delegations` |
-| `List<DelegatorReward> userStakingRewards(String address)` | `type: delegatorRewards` |
+| `UserAuthState userAuthState(String user)` | `type: userAuthState` |
+| `DelegatorSummary delegatorSummary(String address)` | `type: delegatorSummary` |
+| `List<Delegation> delegations(String address)` | `type: delegations` |
+| `List<DelegatorReward> delegatorRewards(String address)` | `type: delegatorRewards` |
 | `List<DelegatorHistoryEntry> delegatorHistory(String user)` | `type: delegatorHistory` |
 | `List<String> approvedBuilders(String user)` | `type: approvedBuilders` |
 | `Long maxBuilderFee(String user, String builder)` | `type: maxBuilderFee`, parsed from text |
+
+## New official endpoints (0.3.0)
+
+| Method | Description |
+|--------|-------------|
+| `ActiveAssetData activeAssetData(String user, String coin)` | `type: activeAssetData` |
+| `List<Meta> allPerpMetas()` | `type: allPerpMetas` |
+| `PerpAnnotation perpAnnotation(String coin)` | `type: perpAnnotation` |
+| `List<PerpCategory> perpCategories()` | `type: perpCategories` |
+| `List<PerpConciseAnnotation> perpConciseAnnotations()` | `type: perpConciseAnnotations` |
+| `PerpDexLimits perpDexLimits(String dex)` | `type: perpDexLimits` |
+| `List<String> perpsAtOpenInterestCap()` | `type: perpsAtOpenInterestCap`, default DEX |
+| `List<String> perpsAtOpenInterestCap(String dex)` | Optional DEX |
+| `List<PredictedFunding> predictedFundings()` | `type: predictedFundings` |
+| `TokenDetails tokenDetails(String tokenId)` | `type: tokenDetails` |
+| `SpotPairDeployAuctionStatus spotPairDeployAuctionStatus()` | `type: spotPairDeployAuctionStatus` |
+| `OutcomeMeta outcomeMeta()` | `type: outcomeMeta` |
+| `List<OutcomeTemplate> outcomeTemplates()` | `type: outcomeTemplates` |
+| `SettledOutcome settledOutcome(int outcome)` | `type: settledOutcome` |
+| `OutcomeDeployerLimits outcomeDeployerLimits(String venue)` | `type: outcomeDeployerLimits` |
 
 ## Borrow / Lend queries
 
@@ -150,11 +165,11 @@ If the client was built with `skipWs(true)`, these throw `HypeError("WebSocket d
 |--------|-------------|
 | `void subscribe(Subscription subscription, MessageCallback callback)` | Type-safe; **remaps** `coin` (spot aliases, `dex:COIN`, …) |
 | `ActiveSubscription subscribeWithHandle(Subscription subscription, MessageCallback callback)` | Returns cancellable ActiveSubscription |
-| `void subscribe(JsonNode subscription, MessageCallback callback)` | Raw JSON subscription |
-| `ActiveSubscription subscribeWithHandle(JsonNode subscription, MessageCallback callback)` | |
+| `ActiveSubscription subscribeWithHandle(JsonNode subscription, MessageCallback callback)` | Raw JSON escape hatch |
+| `ActiveSubscription subscribeTyped(Subscription subscription, Class<T> type, Consumer<T> callback)` | Extracts `data` and converts to `T` |
+| `ActiveSubscription subscribeTyped(Subscription subscription, TypeReference<T> type, Consumer<T> callback)` | Generic-type variant |
 | `Map<String, ActiveSubscription> getSubscriptions()` | Snapshot of active subs |
 | `void unsubscribe(Subscription subscription)` | Unsubscribe |
-| `void unsubscribe(JsonNode subscription)` | |
 | `boolean unsubscribe(ActiveSubscription activeSub)` | By ActiveSubscription |
 | `boolean unsubscribe(long subscriptionId)` | By id |
 | `void closeWs()` | Closes WS |

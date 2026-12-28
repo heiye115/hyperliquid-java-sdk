@@ -31,23 +31,29 @@ public class HypeHttpClient {
 
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
 
+    /** Identifies the SDK to the API and in logs/proxies. */
+    public static final String USER_AGENT = "hyperliquid-java-sdk/0.3.0";
+
     /**
      * @param baseUrl API root URL (e.g. {@link io.github.hyperliquid.sdk.utils.Constants#MAINNET_API_URL}), without trailing slash
      * @param client  Configured OkHttp client (timeouts, etc.)
      */
     public HypeHttpClient(String baseUrl, OkHttpClient client) {
-        this(baseUrl, client, HttpLogMode.FULL);
+        this(baseUrl, client, HttpLogMode.BASIC);
     }
 
     /**
      * @param baseUrl API root URL (e.g. {@link io.github.hyperliquid.sdk.utils.Constants#MAINNET_API_URL}), without trailing slash
      * @param client Configured OkHttp client (timeouts, etc.)
-     * @param logMode HTTP logging mode; null means the legacy {@link HttpLogMode#FULL}
+     * @param logMode HTTP logging mode (cannot be null)
      */
     public HypeHttpClient(String baseUrl, OkHttpClient client, HttpLogMode logMode) {
         this.baseUrl = baseUrl;
         this.client = client;
-        this.logMode = logMode == null ? HttpLogMode.FULL : logMode;
+        if (logMode == null) {
+            throw new HypeError("HTTP log mode cannot be null.");
+        }
+        this.logMode = logMode;
     }
 
     /**
@@ -79,6 +85,7 @@ public class HypeHttpClient {
             Request request = new Request.Builder()
                     .url(url)
                     .addHeader("Accept", "application/json")
+                    .header("User-Agent", USER_AGENT)
                     .post(body)
                     .build();
 
@@ -133,6 +140,26 @@ public class HypeHttpClient {
         }
     }
 
+    /**
+     * Release the underlying OkHttp dispatcher and connection pool.
+     * <p>
+     * Only call this when the SDK owns the OkHttpClient. A caller-provided
+     * client is not closed.
+     * </p>
+     */
+    public void close() {
+        client.dispatcher().cancelAll();
+        client.dispatcher().executorService().shutdown();
+        client.connectionPool().evictAll();
+        if (client.cache() != null) {
+            try {
+                client.cache().close();
+            } catch (IOException ignored) {
+                // Best-effort cache cleanup.
+            }
+        }
+    }
+
     private Object requestType(Object payload) {
         if (payload instanceof Map<?, ?> map) {
             Object type = map.get("type");
@@ -146,10 +173,10 @@ public class HypeHttpClient {
         }
         if (payload instanceof JsonNode node) {
             if (node.hasNonNull("type")) {
-                return node.get("type").asText();
+                return node.get("type").asString();
             }
             if (node.hasNonNull("action") && node.get("action").hasNonNull("type")) {
-                return node.get("action").get("type").asText();
+                return node.get("action").get("type").asString();
             }
         }
         return "unknown";
@@ -157,7 +184,7 @@ public class HypeHttpClient {
 
     private String actionStatus(String responseBody) {
         try {
-            return JSONUtil.readTree(responseBody).path("status").asText("ok");
+            return JSONUtil.readTree(responseBody).path("status").asString("ok");
         } catch (Exception e) {
             return "invalid-json";
         }

@@ -19,7 +19,7 @@ import java.util.Locale;
 public record ModifyOrderReceipt(
         Long oldOid,
         Cloid cloid,
-        ModifyOrder exchangeResponse,
+        ModifyOrderResponse exchangeResponse,
         ModifyOrderTrackingStatus status,
         OrderStatus orderStatus,
         boolean timedOut,

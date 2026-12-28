@@ -65,7 +65,7 @@ public class ComprehensiveExample {
         }
 
         // Query account state
-        ClearinghouseState state = info.userState(address.toLowerCase());
+        ClearinghouseState state = info.clearinghouseState(address.toLowerCase());
         if (state != null) {
             System.out.println("\nAccount Info:");
             System.out.println("  Account value: $" + state.getMarginSummary().getAccountValue());
@@ -101,7 +101,7 @@ public class ComprehensiveExample {
                     OrderRequest.Open.limit(Tif.GTC, "BTC", true, "0.001", "95000.0"),
                     OrderRequest.Open.limit(Tif.GTC, "SOL", true, "1.0", "200.0")
             );
-            BulkOrder bulkResult = exchange.bulkOrders(bulkReqs);
+            BulkOrderResponse bulkResult = exchange.bulkOrders(bulkReqs);
             System.out.println("Bulk orders result: " + JSONUtil.writeValueAsString(bulkResult));
         } catch (HypeError e) {
             System.err.println("Bulk orders failed: " + e.getMessage());
@@ -151,7 +151,7 @@ public class ComprehensiveExample {
         System.out.println("\n--- 10. Close All Positions Example ---");
         try {
             // Close all positions for all coins in batch
-            BulkOrder closeAllResult = exchange.closeAllPositions();
+            BulkOrderResponse closeAllResult = exchange.closeAllPositions();
             System.out.println("Close all positions result: " + JSONUtil.writeValueAsString(closeAllResult));
         } catch (HypeError e) {
             System.err.println("Close all positions failed: " + e.getMessage());

@@ -6,7 +6,7 @@ import tools.jackson.databind.JsonNode;
  * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#modifyOrder(ModifyOrderRequest)} and
  * {@link io.github.hyperliquid.sdk.apis.Exchange#modifyOrders(java.util.List)}.
  */
-public class ModifyOrder {
+public class ModifyOrderResponse {
 
     /**
      * Top-level status string from the exchange (e.g. {@code "ok"} or {@code "err"}).
@@ -42,7 +42,7 @@ public class ModifyOrder {
 
     @Override
     public String toString() {
-        return "ModifyOrder{" +
+        return "ModifyOrderResponse{" +
                 "status='" + status + '\'' +
                 ", response=" + response +
                 '}';

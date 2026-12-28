@@ -30,8 +30,9 @@ Prefer **`Info.subscribe(...)`** so **`coin` is remapped** consistently with `me
 |--------|-------------|
 | `void subscribe(Subscription subscription, MessageCallback callback)` | Same as `subscribeWithHandle`, discards handle |
 | `ActiveSubscription subscribeWithHandle(Subscription subscription, MessageCallback callback)` | Type-safe; converted to JSON internally |
-| `void subscribe(JsonNode subscription, MessageCallback callback)` | Raw JSON |
 | `ActiveSubscription subscribeWithHandle(JsonNode subscription, MessageCallback callback)` | Returns ActiveSubscription for targeted unsubscribe |
+| `ActiveSubscription subscribeTyped(Subscription subscription, Class<T> type, Consumer<T> callback)` | Extracts `data` and converts it to `T` |
+| `ActiveSubscription subscribeTyped(Subscription subscription, TypeReference<T> type, Consumer<T> callback)` | Generic-type variant |
 
 Duplicate subscription + same callback returns the existing ActiveSubscription.
 
@@ -40,7 +41,6 @@ Duplicate subscription + same callback returns the existing ActiveSubscription.
 | Method | Description |
 |--------|-------------|
 | `void unsubscribe(Subscription subscription)` | Removes one matching subscription by equality; sends server `unsubscribe` if no identical body remains |
-| `void unsubscribe(JsonNode subscription)` | Same |
 | `boolean unsubscribe(ActiveSubscription activeSub)` | Removes one entry by id |
 | `boolean unsubscribe(long subscriptionId)` | Same |
 
@@ -61,9 +61,9 @@ Duplicate subscription + same callback returns the existing ActiveSubscription.
 
 ## Multi-user isolation (dedicated connections)
 
-Subscriptions for `orderUpdates` and `userEvents` receive server messages **without a `user` field**, making it impossible to route messages to the correct callback on a shared connection. The SDK solves this with **per-user dedicated WebSocket connections**:
+Subscriptions for `orderUpdates`, `userEvents` and `notification` receive server messages **without a `user` field**, making it impossible to route messages to the correct callback on a shared connection. The SDK solves this with **per-user dedicated WebSocket connections**:
 
-- When a `orderUpdates` or `userEvents` subscription includes a `user` field, the main manager routes it to a dedicated connection keyed by `"user:{address}"`.
+- When an `orderUpdates`, `userEvents` or `notification` subscription includes a `user` field, the main manager routes it to a dedicated connection keyed by `"user:{address}"`.
 - Both `orderUpdates` and `userEvents` for the **same wallet** share **one** dedicated connection (reducing connection count).
 - Dedicated connections inherit backoff, probe, and listener configuration from the main manager.
 - Reference-counted lifecycle: when all subscriptions for a user are removed, the dedicated connection is closed after a 30-second idle delay.
@@ -86,7 +86,7 @@ Subscriptions for `orderUpdates` and `userEvents` receive server messages **with
 Matches `subscriptionToIdentifier` for routing pushes to callbacks:
 
 - `l2Book:{coin}`, `trades:{coin}`, `bbo:{coin}`, `candle:{coin},{interval}`
-- `allMids`, `userEvents`, `orderUpdates`
+- `fastAssetCtxs`, `pac`, `sac`, `userEvents`, `orderUpdates`
 - `userFills:{user}`, `userFundings:{user}`, `userNonFundingLedgerUpdates:{user}`, `webData2`
 - `activeAssetCtx:{coin}`, `activeAssetData:{coin},{user}`, `openOrders:{user}`, `clearinghouseState:{user}`, `spotState:{user}`
 
@@ -98,3 +98,58 @@ Matches `subscriptionToIdentifier` for routing pushes to callbacks:
 
 - `Info.closeWs()` → `wsManager.stop()`.
 - If `skipWs == true`: `subscribe` / `getSubscriptions` throw `HypeError`; some `unsubscribe` paths no-op; listener setters return without effect.
+
+## New subscriptions in 0.3.0
+
+| Class | Type | Parameters |
+|-------|------|------------|
+| `NotificationSubscription` | `notification` | `user` (dedicated connection) |
+| `WebData3Subscription` | `webData3` | `user` |
+| `UserTwapSliceFillsSubscription` | `userTwapSliceFills` | `user` |
+| `UserTwapHistorySubscription` | `userTwapHistory` | `user` |
+| `AllDexsClearinghouseStateSubscription` | `allDexsClearinghouseState` | `user` |
+| `OutcomeMetaUpdatesSubscription` | `outcomeMetaUpdates` | — |
+| `FastAssetCtxsSubscription` | `fastAssetCtxs` | — |
+| `L2Subscription` | `l2` | `c` (coin), optional `s` (nSigFigs), `m` (mantissa) |
+| `PacSubscription` | `pac` | — |
+| `SacSubscription` | `sac` | — |
+
+`FastAssetCtxsSubscription` replaces the deprecated `allMids` subscription. The
+REST `Info.allMids()` endpoint is unchanged.
+
+### Compressed payloads
+
+`fastAssetCtxs`, compressed `l2` diffs (`data.c`), `pac`, and `sac` send a
+base64 string whose bytes are a **raw DEFLATE** stream (RFC 1951, no zlib/gzip
+wrapper). Decode with:
+
+```java
+import io.github.hyperliquid.sdk.websocket.WsCompression;
+
+info.subscribeWithHandle(FastAssetCtxsSubscription.of(), msg -> {
+    tools.jackson.databind.JsonNode data =
+            WsCompression.decodeBase64RawDeflate(msg.path("data"));
+    // data: { "BTC": { "markPx": "...", "midPx": "..." }, ... }
+});
+```
+
+### Typed callbacks
+
+For uncompressed JSON payloads, `Info.subscribeTyped(...)` extracts `data` and
+converts it to the requested type:
+
+```java
+info.subscribeTyped(WebData3Subscription.of(address), MyWebData3.class, value -> {
+    // value is the converted data object
+});
+```
+
+It is not suitable for compressed payloads; use `WsCompression` for those.
+
+### New routing identifiers
+
+- `webData3:{user}`, `userTwapSliceFills:{user}`, `userTwapHistory:{user}`,
+  `allDexsClearinghouseState:{user}`, `notification:{user}`
+- `outcomeMetaUpdates`, `fastAssetCtxs`, `pac`, `sac`
+- `l2:{coin}` (compressed diffs are routed to all `l2` subscribers; the coin is
+  inside the decoded payload)

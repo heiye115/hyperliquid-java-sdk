@@ -1,19 +1,18 @@
-package io.github.hyperliquid.sdk.model.userabstraction;
+package io.github.hyperliquid.sdk.model.info;
 
 import tools.jackson.databind.JsonNode;
 
 /**
- * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#agentSetAbstraction(String)}.
+ * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#updateLeverage(String, boolean, int)}.
  */
-public class AgentSetAbstraction {
-
+public class UpdateLeverageResponse {
     /**
-     * Top-level status (typically {@code "ok"}).
+     * Top-level status (e.g. {@code "ok"} or {@code "err"}).
      */
     private String status;
-
+    
     /**
-     * Raw JSON response from the exchange.
+     * Raw JSON response body from the exchange.
      */
     private JsonNode response;
 

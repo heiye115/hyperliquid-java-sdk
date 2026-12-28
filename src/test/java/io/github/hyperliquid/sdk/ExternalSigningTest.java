@@ -150,7 +150,7 @@ public class ExternalSigningTest {
         // The signed message carries agentName as the empty string (Python SDK
         // parity), while the submitted action drops the field.
         assertEquals("", io.github.hyperliquid.sdk.utils.JSONUtil.readTree(req.getTypedDataJson())
-                .at("/message/agentName").asText());
+                .at("/message/agentName").asString());
         assertFalse(req.getAction().containsKey("agentName"));
 
         // Independent reference check: the typed data must equal a manually
@@ -233,7 +233,7 @@ public class ExternalSigningTest {
     public void testUsdSendTwoStepMatchesInProcess() {
         CaptureInterceptor interceptor = new CaptureInterceptor();
 
-        inProcessClient(interceptor).getExchange().usdTransfer("10.5", AGENT_ADDRESS);
+        inProcessClient(interceptor).getExchange().usdSend("10.5", AGENT_ADDRESS);
 
         HyperliquidClient client = externalClient(interceptor);
         SignRequest req = client.buildUsdSendSignRequest(AGENT_ADDRESS, "10.5");
@@ -265,7 +265,7 @@ public class ExternalSigningTest {
         byte[] expectedHash = Signing.actionHash(action, 12345L, null, null);
         assertEquals(Numeric.toHexString(expectedHash),
                 io.github.hyperliquid.sdk.utils.JSONUtil.readTree(req.getTypedDataJson())
-                        .at("/message/connectionId").asText());
+                        .at("/message/connectionId").asString());
 
         Map<String, Object> signature = signExternally(req.getTypedDataJson());
         assertEquals(MASTER_ADDRESS, Signing.recoverFromTypedData(req.getTypedDataJson(), signature));

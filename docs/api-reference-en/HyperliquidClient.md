@@ -53,9 +53,9 @@ A plain `HyperliquidClient.builder().build()` (no wallets at all) supports the f
 | `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode)` | userSetAbstraction (mirrors `Exchange.userSetAbstraction`) |
 | `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode, String signatureChainId)` | With custom EIP-712 `signatureChainId` |
 | `SignRequest buildApproveBuilderFeeSignRequest(String builder, String maxFeeRate)` | approveBuilderFee (mirrors `Exchange.approveBuilderFee`) |
-| `SignRequest buildUsdSendSignRequest(String destination, String amount)` | USDC transfer (mirrors `Exchange.usdTransfer`) |
-| `SignRequest buildSpotSendSignRequest(String destination, String token, String amount)` | Spot token transfer (mirrors `Exchange.spotTransfer`) |
-| `SignRequest buildWithdraw3SignRequest(String destination, String amount)` | Bridge withdraw (mirrors `Exchange.withdrawFromBridge`) |
+| `SignRequest buildUsdSendSignRequest(String destination, String amount)` | USDC transfer (mirrors `Exchange.usdSend`) |
+| `SignRequest buildSpotSendSignRequest(String destination, String token, String amount)` | Spot token transfer (mirrors `Exchange.spotSend`) |
+| `SignRequest buildWithdraw3SignRequest(String destination, String amount)` | Bridge withdraw (mirrors `Exchange.withdraw3`) |
 | `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature)` | Submit step: the exact `getAction()` + `getNonce()` from the sign request plus the external `{r,s,v}` |
 | `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature, String vaultAddress, Long expiresAfter)` | Submit with explicit vault/expiry (L1 flows where the vault participates in the action hash) |
 
@@ -72,6 +72,9 @@ A plain `HyperliquidClient.builder().build()` (no wallets at all) supports the f
 |--------|-------------|
 | `Builder baseUrl(String baseUrl)` | API root URL; default `Constants.MAINNET_API_URL` |
 | `Builder testNetUrl()` | Sets `Constants.TESTNET_API_URL` |
+| `Builder mainNetUrl()` | Explicitly sets `Constants.MAINNET_API_URL` |
+| `Builder httpLogMode(HttpLogMode mode)` | HTTP log level; default `BASIC`, `FULL` is opt-in |
+| `Builder autoWarmUpCache(boolean enabled)` | Whether `build()` warms caches; default `true` |
 | `Builder timeout(int timeout)` | Connect/read/write timeout in **seconds**; default 10 |
 | `Builder skipWs(boolean skipWs)` | If true, WebSocket is not initialized (`Info` WS features throw or no-op) |
 | `Builder okHttpClient(OkHttpClient client)` | Custom client; otherwise built from `timeout` |

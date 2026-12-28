@@ -59,7 +59,6 @@ public class CoreValidationTest {
         assertThrows(HypeError.class, () -> exchange.bulkOrders(java.util.Arrays.asList((OrderRequest) null)));
         assertThrows(HypeError.class, () -> exchange.modifyOrder(null));
         assertThrows(HypeError.class, () -> exchange.modifyOrders(null));
-        assertThrows(HypeError.class, () -> exchange.updateIsolatedMargin("0.1234567", "BTC"));
     }
 
     @Test

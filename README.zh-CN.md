@@ -23,6 +23,17 @@
 - **🌐 强大的 WebSocket:** 支持自动重连、指数退避和类型安全的实时数据订阅。
 - **🧩 流畅直观的 API:** 简洁、现代的 API 设计，旨在提供卓越的开发者体验。
 
+## 🆕 0.3.0 更新内容
+
+- **与 0.2.x 彻底切割：** 删除 deprecated/兼容 API；Info 方法名与官方 `/info` 类型对齐（`referral`、`subAccounts`、`userToMultiSigSigners`、`perpDeployAuctionStatus`、`delegatorSummary` 等）。
+- **15 个新 Info 接口：** `userAuthState`、`activeAssetData`、`allPerpMetas`、`perpAnnotation`、`perpCategories`、`perpConciseAnnotations`、`perpDexLimits`、`perpsAtOpenInterestCap`、`predictedFundings`、`tokenDetails`、`spotPairDeployAuctionStatus`、`outcomeMeta`、`outcomeTemplates`、`settledOutcome`、`outcomeDeployerLimits`。
+- **4 个新 Exchange 动作：** `cDeposit`、`cWithdraw`、`agentSendAsset`、`sendToEvmWithData`。
+- **10 个新 WebSocket 订阅：** `notification`、`webData3`、`userTwapSliceFills`、`userTwapHistory`、`allDexsClearinghouseState`、`outcomeMetaUpdates`、`fastAssetCtxs`、`l2`、`pac`、`sac`；新增 `WsCompression`（base64 raw-DEFLATE 解码）和 `Info.subscribeTyped(...)`。
+- **更安全的默认值：** HTTP 日志默认 `BASIC`；`close()` 释放 SDK 自建的 OkHttp 资源；每个请求携带 `User-Agent: hyperliquid-java-sdk/0.3.0`。
+- **依赖升级：** Jackson 3.3.1、Web3j 6.2.0、MessagePack 0.9.15、JUnit 5.14.5；新增 `security` profile（OWASP dependency-check）。
+
+0.2.26 → 0.3.0 迁移表见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 🛠️ 安装部署
 
 - **环境要求**: JDK `21+`，Maven 或 Gradle。
@@ -155,8 +166,8 @@ Exchange exchange2 = client.getExchange("bot-2");
 **获取用户状态:**
 
 ```java
-ClearinghouseState userState = info.userState("0x您的地址");
-LOGGER.info("可提现金额: {}", userState.getWithdrawable());
+ClearinghouseState state = info.clearinghouseState("0x您的地址");
+LOGGER.info("可提现金额: {}", state.getWithdrawable());
 ```
 
 **获取未结订单:**
@@ -235,7 +246,7 @@ OrderRequest tpOrder = OrderRequest.builder()
 
 ```java
 List<OrderRequest> orders = List.of(slOrder, tpOrder);
-BulkOrder bulkResponse = exchange.bulkOrders(orders);
+BulkOrderResponse bulkResponse = exchange.bulkOrders(orders);
 ```
 
 **修改订单:**
@@ -245,7 +256,7 @@ ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
 req.setBuy(false);
 req.setLimitPx("86200.0");
 req.setSz("0.001");
-ModifyOrder result = exchange.modifyOrder(req);
+ModifyOrderResponse result = exchange.modifyOrder(req);
 ```
 
 **修改订单并跟踪替换单:**
@@ -273,13 +284,13 @@ if (receipt.status() == ModifyOrderTrackingStatus.OPEN) {
 
 ```java
 // 假设 'oid' 是一个未结订单的 ID
-Cancel cancelResponse = exchange.cancel("ETH", oid);
+CancelResponse cancelResponse = exchange.cancel("ETH", oid);
 ```
 
 **更新杠杆:**
 
 ```java
-UpdateLeverage leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20倍杠杆，逐仓模式
+UpdateLeverageResponse leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20倍杠杆，逐仓模式
 ```
 
 调整逐仓保证金时，推荐使用 coin 在前的新 API：
@@ -288,7 +299,7 @@ UpdateLeverage leverageResponse = exchange.updateLeverage("ETH", false, 20); // 
 exchange.updateIsolatedMargin("ETH", new BigDecimal("10.5"));
 ```
 
-旧的 `updateIsolatedMargin(String amount, String coinName)` 已标记 deprecated，因为参数顺序容易误读。
+0.3.0 已删除 amount 在前的 `updateIsolatedMargin(String amount, String coinName)` 重载，请使用上面的 coin-first API。
 
 **显式检查订单结果：**
 
@@ -303,7 +314,7 @@ if (!order.isSuccess()) {
 order.requireSuccess();
 ```
 
-`BulkOrder` 也有相同方法；批量订单中任意子订单失败时，`requireSuccess()` 会抛异常。
+`BulkOrderResponse` 也有相同方法；批量订单中任意子订单失败时，`requireSuccess()` 会抛异常。
 
 **Spot 市价单可能部分成交：**
 
@@ -319,8 +330,8 @@ if (!result.fullyFilled()) {
 **显式批量下单方法：**
 
 ```java
-BulkOrder response = exchange.bulkOrderRequests(List.of(order1, order2));
-BulkOrder groupedResponse = exchange.bulkOrderGroup(orderGroup);
+BulkOrderResponse response = exchange.bulkOrders(List.of(order1, order2));
+BulkOrderResponse groupedResponse = exchange.bulkOrders(orderGroup);
 ```
 
 **配置 HTTP 日志：**
@@ -331,7 +342,7 @@ HyperliquidClient client = HyperliquidClient.builder()
     .build();
 ```
 
-`FULL` 是兼容旧行为，DEBUG 级别输出完整请求/响应；`BASIC` 只输出 endpoint、状态和耗时。任何模式都不会输出私钥。
+`BASIC` 是默认模式，只输出 endpoint、状态和耗时；`FULL` 需要显式开启，DEBUG 级别输出完整请求/响应。任何模式都不会输出私钥。
 
 ### 实时数据 (WebSocket)
 
@@ -384,8 +395,26 @@ export HYPERLIQUID_TEST_PRIVATE_KEY="0x您的测试网私钥"
 mvn test
 ```
 
-设置该环境变量后，`HyperliquidClientTest` 会执行测试网只读集成检查；未设置时自动跳过。
-`OrderTest` 和 `WebsocketTest` 是手动测试套件，默认禁用，因为它们会创建长时间订阅或提交订单。
+`HyperliquidClientTest`、`TestnetInfoIntegrationTest`、`TestnetWebSocketIntegrationTest`、
+`TestnetExchangeIntegrationTest` 在设置了该环境变量时运行 testnet 实测，否则跳过。
+`OrderTest` 和 `WebsocketTest` 是手动套件，默认禁用（会创建长连接或提交订单）。
+
+### 安全扫描
+
+```bash
+# 需要 NVD API key 才能稳定下载漏洞库：
+mvn -P security verify -Dnvd.api.key=YOUR_NVD_KEY
+```
+
+`security` profile 运行 OWASP dependency-check，CVSS >= 7 时失败。普通构建不会触发漏洞扫描。
+
+### 发布产物
+
+```bash
+mvn -P central package
+```
+
+会在 `target/` 生成二进制、sources 和 javadoc jar。
 
 
 ## 📄 许可协议

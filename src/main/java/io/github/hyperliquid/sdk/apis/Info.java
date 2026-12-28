@@ -1,5 +1,6 @@
 package io.github.hyperliquid.sdk.apis;
 
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * Info client for the Hyperliquid SDK, providing access to market data, order
@@ -1247,69 +1249,6 @@ public class Info {
                 UserFundingEntry.class);
     }
 
-    /**
-     * Query user funding rate history by asset ID.
-     * <p>
-     * Hyperliquid's {@code userFunding} endpoint does not support server-side
-     * filtering by coin. The {@code coin} parameter is accepted only for source
-     * compatibility and is not sent to the exchange. This overload applies a
-     * client-side filter after retrieving the window.
-     * </p>
-     *
-     * @param address User address
-     * @param coin    Asset ID
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds
-     * @return List of funding history entries
-     */
-    public List<UserFundingEntry> userFundingHistory(String address, int coin, long startMs, long endMs) {
-        String infoCoin = coinIdToInfoCoinString(coin);
-        return userFundingHistory(address, startMs, endMs).stream()
-                .filter(entry -> entry.getDelta() != null && infoCoin.equals(entry.getDelta().getCoin()))
-                .toList();
-    }
-
-    /**
-     * Convert asset ID to /info API coin field format (e.g., "@107").
-     * <p>
-     * This helper method converts an internal asset ID to the string format
-     * required by the /info API endpoints.
-     * </p>
-     *
-     * @param coinId Asset ID
-     * @return String in the format "@<id>"
-     * @throws HypeError Thrown when ID is invalid (negative or out of range)
-     */
-    private String coinIdToInfoCoinString(int coinId) {
-        Meta meta = loadMetaCache();
-        List<Meta.Universe> universe = meta.getUniverse();
-        if (coinId < 0 || coinId >= universe.size()) {
-            throw new HypeError("Unknown asset id:" + coinId);
-        }
-        return "@" + coinId;
-    }
-
-    /**
-     * Query user funding rate history (by coin name).
-     *
-     * Hyperliquid's {@code userFunding} endpoint does not support server-side
-     * filtering by coin. The {@code coin} parameter is not sent to the exchange;
-     * this overload applies a client-side filter after retrieving the window.
-     *
-     * @param address User address
-     * @param coin    Accepted for source compatibility; ignored by this endpoint
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds
-     * @return List of funding history entries
-     */
-    public List<UserFundingEntry> userFundingHistory(String address, String coin, long startMs, long endMs) {
-        if (coin == null || coin.isBlank()) {
-            throw new HypeError("Coin cannot be null or empty.");
-        }
-        return userFundingHistory(address, startMs, endMs).stream()
-                .filter(entry -> entry.getDelta() != null && coin.equals(entry.getDelta().getCoin()))
-                .toList();
-    }
 
     /**
      * User non-funding ledger updates (excluding funding).
@@ -1342,10 +1281,10 @@ public class Info {
      * Returns at most 2000 most recent historical orders
      *
      * @param address User address
-     * @return List of HistoricalOrders
+     * @return List of HistoricalOrder
      */
-    public List<HistoricalOrders> historicalOrders(String address) {
-        return JSONUtil.toList(postInfo(payload("historicalOrders", "user", address)), HistoricalOrders.class);
+    public List<HistoricalOrder> historicalOrders(String address) {
+        return JSONUtil.toList(postInfo(payload("historicalOrders", "user", address)), HistoricalOrder.class);
     }
 
     /**
@@ -1456,15 +1395,6 @@ public class Info {
         return clearinghouseState(address, null);
     }
 
-    /**
-     * User state (same as clearinghouseState).
-     *
-     * @param address User address
-     * @return Typed model ClearinghouseState
-     */
-    public ClearinghouseState userState(String address) {
-        return clearinghouseState(address, null);
-    }
 
     /**
      * Get user's token balances (spot clearinghouse state).
@@ -1596,52 +1526,42 @@ public class Info {
     }
 
     /**
-     * Query referrer status (queryReferralState).
+     * Query a user's referral state.
      *
      * @param address User address
-     * @return Typed model ReferralState
+     * @return Referral state
      */
-    public ReferralState queryReferralState(String address) {
+    public ReferralState referral(String address) {
         return JSONUtil.convertValue(postInfo(payload("referral", "user", address)), ReferralState.class);
     }
 
     /**
-     * Query sub-account list.
+     * Query a user's sub-accounts.
      *
      * @param address User address
      * @return List of sub-accounts
      */
-    public List<SubAccount> querySubAccounts(String address) {
+    public List<SubAccount> subAccounts(String address) {
         return JSONUtil.toList(postInfo(payload("subAccounts", "user", address)), SubAccount.class);
     }
 
     /**
-     * Query user to multi-signature signer mapping.
+     * Query the authorized signers of a multi-signature user.
      *
-     * @param address User address
+     * @param address Multi-signature user address
      * @return List of signer addresses
      */
-    public List<String> queryUserToMultiSigSigners(String address) {
+    public List<String> userToMultiSigSigners(String address) {
         return JSONUtil.toList(postInfo(payload("userToMultiSigSigners", "user", address)), String.class);
     }
 
     /**
-     * Perpetual deploy auction status.
+     * Query the perpetual deploy auction status.
      *
-     * @return Typed model DeployAuctionStatus
+     * @return Deploy auction status
      */
-    public DeployAuctionStatus queryPerpDeployAuctionStatus() {
+    public DeployAuctionStatus perpDeployAuctionStatus() {
         return JSONUtil.convertValue(postInfo(payload("perpDeployAuctionStatus")), DeployAuctionStatus.class);
-    }
-
-    /**
-     * Spot deploy auction status.
-     *
-     * @param address User address
-     * @return Typed model SpotDeployState
-     */
-    public SpotDeployState querySpotDeployAuctionStatus(String address) {
-        return spotDeployState(address);
     }
 
     /**
@@ -1655,19 +1575,6 @@ public class Info {
                 PerpDexStatus.class);
     }
 
-    /**
-     * Query user DEX abstraction state.
-     *
-     * @param address User address
-     * @return Whether DEX abstraction is enabled
-     * @deprecated Prefer userSetAbstraction.
-     */
-    @Deprecated
-    public boolean queryUserDexAbstractionState(String address) {
-        // Some deployments now reject the legacy /info shape, while the newer
-        // userAbstraction endpoint returns a compatible superset of states.
-        return "dexAbstraction".equals(userAbstraction(address));
-    }
 
     /**
      * Query a user's abstraction state
@@ -1676,7 +1583,7 @@ public class Info {
      * @return User abstraction state ("unifiedAccount" | "portfolioMargin" | "disabled" | "default" | "dexAbstraction")
      **/
     public String userAbstraction(String user) {
-        return postInfo(payload("userAbstraction", "user", user)).asText();
+        return postInfo(payload("userAbstraction", "user", user)).asString();
     }
 
     /**
@@ -1720,15 +1627,6 @@ public class Info {
         return JSONUtil.toList(postInfo(payload("userVaultEquities", "user", address)), VaultEquity.class);
     }
 
-    /**
-     * User's extra agents.
-     *
-     * @param address User address
-     * @return List of extra agents
-     */
-    public List<ExtraAgent> extraAgents(String address) {
-        return JSONUtil.toList(postInfo(payload("extraAgents", "user", address)), ExtraAgent.class);
-    }
 
     /**
      * Subscribe to WebSocket (type-safe version, using Subscription entity class).
@@ -1772,21 +1670,6 @@ public class Info {
         return wsManager.subscribeWithHandle(subscription, callback);
     }
 
-    /**
-     * Subscribe to WebSocket (compatible version, using JsonNode).
-     * <p>
-     * For better type safety, it is recommended to use the
-     * {@link #subscribe(Subscription, WebsocketManager.MessageCallback)} method.
-     * </p>
-     *
-     * @param subscription Subscription object
-     * @param callback     Message callback
-     */
-    public void subscribe(JsonNode subscription, WebsocketManager.MessageCallback callback) {
-        requireWs();
-        remapCoinInSubscription(subscription);
-        wsManager.subscribe(subscription, callback);
-    }
 
     /**
      * Subscribe to WebSocket using a raw JSON subscription object and return an unsubscribe handle.
@@ -1800,6 +1683,65 @@ public class Info {
         requireWs();
         remapCoinInSubscription(subscription);
         return wsManager.subscribeWithHandle(subscription, callback);
+    }
+
+    /**
+     * Subscribe with a typed callback for the {@code data} field of each message.
+     * <p>
+     * This is a convenience wrapper over {@link #subscribeWithHandle(Subscription, WebsocketManager.MessageCallback)}
+     * that extracts {@code data} and converts it to the requested type. It is not
+     * suitable for compressed payloads ({@code fastAssetCtxs}, {@code l2} diffs,
+     * {@code pac}, {@code sac}); use {@link io.github.hyperliquid.sdk.websocket.WsCompression}
+     * for those.
+     * </p>
+     *
+     * @param subscription Subscription object
+     * @param type         Target payload type
+     * @param callback     Typed callback
+     * @param <T>          Target payload type
+     * @return ActiveSubscription for targeted unsubscribe
+     * @throws HypeError When WebSocket is disabled ({@code skipWs=true})
+     */
+    public <T> ActiveSubscription subscribeTyped(Subscription subscription, Class<T> type, Consumer<T> callback) {
+        if (type == null) {
+            throw new HypeError("Payload type cannot be null.");
+        }
+        if (callback == null) {
+            throw new HypeError("Callback cannot be null.");
+        }
+        return subscribeWithHandle(subscription, msg -> {
+            JsonNode data = msg.get("data");
+            if (data == null || data.isNull()) {
+                return;
+            }
+            callback.accept(JSONUtil.convertValue(data, type));
+        });
+    }
+
+    /**
+     * Generic-type variant of {@link #subscribeTyped(Subscription, Class, Consumer)}.
+     *
+     * @param subscription Subscription object
+     * @param type         Target payload type reference
+     * @param callback     Typed callback
+     * @param <T>          Target payload type
+     * @return ActiveSubscription for targeted unsubscribe
+     * @throws HypeError When WebSocket is disabled ({@code skipWs=true})
+     */
+    public <T> ActiveSubscription subscribeTyped(Subscription subscription, TypeReference<T> type, Consumer<T> callback) {
+        if (type == null) {
+            throw new HypeError("Payload type cannot be null.");
+        }
+        if (callback == null) {
+            throw new HypeError("Callback cannot be null.");
+        }
+        return subscribeWithHandle(subscription, msg -> {
+            JsonNode data = msg.get("data");
+            if (data == null || data.isNull()) {
+                return;
+            }
+            callback.accept(JSONUtil.convertValue(data, type));
+        });
     }
 
     /**
@@ -1829,16 +1771,6 @@ public class Info {
         wsManager.unsubscribe(subscription);
     }
 
-    /**
-     * Unsubscribe (compatible version, using JsonNode).
-     *
-     * @param subscription Subscription object
-     */
-    public void unsubscribe(JsonNode subscription) {
-        if (isWsDisabled()) return;
-        remapCoinInSubscription(subscription);
-        wsManager.unsubscribe(subscription);
-    }
 
     /**
      * Unsubscribe a single callback registration using the ActiveSubscription returned from
@@ -1879,6 +1811,9 @@ public class Info {
         else if (subscription instanceof L2BookSubscription) coin = ((L2BookSubscription) subscription).getCoin();
         else if (subscription instanceof BboSubscription) coin = ((BboSubscription) subscription).getCoin();
         else if (subscription instanceof CandleSubscription) coin = ((CandleSubscription) subscription).getCoin();
+        else if (subscription instanceof L2Subscription) coin = ((L2Subscription) subscription).getCoin();
+        else if (subscription instanceof ActiveAssetCtxSub) coin = ((ActiveAssetCtxSub) subscription).getCoin();
+        else if (subscription instanceof ActiveAssetDataSub) coin = ((ActiveAssetDataSub) subscription).getCoin();
         if (coin == null) return;
 
         String resolved = resolveSubscriptionCoin(coin);
@@ -1887,6 +1822,9 @@ public class Info {
             else if (subscription instanceof L2BookSubscription) ((L2BookSubscription) subscription).setCoin(resolved);
             else if (subscription instanceof BboSubscription) ((BboSubscription) subscription).setCoin(resolved);
             else if (subscription instanceof CandleSubscription) ((CandleSubscription) subscription).setCoin(resolved);
+            else if (subscription instanceof L2Subscription) ((L2Subscription) subscription).setCoin(resolved);
+            else if (subscription instanceof ActiveAssetCtxSub) ((ActiveAssetCtxSub) subscription).setCoin(resolved);
+            else if (subscription instanceof ActiveAssetDataSub) ((ActiveAssetDataSub) subscription).setCoin(resolved);
         }
     }
 
@@ -1901,16 +1839,17 @@ public class Info {
      */
     private void remapCoinInSubscription(JsonNode subscription) {
         if (subscription == null || !subscription.has("type")) return;
-        String type = subscription.get("type").asText();
+        String type = subscription.get("type").asString();
         boolean requiresCoin = "l2Book".equals(type) || "trades".equals(type) || "candle".equals(type)
-                || "bbo".equals(type) || "activeAssetCtx".equals(type);
+                || "bbo".equals(type) || "activeAssetCtx".equals(type) || "l2".equals(type);
         if (!requiresCoin) return;
-        JsonNode coinNode = subscription.get("coin");
+        String coinField = "l2".equals(type) ? "c" : "coin";
+        JsonNode coinNode = subscription.get(coinField);
         if (coinNode == null || !coinNode.isTextual()) return;
-        String coin = coinNode.asText();
+        String coin = coinNode.asString();
         String resolved = resolveSubscriptionCoin(coin);
         if (!resolved.equals(coin)) {
-            ((tools.jackson.databind.node.ObjectNode) subscription).put("coin", resolved);
+            ((tools.jackson.databind.node.ObjectNode) subscription).put(coinField, resolved);
         }
     }
 
@@ -2131,7 +2070,7 @@ public class Info {
      * <li>nPendingWithdrawals - Number of pending withdrawals (int)</li>
      * </ul>
      */
-    public DelegatorSummary userStakingSummary(String address) {
+    public DelegatorSummary delegatorSummary(String address) {
         return JSONUtil.convertValue(postInfo(payload("delegatorSummary", "user", address)), DelegatorSummary.class);
     }
 
@@ -2144,7 +2083,7 @@ public class Info {
      * @param address User address (42-character hexadecimal format)
      * @return List of delegations
      */
-    public List<Delegation> userStakingDelegations(String address) {
+    public List<Delegation> delegations(String address) {
         return JSONUtil.toList(postInfo(payload("delegations", "user", address)), Delegation.class);
     }
 
@@ -2159,7 +2098,7 @@ public class Info {
      * @throws HypeError Thrown when the address is not a valid 42-character
      *                   hexadecimal format
      */
-    public List<DelegatorReward> userStakingRewards(String address) {
+    public List<DelegatorReward> delegatorRewards(String address) {
         return JSONUtil.toList(postInfo(payload("delegatorRewards", "user", address)), DelegatorReward.class);
     }
 
@@ -2190,6 +2129,186 @@ public class Info {
      * Check builder fee approval
      */
     public Long maxBuilderFee(String user, String builder) {
-        return Long.parseLong(postInfo(payload("maxBuilderFee", "user", user, "builder", builder)).asText());
+        return Long.parseLong(postInfo(payload("maxBuilderFee", "user", user, "builder", builder)).asString());
+    }
+
+    // ==================== New official endpoints (0.3.0) ====================
+
+    /**
+     * Query a user's authentication state.
+     *
+     * @param user User address
+     * @return Authentication state (including the optional SLH public key)
+     */
+    public UserAuthState userAuthState(String user) {
+        if (user == null || user.isBlank()) {
+            throw new HypeError("User address cannot be null or empty.");
+        }
+        return JSONUtil.convertValue(postInfo(payload("userAuthState", "user", user)), UserAuthState.class);
+    }
+
+    /**
+     * Query a user's active asset data.
+     *
+     * @param user User address
+     * @param coin Coin name (e.g. "ETH")
+     * @return Active asset data
+     */
+    public ActiveAssetData activeAssetData(String user, String coin) {
+        if (user == null || user.isBlank()) {
+            throw new HypeError("User address cannot be null or empty.");
+        }
+        if (coin == null || coin.isBlank()) {
+            throw new HypeError("Coin cannot be null or empty.");
+        }
+        return JSONUtil.convertValue(postInfo(payload("activeAssetData", "user", user, "coin", coin)),
+                ActiveAssetData.class);
+    }
+
+    /**
+     * Query metadata for every perpetual DEX.
+     *
+     * @return List of per-DEX metadata (one entry per DEX)
+     */
+    public List<Meta> allPerpMetas() {
+        return JSONUtil.toList(postInfo(payload("allPerpMetas")), Meta.class);
+    }
+
+    /**
+     * Query a perp market annotation.
+     *
+     * @param coin Coin name (supports {@code dex:SYMBOL})
+     * @return Annotation
+     */
+    public PerpAnnotation perpAnnotation(String coin) {
+        if (coin == null || coin.isBlank()) {
+            throw new HypeError("Coin cannot be null or empty.");
+        }
+        return JSONUtil.convertValue(postInfo(payload("perpAnnotation", "coin", coin)), PerpAnnotation.class);
+    }
+
+    /**
+     * Query perp market categories.
+     *
+     * @return List of {@code [coin, category]} entries
+     */
+    public List<PerpCategory> perpCategories() {
+        return JSONUtil.toList(postInfo(payload("perpCategories")), PerpCategory.class);
+    }
+
+    /**
+     * Query concise perp market annotations.
+     *
+     * @return List of {@code [coin, annotation]} entries
+     */
+    public List<PerpConciseAnnotation> perpConciseAnnotations() {
+        return JSONUtil.toList(postInfo(payload("perpConciseAnnotations")), PerpConciseAnnotation.class);
+    }
+
+    /**
+     * Query builder-deployed perp DEX limits.
+     *
+     * @param dex Perp DEX name (cannot be empty)
+     * @return DEX limits
+     */
+    public PerpDexLimits perpDexLimits(String dex) {
+        if (dex == null || dex.isBlank()) {
+            throw new HypeError("Perp DEX name cannot be null or empty.");
+        }
+        return JSONUtil.convertValue(postInfo(payload("perpDexLimits", "dex", dex)), PerpDexLimits.class);
+    }
+
+    /**
+     * Query perps at their open-interest cap on the default perp DEX.
+     *
+     * @return List of coin names
+     */
+    public List<String> perpsAtOpenInterestCap() {
+        return perpsAtOpenInterestCap("");
+    }
+
+    /**
+     * Query perps at their open-interest cap.
+     *
+     * @param dex Perp DEX name (empty string means the default DEX)
+     * @return List of coin names
+     */
+    public List<String> perpsAtOpenInterestCap(String dex) {
+        return JSONUtil.toList(postInfo(payload("perpsAtOpenInterestCap", "dex", dex == null ? "" : dex)),
+                String.class);
+    }
+
+    /**
+     * Query predicted funding rates across venues.
+     *
+     * @return List of {@code [coin, venueRates]} entries
+     */
+    public List<PredictedFunding> predictedFundings() {
+        return JSONUtil.toList(postInfo(payload("predictedFundings")), PredictedFunding.class);
+    }
+
+    /**
+     * Query spot token details.
+     *
+     * @param tokenId On-chain token ID (32-byte hex)
+     * @return Token details
+     */
+    public TokenDetails tokenDetails(String tokenId) {
+        if (tokenId == null || tokenId.isBlank()) {
+            throw new HypeError("Token ID cannot be null or empty.");
+        }
+        return JSONUtil.convertValue(postInfo(payload("tokenDetails", "tokenId", tokenId)), TokenDetails.class);
+    }
+
+    /**
+     * Query the spot pair deploy auction status.
+     *
+     * @return Auction status
+     */
+    public SpotPairDeployAuctionStatus spotPairDeployAuctionStatus() {
+        return JSONUtil.convertValue(postInfo(payload("spotPairDeployAuctionStatus")),
+                SpotPairDeployAuctionStatus.class);
+    }
+
+    /**
+     * Query outcome metadata (deployers, outcomes, questions).
+     *
+     * @return Outcome metadata
+     */
+    public OutcomeMeta outcomeMeta() {
+        return JSONUtil.convertValue(postInfo(payload("outcomeMeta")), OutcomeMeta.class);
+    }
+
+    /**
+     * Query outcome templates.
+     *
+     * @return List of outcome templates
+     */
+    public List<OutcomeTemplate> outcomeTemplates() {
+        return JSONUtil.toList(postInfo(payload("outcomeTemplates")), OutcomeTemplate.class);
+    }
+
+    /**
+     * Query a settled outcome.
+     *
+     * @param outcome Outcome ID
+     * @return Settled outcome
+     */
+    public SettledOutcome settledOutcome(int outcome) {
+        return JSONUtil.convertValue(postInfo(payload("settledOutcome", "outcome", outcome)), SettledOutcome.class);
+    }
+
+    /**
+     * Query outcome deployer limits for a venue.
+     *
+     * @param venue Venue name
+     * @return Deployer limits
+     */
+    public OutcomeDeployerLimits outcomeDeployerLimits(String venue) {
+        if (venue == null || venue.isBlank()) {
+            throw new HypeError("Venue cannot be null or empty.");
+        }
+        return JSONUtil.convertValue(postInfo(payload("outcomeDeployerLimits", "venue", venue)),
+                OutcomeDeployerLimits.class);
     }
 }

@@ -23,14 +23,6 @@ public class ActiveSubscription {
      */
     public final long subscriptionId;
 
-    /**
-     * Legacy constructor: assigns {@link #subscriptionId} {@code 0} (not targetable by
-     * {@link  WebsocketManager#unsubscribe(long)}).
-     */
-    public ActiveSubscription(JsonNode s, WebsocketManager.MessageCallback c) {
-        this(s, c, 0L);
-    }
-
     public ActiveSubscription(JsonNode s, WebsocketManager.MessageCallback c, long subscriptionId) {
         this.subscription = s;
         this.callback = c;

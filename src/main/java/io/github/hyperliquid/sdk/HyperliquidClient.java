@@ -57,19 +57,26 @@ public class HyperliquidClient implements AutoCloseable {
     private final List<ApiWallet> apiWallets;
 
     /**
+     * Whether this client created the underlying OkHttpClient and therefore owns its lifecycle.
+     */
+    private final boolean ownsHttpClient;
+
+    /**
      * Construct a HyperliquidClient instance.
      *
      * @param info             Info client for query operations
      * @param hypeHttpClient   Shared HTTP client wrapper
      * @param exchangesByAlias Wallet alias to Exchange mapping
      * @param apiWallets       Managed API wallet list
+     * @param ownsHttpClient   Whether the SDK owns the underlying OkHttpClient lifecycle
      */
     public HyperliquidClient(Info info, HypeHttpClient hypeHttpClient, Map<String, Exchange> exchangesByAlias,
-            List<ApiWallet> apiWallets) {
+            List<ApiWallet> apiWallets, boolean ownsHttpClient) {
         this.info = info;
         this.hypeHttpClient = hypeHttpClient;
         this.exchangesByAlias = exchangesByAlias;
         this.apiWallets = apiWallets;
+        this.ownsHttpClient = ownsHttpClient;
     }
 
     /**
@@ -109,6 +116,9 @@ public class HyperliquidClient implements AutoCloseable {
     @Override
     public void close() {
         info.closeWs();
+        if (ownsHttpClient) {
+            hypeHttpClient.close();
+        }
     }
 
     /**
@@ -345,7 +355,7 @@ public class HyperliquidClient implements AutoCloseable {
 
     /**
      * Build a ready-to-sign usdSend (USDC transfer) request (mirrors
-     * {@link Exchange#usdTransfer(String, String)}).
+     * {@link Exchange#usdSend(String, String)}).
      *
      * @param destination Destination wallet address (0x prefix)
      * @param amount      Amount as a string (e.g. "10.0")
@@ -362,7 +372,7 @@ public class HyperliquidClient implements AutoCloseable {
 
     /**
      * Build a ready-to-sign spotSend (spot token transfer) request (mirrors
-     * {@link Exchange#spotTransfer(String, String, String)}).
+     * {@link Exchange#spotSend(String, String, String)}).
      *
      * @param destination Destination wallet address (0x prefix)
      * @param token       Spot token name (e.g. "USDC")
@@ -381,7 +391,7 @@ public class HyperliquidClient implements AutoCloseable {
 
     /**
      * Build a ready-to-sign withdraw3 (bridge withdraw) request (mirrors
-     * {@link Exchange#withdrawFromBridge(String, String)}).
+     * {@link Exchange#withdraw3(String, String)}).
      *
      * @param destination Destination wallet address (0x prefix)
      * @param amount      Amount as a string
@@ -723,9 +733,11 @@ public class HyperliquidClient implements AutoCloseable {
         private boolean autoWarmUpCache = true;
 
         /**
-         * HTTP logging verbosity. Default is FULL for backward compatibility.
+         * HTTP logging verbosity. Default is BASIC: endpoint, status and duration
+         * without request/response bodies. Use {@link HttpLogMode#FULL} to opt in
+         * to full-body logging.
          */
-        private HttpLogMode httpLogMode = HttpLogMode.FULL;
+        private HttpLogMode httpLogMode = HttpLogMode.BASIC;
 
         /**
          * List of perp DEX names to preload during initialization.
@@ -1023,6 +1035,7 @@ public class HyperliquidClient implements AutoCloseable {
          */
         public HyperliquidClient build() {
             validateBuildState();
+            boolean ownsHttpClient = okHttpClient == null;
             OkHttpClient httpClient = getOkHttpClient();
             HypeHttpClient hypeHttpClient = new HypeHttpClient(baseUrl, httpClient, httpLogMode);
             // Create Info with perpDexs support for builder-deployed DEX preloading
@@ -1054,7 +1067,8 @@ public class HyperliquidClient implements AutoCloseable {
                     info,
                     hypeHttpClient,
                     exchangesByAlias,
-                    builtApiWallets);
+                    builtApiWallets,
+                    ownsHttpClient);
         }
 
     }

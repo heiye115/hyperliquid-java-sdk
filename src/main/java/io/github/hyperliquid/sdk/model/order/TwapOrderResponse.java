@@ -15,7 +15,7 @@ import tools.jackson.databind.JsonNode;
  * still nests under the object shape's {@code data.status.error}).
  * </p>
  */
-public class TwapOrder {
+public class TwapOrderResponse {
 
     /**
      * Top-level status string from the exchange (e.g. {@code "ok"} or {@code "err"}).
@@ -56,16 +56,16 @@ public class TwapOrder {
      */
     public String getError() {
         if (response == null) return null;
-        if (response.isTextual()) return response.asText();
+        if (response.isTextual()) return response.asString();
         if (response.isObject()) {
             JsonNode error = response.path("data").path("status").path("error");
-            if (!error.isMissingNode() && !error.isNull()) return error.asText();
+            if (!error.isMissingNode() && !error.isNull()) return error.asString();
         }
         return null;
     }
 
     @Override
     public String toString() {
-        return "TwapOrder{status='" + status + "', response=" + response + '}';
+        return "TwapOrderResponse{status='" + status + "', response=" + response + '}';
     }
 }

@@ -20,6 +20,6 @@ public class InfoAdvancedExample {
         System.out.println(info.userNonFundingLedgerUpdates(user, System.currentTimeMillis() - 3_600_000L, (Long) null));
         System.out.println(info.historicalOrders(user));
         System.out.println(info.userTwapSliceFills(user));
-        System.out.println(info.querySpotDeployAuctionStatus(user));
+        System.out.println(info.spotDeployState(user));
     }
 }

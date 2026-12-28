@@ -53,9 +53,9 @@
 | `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode)` | userSetAbstraction（对齐 `Exchange.userSetAbstraction`） |
 | `SignRequest buildUserSetAbstractionSignRequest(String user, UserAbstractionMode mode, String signatureChainId)` | 自定义 EIP-712 `signatureChainId` |
 | `SignRequest buildApproveBuilderFeeSignRequest(String builder, String maxFeeRate)` | approveBuilderFee（对齐 `Exchange.approveBuilderFee`） |
-| `SignRequest buildUsdSendSignRequest(String destination, String amount)` | USDC 转账（对齐 `Exchange.usdTransfer`） |
-| `SignRequest buildSpotSendSignRequest(String destination, String token, String amount)` | 现货代币转账（对齐 `Exchange.spotTransfer`） |
-| `SignRequest buildWithdraw3SignRequest(String destination, String amount)` | 桥接提现（对齐 `Exchange.withdrawFromBridge`） |
+| `SignRequest buildUsdSendSignRequest(String destination, String amount)` | USDC 转账（对齐 `Exchange.usdSend`） |
+| `SignRequest buildSpotSendSignRequest(String destination, String token, String amount)` | 现货代币转账（对齐 `Exchange.spotSend`） |
+| `SignRequest buildWithdraw3SignRequest(String destination, String amount)` | 桥接提现（对齐 `Exchange.withdraw3`） |
 | `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature)` | 提交：原样传入待签请求的 `getAction()`+`getNonce()` 与外部 `{r,s,v}` |
 | `JsonNode postSignedAction(Map<String, Object> action, long nonce, Map<String, Object> signature, String vaultAddress, Long expiresAfter)` | 显式 vault/expires 提交（vault 参与 action hash 的 L1 场景） |
 
@@ -72,6 +72,9 @@
 |------|------|
 | `Builder baseUrl(String baseUrl)` | API 根 URL，默认 `Constants.MAINNET_API_URL` |
 | `Builder testNetUrl()` | 设为 `Constants.TESTNET_API_URL` |
+| `Builder mainNetUrl()` | 显式设为 `Constants.MAINNET_API_URL` |
+| `Builder httpLogMode(HttpLogMode mode)` | HTTP 日志级别；默认 `BASIC`，`FULL` 需显式开启 |
+| `Builder autoWarmUpCache(boolean enabled)` | 是否在 `build()` 时预热缓存，默认 `true` |
 | `Builder timeout(int timeout)` | 连接/读/写超时（**秒**），默认 10 |
 | `Builder skipWs(boolean skipWs)` | `true` 时不初始化 WebSocket（`Info` 内相关能力不可用或会抛错） |
 | `Builder okHttpClient(OkHttpClient client)` | 自定义 `OkHttpClient`；未设置则按 `timeout` 构建 |

@@ -38,7 +38,7 @@ public class OrderWithCloidExample {
         modify.setBuy(true);
         modify.setSz("0.01");
         modify.setLimitPx("1490");
-        ModifyOrder modified = exchange.modifyOrder(modify);
+        ModifyOrderResponse modified = exchange.modifyOrder(modify);
         System.out.println(modified);
     }
 }

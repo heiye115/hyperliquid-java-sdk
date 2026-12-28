@@ -8,7 +8,7 @@ import java.util.List;
  * Retrieve a user's historical orders
  * Returns at most 2000 most recent historical orders
  **/
-public class HistoricalOrders {
+public class HistoricalOrder {
 
     private Order order;
     private String status;
