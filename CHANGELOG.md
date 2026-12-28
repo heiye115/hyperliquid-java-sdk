@@ -124,7 +124,7 @@ Also added:
 Maven plugins were refreshed (Compiler 3.16.0, Surefire 3.7.0, Jar 3.5.1,
 Javadoc 3.12.0, Source 3.5.0, Central Publishing 0.12.0). Added
 `maven-enforcer-plugin`, `project.build.outputTimestamp`, and a `security`
-profile with OWASP dependency-check (NVD API key optional).
+profile with OWASP dependency-check (NVD API key recommended).
 
 ### Migration notes
 
