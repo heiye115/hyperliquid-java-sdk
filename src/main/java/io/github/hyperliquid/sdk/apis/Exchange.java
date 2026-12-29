@@ -1150,13 +1150,8 @@ public class Exchange {
     /**
      * Transfer assets across different DEXs (requires user signature).
      *
-     * @param destination    Destination wallet address (0x prefix)
-     * @param sourceDex      Source DEX name (e.g., "Hyperliquid")
-     * @param destinationDex Destination DEX name
-     * @param token          Token name (e.g., "PURR")
-     * @param amount         Quantity to transfer as a string (e.g., "1.5")
-     * @param fromSubAccount Optional source sub-account address (0x prefix)
-     * @return Default exchange response from the exchange
+     *  request HIP-3 transfer request
+     *  typed exchange action response
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse sendAsset(SendAssetRequest request) {
@@ -1190,13 +1185,8 @@ public class Exchange {
      * DEX, or {@code "spot"} for the spot account.
      * </p>
      *
-     * @param destination     Destination address (0x prefix)
-     * @param sourceDex       Source DEX ("" = default perp DEX, "spot" = spot)
-     * @param destinationDex  Destination DEX ("" = default perp DEX, "spot" = spot)
-     * @param token           Token identifier (e.g. "PURR:0x...")
-     * @param amount          Amount to send (not in wei)
-     * @param fromSubAccount  Source sub-account address ("" for main account)
-     * @return Default exchange response
+     *  request HIP-3 transfer request
+     *  typed exchange action response
      * @throws HypeError If validation, signing or the request fails
      */
     public ExchangeActionResponse agentSendAsset(SendAssetRequest request) {
@@ -1231,15 +1221,8 @@ public class Exchange {
      * caller's responsibility to ensure the token is properly linked.
      * </p>
      *
-     * @param token                 Token identifier (e.g. "PURR:0x...")
-     * @param amount                Amount to send as a string
-     * @param sourceDex             Source DEX ("" = default perp DEX, "spot" = spot)
-     * @param destinationRecipient  Destination recipient in the configured address encoding
-     * @param addressEncoding       "hex" or "base58"
-     * @param destinationChainId    Destination EVM chain ID
-     * @param gasLimit              Gas limit for the linked contract call
-     * @param data                  Calldata as a 0x-prefixed hex string
-     * @return Default exchange response
+     *  request Core-to-EVM transfer request
+     *  typed exchange action response
      * @throws HypeError If validation, signing or the request fails
      */
     public ExchangeActionResponse sendToEvmWithData(SendToEvmRequest request) {
@@ -2403,15 +2386,8 @@ public class Exchange {
     /**
      * PerpDeploy register asset.
      *
-     * @param dex           Perp dex name
-     * @param maxGas        Maximum gas
-     * @param coin          Asset symbol
-     * @param szDecimals    Size decimals
-     * @param oraclePx      Oracle price
-     * @param marginTableId Margin table ID
-     * @param onlyIsolated  Whether only isolated margin is allowed
-     * @param schema        Optional schema map with keys: fullName, collateralToken, oracleUpdater
-     * @return Default exchange response
+     *  request perp-asset registration request
+     *  typed exchange action response
      */
     public ExchangeActionResponse perpDeployRegisterAsset(PerpDeployRegisterAssetRequest request) {
         Map<String, Object> schemaWire = null;
@@ -2449,12 +2425,8 @@ public class Exchange {
      * Used for Oracle price updates in Builder-deployed perp dex.
      * </p>
      *
-     * @param dex             Perp dex name
-     * @param oraclePxs       Oracle price Map (coin name -> price string)
-     * @param allMarkPxs      Mark price list (each element is a map of coin to price)
-     * @param externalPerpPxs External perpetual price Map (coin name -> price
-     *                        string)
-     * @return Default exchange response
+     *  request perp oracle update request
+     *  typed exchange action response
      */
 
     public ExchangeActionResponse perpDeploySetOracle(PerpDeploySetOracleRequest request) {
@@ -2546,20 +2518,10 @@ public class Exchange {
      * <li>Commission rates affect validator competitiveness and earnings</li>
      * </ul>
      *
-     * @param nodeIp              Node IP address (publicly accessible endpoint)
-     * @param name                Validator name (public identifier)
-     * @param description         Validator description (public information)
-     * @param delegationsDisabled Whether to disable delegations from other users
-     * @param commissionBps       Commission ratio in basis points (1 bps = 0.01%)
-     * @param signer              Signer address (responsible for signing blocks)
-     * @param unjailed            Whether to unjail (set to false for new
-     *                            validators)
-     * @param initialWei          Initial staking amount in wei (minimum required
-     *                            stake)
-     * @return Default exchange response containing transaction details and validator status
-     * @see #cValidatorChangeProfile(String, String, String, boolean, Boolean,
-     * Integer, String)
-     * @see #cValidatorUnregister()
+     *  request validator registration request
+     *  typed exchange action response
+     *  #cValidatorChangeProfile(CValidatorChangeProfileRequest)
+     *  #cValidatorUnregister()
      */
     public ExchangeActionResponse cValidatorRegister(CValidatorRegisterRequest request) {
         // Construct profile
@@ -2595,14 +2557,8 @@ public class Exchange {
      * be null, only non-null parameters are updated.
      * </p>
      *
-     * @param nodeIp             Node IP address (can be null)
-     * @param name               Validator name (can be null)
-     * @param description        Validator description (can be null)
-     * @param unjailed           Whether to unjail
-     * @param disableDelegations Whether to disable queryDelegations(can be null)
-     * @param commissionBps      Commission ratio (can be null)
-     * @param signer             Signer address (can be null)
-     * @return Default exchange response
+     *  request validator profile update request
+     *  typed exchange action response
      */
     public ExchangeActionResponse cValidatorChangeProfile(CValidatorChangeProfileRequest request) {
         String nodeIp = request.nodeIp();

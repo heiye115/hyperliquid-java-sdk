@@ -42,7 +42,7 @@ Maps to Hyperliquid `POST /exchange`. Obtain the instance with
 | `TwapOrderResponse twapOrder(TwapOrderRequest request)` | TWAP order |
 | `TwapCancelResponse twapCancel(String coinName, long twapId)` | TWAP cancel |
 | `TrailingStopResponse trailingStop(...)` | Protocol trailing-stop action |
-| `DefaultResponse scheduleCancel(Long timeMs)` | Scheduled cancellation |
+| `ExchangeActionResponse scheduleCancel(Long timeMs)` | Scheduled cancellation |
 | `BulkPlaceOrderResponse closeAllPositions()` | Close all non-zero perp positions |
 | `String computeSlippagePrice(...)` | Explicit slippage-price helper |
 

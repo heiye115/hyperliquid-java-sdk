@@ -1314,7 +1314,7 @@ public class Info {
      * User TWAP history: every TWAP order the user has ever placed, each with
      * its current status (finished/activated/terminated/waitingForTrigger/
      * stopped/error) and cumulative execution (executedSz/executedNtl). Unlike
-     * {@link #userTwapSliceFills}, this is keyed by {@code twapId} directly
+     * {@link #queryUserTwapSliceFills(String)}, this is keyed by {@code twapId} directly
      * rather than a fill time window — the entry point for both live status
      * checks and crash-recovery reconciliation of a TWAP order.
      *
