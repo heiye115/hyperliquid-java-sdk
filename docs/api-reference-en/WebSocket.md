@@ -6,7 +6,7 @@ Created inside `Info` when **`skipWs` is false**. URL rule: `http`→`ws`, `http
 
 Prefer **`Info.subscribe(...)`** so **`coin` is remapped** consistently with `meta`/`spotMeta` (`remapCoinInSubscription`).
 
-**Builder-deployed perp DEX symbols** (e.g., `xyz:SP500`) require preloading the DEX metadata via `HyperliquidClient.builder().perpDexs(List.of("xyz"))` before subscribing.
+**Builder-deployed perp DEX symbols** (e.g., `xyz:SP500`) require preloading the DEX metadata via `HyperliquidClient.builder().queryPerpDexs(List.of("xyz"))` before subscribing.
 
 ## Architecture Overview
 
@@ -115,7 +115,7 @@ Matches `subscriptionToIdentifier` for routing pushes to callbacks:
 | `SacSubscription` | `sac` | — |
 
 `FastAssetCtxsSubscription` replaces the removed `allMids` subscription. The
-REST `Info.allMids()` endpoint is unchanged.
+REST `Info.queryAllMids()` endpoint is unchanged.
 
 ### Compressed payloads
 

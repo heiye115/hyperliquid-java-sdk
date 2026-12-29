@@ -127,8 +127,8 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void fullInfoSurface() {
-        assertNotNull(info.allMids());
-        assertNotNull(info.allMids(""));
+        assertNotNull(info.queryAllMids());
+        assertNotNull(info.queryAllMids(""));
         assertNotNull(info.getCachedAllMids());
         assertNotNull(info.getCachedAllMids(""));
         assertNotNull(info.queryMeta());

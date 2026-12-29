@@ -133,7 +133,7 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        Map<String, String> mids = info.allMids();
+        Map<String, String> mids = info.queryAllMids();
         assertNotNull(mids);
         assertHttpLogsPresent();
 
@@ -315,12 +315,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        Map<String, String> m1 = info.allMids();
+        Map<String, String> m1 = info.queryAllMids();
         assertNotNull(m1);
         assertHttpLogsPresent();
 
         resetLogs();
-        Map<String, String> m2 = info.allMids("");
+        Map<String, String> m2 = info.queryAllMids("");
         assertNotNull(m2);
         assertHttpLogsPresent();
     }

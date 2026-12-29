@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk;
 
+import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
+import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.info.UpdateLeverageResponse;
@@ -105,8 +107,7 @@ class ExchangeNewActionsTest {
 
     @Test
     void sendToEvmWithDataBuildsUserSignedAction() {
-        exchange.sendToEvmWithData("PURR:0xc4bf3f870c0e9465323c0b6ed28096c2", "1.5", "spot",
-                "0x1111111111111111111111111111111111111111", "hex", 42161, 100_000L, "0xdeadbeef");
+        exchange.sendToEvmWithData(new SendToEvmRequest("PURR:0xc4bf3f870c0e9465323c0b6ed28096c2", "1.5", "spot", "0x1111111111111111111111111111111111111111", "hex", 42161, 100_000L, "0xdeadbeef"));
 
         JsonNode body = lastBody();
         JsonNode action = body.path("action");
@@ -137,8 +138,7 @@ class ExchangeNewActionsTest {
 
     @Test
     void agentSendAssetBuildsL1ActionWithMatchingNonce() {
-        exchange.agentSendAsset("0x1111111111111111111111111111111111111111", "", "spot",
-                "USDC", "1.0", "");
+        exchange.agentSendAsset(new SendAssetRequest("0x1111111111111111111111111111111111111111", "", "spot", "USDC", "1.0", ""));
 
         JsonNode body = lastBody();
         JsonNode action = body.path("action");
@@ -158,9 +158,9 @@ class ExchangeNewActionsTest {
         assertThrows(io.github.hyperliquid.sdk.utils.HypeError.class, () -> exchange.cDeposit(0));
         assertThrows(io.github.hyperliquid.sdk.utils.HypeError.class, () -> exchange.cWithdraw(-1));
         assertThrows(io.github.hyperliquid.sdk.utils.HypeError.class,
-                () -> exchange.agentSendAsset(null, "", "spot", "USDC", "1.0", ""));
+                () -> exchange.agentSendAsset(new SendAssetRequest(null, "", "spot", "USDC", "1.0", "")));
         assertThrows(io.github.hyperliquid.sdk.utils.HypeError.class,
-                () -> exchange.sendToEvmWithData("PURR:0x1", "1.0", "", "0x1", "hex", 1, 1L, "nope"));
+                () -> exchange.sendToEvmWithData(new SendToEvmRequest("PURR:0x1", "1.0", "", "0x1", "hex", 1, 1L, "nope")));
         assertTrue(bodies.isEmpty());
     }
 }

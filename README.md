@@ -16,35 +16,38 @@ This SDK is a pure Java client for the Hyperliquid decentralized exchange, makin
 
 ### ✨ Feature Highlights
 
-- **🚀 High Performance:** Optimized for low-latency trading with efficient data handling.
-- **🛡️ Type-Safe:** Fluent builders and strongly-typed models prevent common errors and enhance code clarity.
-- **🔐 Secure by Design:** Robust EIP-712 signing and clear wallet management patterns.
-- **💼 Multi-Wallet Management:** Seamlessly manage and switch between multiple trading accounts (Main & API Wallets).
-- **🌐 Powerful WebSocket:** Auto-reconnect, exponential backoff, and type-safe real-time data subscriptions.
-- **🧩 Fluent & Intuitive API:** A clean, modern API designed for an excellent developer experience.
+- **Protocol-level trading:** fully specified orders without hidden strategy logic.
+- **Type-safe models:** typed requests/responses and a single raw escape hatch.
+- **Secure signing:** EIP-712 and API-wallet support with no private-key logging.
+- **Reliable WebSocket:** reconnect/backoff and typed subscriptions.
+- **Minimal dependency surface:** dependency bans and runtime exclusions prevent vulnerable transitive pull-ins.
 
 ## 🆕 What's New in 0.3.0
 
-- **Clean break from 0.2.x:** deprecated/compatibility APIs removed; Info method names now match the official `/info` types (`referral`, `subAccounts`, `userToMultiSigSigners`, `perpDeployAuctionStatus`, `delegatorSummary`, ...).
-- **15 new Info endpoints:** `userAuthState`, `activeAssetData`, `allPerpMetas`, `perpAnnotation`, `perpCategories`, `perpConciseAnnotations`, `perpDexLimits`, `perpsAtOpenInterestCap`, `predictedFundings`, `tokenDetails`, `spotPairDeployAuctionStatus`, `outcomeMeta`, `outcomeTemplates`, `settledOutcome`, `outcomeDeployerLimits`.
-- **4 new Exchange actions:** `cDeposit`, `cWithdraw`, `agentSendAsset`, `sendToEvmWithData`.
-- **10 new WebSocket subscriptions:** `notification`, `webData3`, `userTwapSliceFills`, `userTwapHistory`, `allDexsClearinghouseState`, `outcomeMetaUpdates`, `fastAssetCtxs`, `l2`, `pac`, `sac`, plus `WsCompression` for base64 raw-DEFLATE payloads and `Info.subscribeTyped(...)`.
-- **Safer defaults:** HTTP logging defaults to `BASIC`; `close()` releases SDK-owned OkHttp resources; every request carries `User-Agent: hyperliquid-java-sdk/0.3.0`.
-- **Dependency refresh:** Jackson 3.3.1, Web3j 6.2.0, MessagePack 0.9.15, JUnit 5.14.5; added a `security` profile with OWASP dependency-check.
-
+- **No compatibility layer:** deprecated aliases, strategy builders, and legacy
+  method names are removed.
+- **Protocol order API:** `placeOrder`, `placeOrders`, `PlaceOrderRequest`, and
+  `BulkPlaceOrderRequest`; the only retained position convenience is
+  `closeAllPositions()`.
+- **Uniform query API:** `Info` read methods use `queryXxx`; core query
+  responses use `XxxResponse`.
+- **Typed action names:** `ExchangeActionResponse`, `CancelOrdersResponse`,
+  `BulkPlaceOrderResponse`, and `TrailingStopResponse`.
+- **Official coverage:** new Info endpoints, Exchange actions, and WebSocket
+  subscriptions from Hyperliquid 0.3.0.
 
 ### Migration highlights
 
-- Removed deprecated and compatibility methods. The public surface now follows the
-  official Hyperliquid action and endpoint names.
-- Info: use `clearinghouseState` instead of `userState`, `userAuthState` instead
-  of `extraAgents`, `delegatorSummary`/`delegations`/`delegatorRewards` for
-  staking data, and the direct endpoint names for former `queryXxx` methods.
-- Exchange: use `usdSend`, `spotSend`, `withdraw3`, `cancelOrders`, and
-  `bulkOrders`.
-- WebSocket JSON-subscribe overloads were removed. Build a typed `Subscription`
-  and call `subscribeWithHandle(...)`; use `FastAssetCtxsSubscription` for the
-  former all-mids stream. REST `Info.allMids()` remains unchanged.
+- Replace `order(OrderRequest)` with `placeOrder(PlaceOrderRequest)`.
+- Replace `bulkOrders(...)` with `placeOrders(BulkPlaceOrderRequest)`.
+- Replace `OrderRequest.Open/Close`, `OrderBuilder`, and
+  `OrderWithTpSlBuilder` with immutable protocol requests.
+- Market-like execution is explicit: IOC limit + caller-selected slippage
+  price (`computeSlippagePrice`).
+- Info: use `queryClearinghouseState` instead of `userState`; all public
+  Info reads now follow `queryXxx`.
+- Use `postInfo` and `postAction` only when the typed API has not exposed an
+  endpoint yet.
 
 ## 🛠️ Installation
 
@@ -79,7 +82,7 @@ public class QuickStartReadOnly {
     public static void main(String[] args) {
         try (HyperliquidClient client = HyperliquidClient.builder().build()) { // Defaults to mainnet
             Info info = client.getInfo();
-            L2Book l2Book = info.l2Book("ETH");
+            L2BookResponse l2Book = info.queryL2Book("ETH");
             LOGGER.info("Top ask: {}", l2Book.getLevels().get(0).get(0));
             LOGGER.info("Top bid: {}", l2Book.getLevels().get(1).get(0));
         }
@@ -111,14 +114,11 @@ public class QuickStartTrade {
                 .addPrivateKey(privateKey)
                 .build()) {
             Exchange exchange = client.getExchange();
-            OrderRequest request = OrderRequest.builder()
-                    .perp("ETH")
-                    .buy("0.01")
-                    .limitPrice("1500")
-                    .gtc()
-                    .build();
+            PlaceOrderRequest request = PlaceOrderRequest.limit(
+                    InstrumentType.PERP, "ETH", Side.BUY, "0.01", "1500.0", Tif.GTC
+            );
 
-            Order order = exchange.order(request);
+            PlaceOrderResponse order = exchange.placeOrder(request);
             LOGGER.info("Order response: {}", JSONUtil.writeValueAsString(order));
         }
     }
@@ -158,7 +158,7 @@ HyperliquidClient client = HyperliquidClient.builder()
         .autoWarmUpCache(true)
 
         // --- Builder-deployed DEX (for WebSocket subscriptions to symbols like "xyz:SP500") ---
-        // .perpDexs(List.of("xyz"))
+        // .queryPerpDexs(List.of("xyz"))
         // .addPerpDex("anotherDex")
 
         // --- (optional)Network ---
@@ -182,21 +182,21 @@ The `Info` API provides access to all public market data and private user data.
 **Get User State:**
 
 ```java
-ClearinghouseState state = info.clearinghouseState("0xYourAddress");
+ClearinghouseStateResponse state = info.queryClearinghouseState("0xYourAddress");
 LOGGER.info("Withdrawable: {}", state.getWithdrawable());
 ```
 
 **Get Open Orders:**
 
 ```java
-List<OpenOrder> openOrders = info.openOrders("0xYourAddress");
+List<OpenOrder> openOrders = info.queryOpenOrders("0xYourAddress");
 LOGGER.info("User has {} open orders.", openOrders.size());
 ```
 
 **Get Market Metadata:**
 
 ```java
-Meta meta = info.meta();
+MetaResponse meta = info.queryMeta();
 // Find details for a specific asset
 meta.getUniverse().stream()
     .filter(asset -> "ETH".equals(asset.getName()))
@@ -220,149 +220,83 @@ info.findLatestCandle("ETH", CandleInterval.MINUTE_1)
 
 ```java
 // User borrow/lend positions
-BorrowLendUserState borrowState = info.borrowLendUserState("0xYourAddress");
+BorrowLendUserState borrowState = info.queryBorrowLendUserState("0xYourAddress");
 LOGGER.info("Health factor: {}", borrowState.getHealthFactor());
 
 // Reserve state for a single token (e.g. 0 = USDC)
-BorrowLendReserveState reserve = info.borrowLendReserveState(0);
+BorrowLendReserveState reserve = info.queryBorrowLendReserveState(0);
 LOGGER.info("USDC borrow rate: {}", reserve.getBorrowYearlyRate());
 
 // Reserve states for all tokens
-List<BorrowLendReserveStateEntry> allReserves = info.allBorrowLendReserveStates();
-```
-
 ### Trading (`Exchange` API)
 
-The `Exchange` API handles all state-changing actions, which require signing.
-
-**Building Orders with `OrderRequest.Builder`:**
-The builder provides a type-safe way to construct complex orders.
+Orders are immutable and protocol-level. There is no builder and no implicit
+position inference in normal order creation.
 
 ```java
-// Stop-Loss Market Order
-OrderRequest slOrder = OrderRequest.builder()
-        .perp("ETH")
-        .sell("0.01") // Direction to close a long position
-        .stopBelow("2900") // Trigger when price drops below 2900
-        .marketTrigger() // Execute as a market order when triggered
-        .reduceOnly() // Ensures it only reduces a position
-        .build();
+Exchange exchange = client.getExchange();
 
-// Take-Profit Limit Order
-OrderRequest tpOrder = OrderRequest.builder()
-        .perp("ETH")
-        .sell("0.01")
-        .stopAbove("3100") // Trigger when price rises above 3100
-        .limitPrice("3100") // Execute as a limit order
-        .reduceOnly()
-        .build();
+// GTC limit order
+PlaceOrderRequest limit = PlaceOrderRequest.limit(
+        InstrumentType.PERP, "ETH", Side.BUY, "0.01", "1800.0", Tif.GTC
+).withCloid(Cloid.auto());
+PlaceOrderResponse response = exchange.placeOrder(limit);
+response.requireSuccess();
+
+// Explicit market-like IOC order
+String slippagePrice = exchange.computeSlippagePrice("ETH", true, "0.05");
+PlaceOrderRequest ioc = PlaceOrderRequest.limit(
+        InstrumentType.PERP, "ETH", Side.BUY, "0.01", slippagePrice, Tif.IOC
+);
+
+// Reduce-only TP trigger
+PlaceOrderRequest takeProfit = PlaceOrderRequest.trigger(
+        InstrumentType.PERP, "ETH", Side.SELL, "0.01", "3100.0", true,
+        TriggerOrderType.TpslType.TP, true
+);
+
+// Bulk action with official grouping
+BulkPlaceOrderRequest bulk = BulkPlaceOrderRequest.of(
+        List.of(limit, takeProfit),
+        GroupingType.NA
+);
+BulkPlaceOrderResponse bulkResponse = exchange.placeOrders(bulk);
+bulkResponse.requireSuccess();
 ```
 
-**Bulk Orders:**
-Place multiple orders in a single atomic request.
+**Modify an order:**
 
 ```java
-List<OrderRequest> orders = List.of(slOrder, tpOrder);
-BulkOrderResponse bulkResponse = exchange.bulkOrders(orders);
+ModifyOrderRequest request = ModifyOrderRequest.byOid("BTC", oid);
+request.setBuy(false);
+request.setLimitPx("86200.0");
+request.setSz("0.001");
+request.setOrderType(LimitOrderType.gtc());
+ModifyOrderResponse result = exchange.modifyOrder(request);
 ```
 
-**Modify an Order:**
+**Cancel orders:**
 
 ```java
-ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
-req.setBuy(false);
-req.setLimitPx("86200.0");
-req.setSz("0.001");
-ModifyOrderResponse result = exchange.modifyOrder(req);
+CancelOrdersResponse cancelled = exchange.cancel("ETH", oid);
 ```
 
-**Modify and track the replacement order:**
+**Retained convenience:**
 
 ```java
-ModifyOrderRequest req = ModifyOrderRequest.byOid("BTC", oid);
-req.setBuy(false);
-req.setLimitPx("86200.0");
-req.setSz("0.001");
-req.setOrderType(LimitOrderType.gtc());
-
-// Hyperliquid's modify response does not contain the replacement oid.
-// The SDK attaches a Cloid and polls orderStatusByCloid for you.
-ModifyOrderReceipt receipt = exchange.modifyOrderTracked(req);
-if (receipt.status() == ModifyOrderTrackingStatus.OPEN) {
-    long replacementOid = receipt.replacementOid();
-}
+BulkPlaceOrderResponse closed = exchange.closeAllPositions();
 ```
 
-The original `req` is not mutated; generated tracking Cloids are exposed on
-`receipt.cloid()`. `TIMEOUT` means the exchange accepted the modify, but the
-SDK could not observe the replacement within the configured window. Modify
-size and price are normalized with the same tick/lot rules as order placement.
+This is the only position helper retained in the SDK core. It reads positions
+and submits one reduce-only IOC bulk action. Partial close, limit close, and
+trailing-stop strategy templates belong in application code or examples.
 
-**CancelResponse an Order:**
+**Action responses:**
 
-```java
-// Assumes 'oid' is the ID of an open order
-CancelResponse cancelResponse = exchange.cancel("ETH", oid);
-```
+Order methods return `PlaceOrderResponse` / `BulkPlaceOrderResponse`; other
+actions return `ExchangeActionResponse`. The raw escape hatch is
+`postInfo` on `Info` and `postAction` on `Exchange`.
 
-**Update Leverage:**
-
-```java
-UpdateLeverageResponse leverageResponse = exchange.updateLeverage("ETH", false, 20); // 20x leverage, isolated margin
-```
-
-For isolated margin, prefer the coin-first API:
-
-```java
-exchange.updateIsolatedMargin("ETH", new BigDecimal("10.5"));
-```
-
-The amount-first `updateIsolatedMargin(String amount, String coinName)` overload was
-removed in 0.3.0; the coin-first overload above is the only API.
-
-**Check an order explicitly:**
-
-Hyperliquid can return HTTP 200 with an order-level error. The typed response
-provides helpers so callers do not have to inspect nested JSON manually:
-
-```java
-Order order = exchange.order(request);
-if (!order.isSuccess()) {
-    throw new IllegalStateException(order.getFirstError());
-}
-// Or use:
-order.requireSuccess();
-```
-
-The same helpers are available on `BulkOrderResponse`. For a batch, `requireSuccess()`
-fails if any child order failed.
-
-**Spot market orders can partially fill:**
-
-Spot market orders are submitted as IOC limit orders. Use the result helper to
-compare requested and executed size:
-
-```java
-MarketOrderResult result = exchange.spotMarketBuyWithResult("PURR/USDC", "100");
-if (!result.fullyFilled()) {
-    LOGGER.warn("Partial fill: requested={}, filled={}", result.requestedSz(), result.filledSz());
-}
-```
-
-**Explicit batch methods:**
-
-```java
-BulkOrderResponse response = exchange.bulkOrders(List.of(order1, order2));
-BulkOrderResponse groupedResponse = exchange.bulkOrders(orderGroup);
-```
-
-**Configure HTTP logging:**
-
-```java
-HyperliquidClient client = HyperliquidClient.builder()
-    .httpLogMode(HttpLogMode.BASIC) // OFF, BASIC, SUMMARY, or FULL
-    .build();
-```
 
 `BASIC` is the default and logs endpoint/status/duration only. `FULL` is opt-in
 and logs complete bodies at DEBUG level. Private keys are never logged in any mode.

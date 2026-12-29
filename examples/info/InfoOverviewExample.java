@@ -13,7 +13,7 @@ import java.util.Map;
  * <p>
  * This example focuses on several commonly used Info methods:
  * <ul>
- * <li>allMids(): get mid prices of all coins</li>
+ * <li>queryAllMids(): get mid prices of all coins</li>
  * <li>queryMeta(): load perpetual market metadata</li>
  * <li>queryL2Book(): get L2 order book snapshot</li>
  * <li>queryCandleSnapshotByCount(): get recent candles</li>
@@ -51,8 +51,8 @@ public class InfoOverviewExample {
         System.out.println("=== Hyperliquid Info API Overview Example ===\n");
 
         // ==================== 2. Query mid prices for all coins ====================
-        System.out.println("--- 1) allMids(): global mid prices ---");
-        Map<String, String> mids = info.allMids();
+        System.out.println("--- 1) queryAllMids(): global mid prices ---");
+        Map<String, String> mids = info.queryAllMids();
         if (mids != null && !mids.isEmpty()) {
             int count = 0;
             for (Map.Entry<String, String> entry : mids.entrySet()) {

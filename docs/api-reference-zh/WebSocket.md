@@ -6,7 +6,7 @@
 
 应用侧推荐通过 **`Info.subscribe(...)`** 使用，以便与 `meta`/`spotMeta` 一致的 **coin 名称规范化**（`remapCoinInSubscription`）。
 
-**Builder-deployed 永续 DEX 符号**（如 `xyz:SP500`）需在订阅前通过 `HyperliquidClient.builder().perpDexs(List.of("xyz"))` 预加载该 DEX 元数据。
+**Builder-deployed 永续 DEX 符号**（如 `xyz:SP500`）需在订阅前通过 `HyperliquidClient.builder().queryPerpDexs(List.of("xyz"))` 预加载该 DEX 元数据。
 
 ## 架构概览
 
@@ -114,7 +114,7 @@
 | `PacSubscription` | `pac` | — |
 | `SacSubscription` | `sac` | — |
 
-`FastAssetCtxsSubscription` 取代已移除的 `allMids` 订阅；REST `Info.allMids()` 不变。
+`FastAssetCtxsSubscription` 取代已移除的 `allMids` 订阅；REST `Info.queryAllMids()` 不变。
 
 ### 压缩载荷
 

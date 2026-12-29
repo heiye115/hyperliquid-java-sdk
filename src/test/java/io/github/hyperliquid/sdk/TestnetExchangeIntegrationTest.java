@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk;
 
+import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
+import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import org.junit.jupiter.api.AfterAll;
@@ -65,13 +67,12 @@ class TestnetExchangeIntegrationTest {
 
     @Test
     void agentSendAssetIsSignedAndSent() {
-        assertSent(() -> exchange.agentSendAsset(address, "spot", "spot", "USDC", "0.000001", ""));
+        assertSent(() -> exchange.agentSendAsset(new SendAssetRequest(address, "spot", "spot", "USDC", "0.000001", "")));
     }
 
     @Test
     void sendToEvmWithDataIsSignedAndSent() {
-        assertSent(() -> exchange.sendToEvmWithData("USDC", "0.000001", "spot",
-                "0x1111111111111111111111111111111111111111", "hex", 42161, 21_000L, "0x"));
+        assertSent(() -> exchange.sendToEvmWithData(new SendToEvmRequest("USDC", "0.000001", "spot", "0x1111111111111111111111111111111111111111", "hex", 42161, 21_000L, "0x")));
     }
 
     @Test

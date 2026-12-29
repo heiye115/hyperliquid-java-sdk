@@ -7,6 +7,8 @@ import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
 import io.github.hyperliquid.sdk.model.info.SpotMetaResponse;
 import io.github.hyperliquid.sdk.model.info.UpdateLeverageResponse;
 import io.github.hyperliquid.sdk.model.order.*;
+import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
+import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstractionResponse;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.model.userabstraction.UserSetAbstractionResponse;
@@ -1153,17 +1155,18 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public ExchangeActionResponse sendAsset(String destination, String sourceDex, String destinationDex, String token, String amount,
-                                     String fromSubAccount) {
+    public ExchangeActionResponse sendAsset(SendAssetRequest request) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "sendAsset");
-        action.put("destination", destination);
-        action.put("sourceDex", sourceDex);
-        action.put("destinationDex", destinationDex);
-        action.put("token", token);
-        action.put("amount", amount);
-        String from = fromSubAccount != null ? fromSubAccount : (this.vaultAddress != null ? this.vaultAddress : "");
+        action.put("destination", request.destination());
+        action.put("sourceDex", request.sourceDex());
+        action.put("destinationDex", request.destinationDex());
+        action.put("token", request.token());
+        action.put("amount", request.amount());
+        String from = request.fromSubAccount() != null
+                ? request.fromSubAccount()
+                : (this.vaultAddress != null ? this.vaultAddress : "");
         action.put("fromSubAccount", from);
         action.put("nonce", nonce);
 
@@ -1192,29 +1195,16 @@ public class Exchange {
      * @return Default exchange response
      * @throws HypeError If validation, signing or the request fails
      */
-    public ExchangeActionResponse agentSendAsset(String destination, String sourceDex, String destinationDex,
-                                          String token, String amount, String fromSubAccount) {
-        if (destination == null || destination.isBlank()) {
-            throw new HypeError("Destination cannot be null or empty.");
-        }
-        if (sourceDex == null || destinationDex == null) {
-            throw new HypeError("sourceDex and destinationDex cannot be null (use an empty string for the default DEX).");
-        }
-        if (token == null || token.isBlank()) {
-            throw new HypeError("Token cannot be null or empty.");
-        }
-        if (amount == null || amount.isBlank()) {
-            throw new HypeError("Amount cannot be null or empty.");
-        }
+    public ExchangeActionResponse agentSendAsset(SendAssetRequest request) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "agentSendAsset");
-        action.put("destination", destination);
-        action.put("sourceDex", sourceDex);
-        action.put("destinationDex", destinationDex);
-        action.put("token", token);
-        action.put("amount", amount);
-        action.put("fromSubAccount", fromSubAccount == null ? "" : fromSubAccount);
+        action.put("destination", request.destination());
+        action.put("sourceDex", request.sourceDex());
+        action.put("destinationDex", request.destinationDex());
+        action.put("token", request.token());
+        action.put("amount", request.amount());
+        action.put("fromSubAccount", request.fromSubAccount() == null ? "" : request.fromSubAccount());
         action.put("nonce", nonce);
 
         Map<String, Object> signature = Signing.signL1Action(
@@ -1248,38 +1238,18 @@ public class Exchange {
      * @return Default exchange response
      * @throws HypeError If validation, signing or the request fails
      */
-    public ExchangeActionResponse sendToEvmWithData(String token, String amount, String sourceDex,
-                                             String destinationRecipient, String addressEncoding,
-                                             int destinationChainId, long gasLimit, String data) {
-        if (token == null || token.isBlank()) {
-            throw new HypeError("Token cannot be null or empty.");
-        }
-        if (amount == null || amount.isBlank()) {
-            throw new HypeError("Amount cannot be null or empty.");
-        }
-        if (sourceDex == null) {
-            throw new HypeError("sourceDex cannot be null (use an empty string for the default DEX).");
-        }
-        if (destinationRecipient == null || destinationRecipient.isBlank()) {
-            throw new HypeError("Destination recipient cannot be null or empty.");
-        }
-        if (!"hex".equals(addressEncoding) && !"base58".equals(addressEncoding)) {
-            throw new HypeError("Address encoding must be 'hex' or 'base58'.");
-        }
-        if (data == null || !data.startsWith("0x")) {
-            throw new HypeError("Data must be a 0x-prefixed hex string.");
-        }
+    public ExchangeActionResponse sendToEvmWithData(SendToEvmRequest request) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "sendToEvmWithData");
-        action.put("token", token);
-        action.put("amount", amount);
-        action.put("sourceDex", sourceDex);
-        action.put("destinationRecipient", destinationRecipient);
-        action.put("addressEncoding", addressEncoding);
-        action.put("destinationChainId", destinationChainId);
-        action.put("gasLimit", gasLimit);
-        action.put("data", data);
+        action.put("token", request.token());
+        action.put("amount", request.amount());
+        action.put("sourceDex", request.sourceDex());
+        action.put("destinationRecipient", request.destinationRecipient());
+        action.put("addressEncoding", request.addressEncoding());
+        action.put("destinationChainId", request.destinationChainId());
+        action.put("gasLimit", request.gasLimit());
+        action.put("data", request.data());
         action.put("nonce", nonce);
 
         Map<String, Object> signature = Signing.signKnownUserSignedAction(
@@ -1750,7 +1720,7 @@ public class Exchange {
         return new ApproveAgentResponse(resp, agentPrivateKey, agentAddress);
     }
 
-    public JsonNode approveAgent(String name, String agentAddress) {
+    public ApproveAgentResponse approveAgent(String name, String agentAddress) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveAgent");
@@ -1766,8 +1736,10 @@ public class Exchange {
         if (name == null) {
             action.remove("agentName");
         }
-        JsonNode resp = postActionWithSignature(action, signature, nonce);
-        return resp;
+        return new ApproveAgentResponse(
+                postActionWithSignature(action, signature, nonce),
+                null,
+                agentAddress);
     }
 
     /**

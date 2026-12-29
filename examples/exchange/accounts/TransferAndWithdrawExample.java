@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk.examples.exchange.accounts;
 
+import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
+import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 
@@ -28,7 +30,7 @@ public class TransferAndWithdrawExample {
         Exchange exchange = client.getExchange();
         System.out.println(exchange.usdSend("1", destination));
         System.out.println(exchange.spotSend("0.1", destination, "USDC"));
-        System.out.println(exchange.sendAsset(destination, "", "", "USDC", "1", null));
+        System.out.println(exchange.sendAsset(new SendAssetRequest(destination, "", "", "USDC", "1", null)));
         System.out.println(exchange.usdClassTransfer(true, "1"));
         System.out.println(exchange.withdraw3("1", destination));
     }

@@ -485,7 +485,7 @@ public class Info {
      * @param dex Perp dex name (can be empty or null)
      * @return Coin to mid price mapping
      */
-    public Map<String, String> allMids(String dex) {
+    public Map<String, String> queryAllMids(String dex) {
         JsonNode node = postInfo(payload("allMids", "dex", dex));
         return JSONUtil.convertValue(node,
                 JSONUtil.typeFactory().constructMapType(Map.class, String.class, String.class));
@@ -496,8 +496,8 @@ public class Info {
      *
      * @return Coin to mid price mapping
      */
-    public Map<String, String> allMids() {
-        return allMids(null);
+    public Map<String, String> queryAllMids() {
+        return queryAllMids(null);
     }
 
     /**
@@ -513,7 +513,7 @@ public class Info {
      */
     public Map<String, String> getCachedAllMids(String dex) {
         String cacheKey = buildAllMidsCacheKey(dex);
-        return allMidsCache.get(cacheKey, key -> allMids(dex));
+        return allMidsCache.get(cacheKey, key -> queryAllMids(dex));
     }
 
     /**

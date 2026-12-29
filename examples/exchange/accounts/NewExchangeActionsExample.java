@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk.examples.exchange.accounts;
 
+import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
+import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.utils.HypeError;
@@ -37,17 +39,14 @@ public class NewExchangeActionsExample {
 
             // Agent-signed cross-DEX send. Requires an API wallet to succeed.
             try {
-                System.out.println("agentSendAsset = " + exchange.agentSendAsset(
-                        address, "spot", "spot", "USDC", "0.000001", ""));
+                System.out.println("agentSendAsset = " + exchange.agentSendAsset(new SendAssetRequest(address, "spot", "spot", "USDC", "0.000001", "")));
             } catch (HypeError e) {
                 System.out.println("agentSendAsset rejected: " + e.getMessage());
             }
 
             // Core -> EVM transfer with calldata. Requires a linked contract.
             try {
-                System.out.println("sendToEvmWithData = " + exchange.sendToEvmWithData(
-                        "USDC", "0.000001", "spot",
-                        "0x1111111111111111111111111111111111111111", "hex", 42161, 21_000L, "0x"));
+                System.out.println("sendToEvmWithData = " + exchange.sendToEvmWithData(new SendToEvmRequest("USDC", "0.000001", "spot", "0x1111111111111111111111111111111111111111", "hex", 42161, 21_000L, "0x")));
             } catch (HypeError e) {
                 System.out.println("sendToEvmWithData rejected: " + e.getMessage());
             }
