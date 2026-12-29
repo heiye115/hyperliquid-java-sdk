@@ -4,6 +4,7 @@ import tools.jackson.core.JacksonException;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.order.Order;
+import io.github.hyperliquid.sdk.model.order.MarketOrderResult;
 import io.github.hyperliquid.sdk.model.order.OrderRequest;
 import io.github.hyperliquid.sdk.utils.HypeError;
 

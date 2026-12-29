@@ -32,7 +32,19 @@ This SDK is a pure Java client for the Hyperliquid decentralized exchange, makin
 - **Safer defaults:** HTTP logging defaults to `BASIC`; `close()` releases SDK-owned OkHttp resources; every request carries `User-Agent: hyperliquid-java-sdk/0.3.0`.
 - **Dependency refresh:** Jackson 3.3.1, Web3j 6.2.0, MessagePack 0.9.15, JUnit 5.14.5; added a `security` profile with OWASP dependency-check.
 
-See [CHANGELOG.md](CHANGELOG.md) for the 0.2.26 → 0.3.0 migration table.
+
+### Migration highlights
+
+- Removed deprecated and compatibility methods. The public surface now follows the
+  official Hyperliquid action and endpoint names.
+- Info: use `clearinghouseState` instead of `userState`, `userAuthState` instead
+  of `extraAgents`, `delegatorSummary`/`delegations`/`delegatorRewards` for
+  staking data, and the direct endpoint names for former `queryXxx` methods.
+- Exchange: use `usdSend`, `spotSend`, `withdraw3`, `cancelOrders`, and
+  `bulkOrders`.
+- WebSocket JSON-subscribe overloads were removed. Build a typed `Subscription`
+  and call `subscribeWithHandle(...)`; use `FastAssetCtxsSubscription` for the
+  former all-mids stream. REST `Info.allMids()` remains unchanged.
 
 ## 🛠️ Installation
 
@@ -113,7 +125,10 @@ public class QuickStartTrade {
 }
 ```
 
-For more complete scenarios, check the runnable classes under `examples/`.
+## 📚 Documentation & Examples
+
+- **API reference:** [English](docs/api-reference-en/README.md) · [中文](docs/api-reference-zh/README.md)
+- **Runnable scenarios:** [`examples/`](examples/)
 
 ## 📚 Core Features Guide
 
@@ -419,7 +434,7 @@ The `security` profile runs OWASP dependency-check and fails on CVSS >= 7. The
 normal build has no vulnerability-scanning side effects. Every normal build also
 fails if the resolved graph ever contains `io.vertx:*`, Jackson 2.x parser jars
 (`com.fasterxml.jackson.core:jackson-core`/`jackson-databind`), or `org.connid:*`
-(enforcer `bannedDependencies` guard — see CHANGELOG 0.3.0 Security).
+(enforcer `bannedDependencies` guard)..
 
 ### Release artifacts
 

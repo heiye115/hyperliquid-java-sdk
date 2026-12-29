@@ -114,7 +114,7 @@ Matches `subscriptionToIdentifier` for routing pushes to callbacks:
 | `PacSubscription` | `pac` | — |
 | `SacSubscription` | `sac` | — |
 
-`FastAssetCtxsSubscription` replaces the deprecated `allMids` subscription. The
+`FastAssetCtxsSubscription` replaces the removed `allMids` subscription. The
 REST `Info.allMids()` endpoint is unchanged.
 
 ### Compressed payloads

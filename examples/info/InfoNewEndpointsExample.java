@@ -1,4 +1,4 @@
-package examples.info;
+package io.github.hyperliquid.sdk.examples.info;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Info;

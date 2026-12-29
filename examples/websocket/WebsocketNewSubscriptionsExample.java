@@ -1,4 +1,4 @@
-package examples.websocket;
+package io.github.hyperliquid.sdk.examples.websocket;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Info;
@@ -25,7 +25,7 @@ public class WebsocketNewSubscriptionsExample {
             Info info = client.getInfo();
 
             info.subscribeWithHandle(L2Subscription.of("BTC"), msg ->
-                    System.out.println("l2: " + msg.path("data").path("s").path("coin").asText(null)));
+                    System.out.println("l2: " + msg.path("data").path("s").path("coin").asString(null)));
 
             info.subscribeWithHandle(FastAssetCtxsSubscription.of(), msg -> {
                 JsonNode data = WsCompression.decodeBase64RawDeflate(msg.path("data"));

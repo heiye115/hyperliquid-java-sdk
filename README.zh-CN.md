@@ -32,7 +32,13 @@
 - **更安全的默认值：** HTTP 日志默认 `BASIC`；`close()` 释放 SDK 自建的 OkHttp 资源；每个请求携带 `User-Agent: hyperliquid-java-sdk/0.3.0`。
 - **依赖升级：** Jackson 3.3.1、Web3j 6.2.0、MessagePack 0.9.15、JUnit 5.14.5；新增 `security` profile（OWASP dependency-check）。
 
-0.2.26 → 0.3.0 迁移表见 [CHANGELOG.md](CHANGELOG.md)。
+
+### 升级要点
+
+- 删除 deprecated 与兼容方法，公开 API 统一对齐官方 Hyperliquid action/endpoint 名称。
+- Info：用 `clearinghouseState` 替代 `userState`，用 `userAuthState` 替代 `extraAgents`；质押查询改用 `delegatorSummary`/`delegations`/`delegatorRewards`；原 `queryXxx` 方法改为直接 endpoint 名称。
+- Exchange：使用 `usdSend`、`spotSend`、`withdraw3`、`cancelOrders`、`bulkOrders`。
+- WebSocket 移除 JSON 订阅重载：请构建类型化 `Subscription` 后调用 `subscribeWithHandle(...)`；原 all-mids 流使用 `FastAssetCtxsSubscription`。REST `Info.allMids()` 保持不变。
 
 ## 🛠️ 安装部署
 
@@ -113,7 +119,10 @@ public class QuickStartTrade {
 }
 ```
 
-更多完整场景请查看 `examples/` 目录中的可运行示例。
+## 📚 文档与示例
+
+- **API 文档：** [English](docs/api-reference-en/README.md) · [中文](docs/api-reference-zh/README.md)
+- **可运行示例：** [`examples/`](examples/)
 
 ## 📚 核心功能指南
 
@@ -408,7 +417,7 @@ mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 
 `security` profile 运行 OWASP dependency-check，CVSS >= 7 时失败。普通构建不会触发漏洞扫描，
 但若依赖图中出现 `io.vertx:*`、Jackson 2.x 解析器 jar（`jackson-core`/`jackson-databind`）
-或 `org.connid:*` 会直接构建失败（enforcer `bannedDependencies` 守卫，见 CHANGELOG 0.3.0 Security）。
+或 `org.connid:*` 会直接构建失败（enforcer `bannedDependencies` 守卫）。
 
 ### 发布产物
 

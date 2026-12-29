@@ -1,6 +1,6 @@
 # hyperliquid-java-sdk API 中文文档
 
-**其他语言**：[English](../api-en/README.md)
+**其他语言**：[English](../api-reference-en/README.md)
 
 本文档对应 SDK 版本：**0.3.0**（见项目根目录 `pom.xml`）。
 

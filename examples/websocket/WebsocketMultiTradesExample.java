@@ -1,4 +1,4 @@
-package io.github.hyperliquid.sdk.websocket;
+package io.github.hyperliquid.sdk.examples.websocket;
 
 import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.HyperliquidClient;
@@ -38,10 +38,10 @@ public class WebsocketMultiTradesExample {
             JsonNode data = msg.get("data");
             if (data != null && data.isArray()) {
                 for (JsonNode trade : data) {
-                    String coin = trade.path("coin").asText();
-                    String price = trade.path("px").asText();
-                    String size = trade.path("sz").asText();
-                    String side = trade.path("side").asText();
+                    String coin = trade.path("coin").asString();
+                    String price = trade.path("px").asString();
+                    String size = trade.path("sz").asString();
+                    String side = trade.path("side").asString();
                     long time = trade.path("time").asLong();
 
                     System.out.printf("[BTC Trade] %s %s - Price: %s, Size: %s, Time: %d%n",
@@ -59,10 +59,10 @@ public class WebsocketMultiTradesExample {
             JsonNode data = msg.get("data");
             if (data != null && data.isArray()) {
                 for (JsonNode trade : data) {
-                    String coin = trade.path("coin").asText();
-                    String price = trade.path("px").asText();
-                    String size = trade.path("sz").asText();
-                    String side = trade.path("side").asText();
+                    String coin = trade.path("coin").asString();
+                    String price = trade.path("px").asString();
+                    String size = trade.path("sz").asString();
+                    String side = trade.path("side").asString();
                     long time = trade.path("time").asLong();
 
                     System.out.printf("[ETH Trade] %s %s - Price: %s, Size: %s, Time: %d%n",

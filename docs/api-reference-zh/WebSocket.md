@@ -114,7 +114,7 @@
 | `PacSubscription` | `pac` | — |
 | `SacSubscription` | `sac` | — |
 
-`FastAssetCtxsSubscription` 取代已废弃的 `allMids` 订阅；REST `Info.allMids()` 不变。
+`FastAssetCtxsSubscription` 取代已移除的 `allMids` 订阅；REST `Info.allMids()` 不变。
 
 ### 压缩载荷
 

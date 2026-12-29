@@ -1,6 +1,6 @@
-package examples.exchange.accounts;
+package io.github.hyperliquid.sdk.examples.exchange.accounts;
 
-import io.github.hyperliquid.sdk.Exchange;
+import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.utils.HypeError;
 

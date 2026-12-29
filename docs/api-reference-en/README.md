@@ -1,6 +1,6 @@
 # hyperliquid-java-sdk API Reference (English)
 
-**Other languages:** [中文](../api-zh/README.md)
+**Other languages:** [中文](../api-reference-zh/README.md)
 
 This documentation matches SDK version **0.3.0** (see the root `pom.xml`).
 

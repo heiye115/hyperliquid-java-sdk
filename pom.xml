@@ -127,14 +127,14 @@
             <artifactId>crypto</artifactId>
             <version>${web3j.version}</version>
             <exclusions>
-                <!-- Jackson 2.x parser jars are CVE-carrying (see CHANGELOG 0.3.0) and
+                <!-- Jackson 2.x parser jars are CVE-carrying and
                      unused: the SDK itself uses tools.jackson 3.x. -->
                 <exclusion>
                     <groupId>com.fasterxml.jackson.core</groupId>
                     <artifactId>*</artifactId>
                 </exclusion>
-                <!-- tuweni-bytes pulls vertx-core 5.1.6 (19 CVEs listed for 0.2.26 on
-                     mvnrepository); web3j does not need it at runtime. -->
+                <!-- tuweni-bytes pulls CVE-carrying Vert.x transitives;
+                     web3j does not need them at runtime. -->
                 <exclusion>
                     <groupId>io.vertx</groupId>
                     <artifactId>*</artifactId>
@@ -142,7 +142,7 @@
                 <!-- web3j modules kept intentionally: abi (StructuredDataEncoder) and
                      rlp (Sign) are required at runtime by classes the SDK loads;
                      tuweni-bytes/units (runtime) back RawTransaction/TransactionDecoder.
-                     jdeps audit in CHANGELOG 0.3.0. -->
+                     They are required at runtime by web3j signing paths. -->
                 <exclusion>
                     <groupId>org.connid</groupId>
                     <artifactId>*</artifactId>
@@ -255,9 +255,8 @@
                                     <version>[3.9,)</version>
                                 </requireMavenVersion>
                                 <!-- Hard guarantee for SDK consumers: the resolved graph must
-                                     never contain the CVE-carrying artifacts reported for 0.2.26
-                                     (Vert.x 5.1.6 + Jackson 2.x parser jars via
-                                     web3j:crypto -> tuweni-bytes) or tuweni junk transitives. -->
+                                     never contain CVE-carrying parser or transport artifacts
+                                     (Vert.x and Jackson 2.x parser jars) or tuweni junk transitives. -->
                                 <bannedDependencies>
                                     <searchTransitive>true</searchTransitive>
                                     <excludes>
@@ -268,7 +267,7 @@
                                         <exclude>io.consensys.protocols:jc-kzg-4844</exclude>
                                         <exclude>org.bouncycastle:bcutil-jdk18on</exclude>
                                     </excludes>
-                                    <message>The resolved dependency graph contains banned artifacts. The SDK must not ship Vert.x, Jackson 2.x parser jars, ConnId transitives, KZG native libs (jc-kzg-4844), or bcutil (see CHANGELOG 0.3.0 Security and dependency audit).</message>
+                                    <message>The resolved dependency graph contains banned artifacts. The SDK must not ship Vert.x, Jackson 2.x parser jars, ConnId transitives, KZG native libs (jc-kzg-4844), or bcutil.</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>

@@ -35,7 +35,7 @@ public class UserEventsSubscription extends Subscription {
      *
      * @return UserEventsSubscription instance
      */
-    public static UserEventsSubscription create(String user) {
+    public static UserEventsSubscription of(String user) {
         return new UserEventsSubscription(user);
     }
 
