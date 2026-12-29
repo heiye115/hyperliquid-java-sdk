@@ -1286,10 +1286,8 @@ public class Exchange {
     /**
      * Delegate or undelegate HYPE tokens to a validator (requires user signature).
      *
-     * @param validator    The address of the validator (0x prefix)
-     * @param wei          The amount in Wei units to delegate/undelegate
-     * @param isUndelegate true to undelegate, false to delegate
-     * @return Default exchange response from the exchange
+     *  request staking delegation request
+     *  typed exchange action response
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse tokenDelegate(TokenDelegateRequest request) {
@@ -1358,10 +1356,8 @@ public class Exchange {
     /**
      * Transfer funds to or from a vault.
      *
-     * @param vaultAddress The address of the vault (0x prefix)
-     * @param isDeposit    true to deposit to the vault, false to withdraw
-     * @param usd          Amount in micro USDC units (e.g., 1,000,000 = 1 USDC)
-     * @return Default exchange response from the exchange
+     *  request vault transfer request
+     *  typed exchange action response
      * @throws HypeError If the request fails
      */
     public ExchangeActionResponse vaultTransfer(VaultTransferRequest request) {
@@ -1446,12 +1442,8 @@ public class Exchange {
     /**
      * SpotDeploy: Register a new token on the exchange.
      *
-     * @param tokenName   Short name of the token (e.g., "PURR")
-     * @param szDecimals  Decimals for size/quantity
-     * @param weiDecimals Decimals for wei/on-chain amount
-     * @param maxGas      Maximum gas allowed for registration
-     * @param fullName    Full name of the token (e.g., "Purr")
-     * @return Default exchange response from the exchange
+     *  request spot-token registration request
+     *  typed exchange action response
      * @throws HypeError If the request fails
      */
     public ExchangeActionResponse spotDeployRegisterToken(SpotDeployRegisterTokenRequest request) {
@@ -1472,12 +1464,8 @@ public class Exchange {
     /**
      * Set the genesis allocation for a newly deployed spot token.
      *
-     * @param token               The internal ID of the deployed token
-     * @param userAndWei          List of [userAddress, weiAmount] pairs for new
-     *                            allocation
-     * @param existingTokenAndWei List of [tokenId, weiAmount] pairs for existing
-     *                            tokens
-     * @return Default exchange response from the exchange
+     *  request spot-token genesis allocation request
+     *  typed exchange action response
      * @throws HypeError If the request fails
      */
     public ExchangeActionResponse spotDeployUserGenesis(SpotDeployUserGenesisRequest request) {
