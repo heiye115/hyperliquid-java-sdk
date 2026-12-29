@@ -2,6 +2,7 @@ package io.github.hyperliquid.sdk;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.info.OrderStatus;
+import io.github.hyperliquid.sdk.model.order.CancelResponse;
 import io.github.hyperliquid.sdk.model.order.Cloid;
 import io.github.hyperliquid.sdk.model.order.LimitOrderType;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderReceipt;
@@ -96,6 +97,10 @@ public class ModifyOrderTrackingTest {
                 .addPrivateKey(PRIVATE_KEY)
                 .build();
         return client.getExchange();
+    }
+
+    private JsonNode lastBody(RoutingInterceptor interceptor) {
+        return JSONUtil.readTree(interceptor.bodies.getLast());
     }
 
     private ModifyOrderRequest request() {
@@ -203,5 +208,37 @@ public class ModifyOrderTrackingTest {
         HypeError error = assertThrows(HypeError.class, () -> exchange.modifyOrder(missingOrderType));
         assertTrue(error.getMessage().contains("orderType"));
         assertTrue(interceptor.bodies.stream().noneMatch(body -> body.contains("\"type\":\"modify\"")));
+    }
+
+    @Test
+    void cancelActionUsesOfficialCancelsField() {
+        RoutingInterceptor cancelInterceptor = new RoutingInterceptor();
+        CancelResponse response = exchange(cancelInterceptor).cancel("TEST", 99L);
+
+        assertEquals("ok", response.getStatus());
+        JsonNode body = lastBody(cancelInterceptor);
+        JsonNode action = body.path("action");
+        assertEquals("cancel", action.path("type").asString());
+        assertTrue(action.has("cancels"), action.toString());
+        assertFalse(action.has("cancelOrders"));
+        assertEquals(0, action.path("cancels").path(0).path("a").asInt());
+        assertEquals(99L, action.path("cancels").path(0).path("o").asLong());
+    }
+
+    @Test
+    void cancelByCloidActionUsesOfficialCancelsField() {
+        RoutingInterceptor cancelCloidInterceptor = new RoutingInterceptor();
+        Cloid cloid = Cloid.fromStr("0x1234567890abcdef1234567890abcdef");
+        CancelResponse response = exchange(cancelCloidInterceptor)
+                .cancelByCloids(List.of(new io.github.hyperliquid.sdk.model.order.CancelByCloidRequest("TEST", cloid)));
+
+        assertEquals("ok", response.getStatus());
+        JsonNode action = lastBody(cancelCloidInterceptor).path("action");
+        assertEquals("cancelByCloid", action.path("type").asString());
+        assertTrue(action.has("cancels"), action.toString());
+        assertFalse(action.has("cancelOrders"));
+        assertEquals(0, action.path("cancels").path(0).path("asset").asInt());
+        assertEquals("0x1234567890abcdef1234567890abcdef",
+                action.path("cancels").path(0).path("cloid").asString());
     }
 }

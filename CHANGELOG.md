@@ -68,6 +68,12 @@ Also added:
 - `HypeHttpClient` rejects a null log mode instead of silently falling back to `FULL`.
 - Address validation is always strict (exactly 20 bytes); the truncation/padding compatibility mode and the unimplemented `-Dhyperliquid.address.strict` property were removed.
 
+### Fixed
+
+- `Exchange.cancel`, `Exchange.cancelOrders`, `Exchange.cancelByCloid`, and
+  `Exchange.cancelByCloids` now send the official `cancels` action field
+  instead of the invalid `cancelOrders` field.
+
 ### Changed (breaking)
 
 | 0.2.26 | 0.3.0 |

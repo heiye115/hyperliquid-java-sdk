@@ -978,7 +978,7 @@ public class Exchange {
         }
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "cancel");
-        action.put("cancelOrders", cancelOrders);
+        action.put("cancels", cancelOrders);
         return JSONUtil.convertValue(postAction(action), CancelResponse.class);
     }
 
@@ -1015,7 +1015,7 @@ public class Exchange {
         }
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "cancelByCloid");
-        action.put("cancelOrders", cancelOrders);
+        action.put("cancels", cancelOrders);
         return JSONUtil.convertValue(postAction(action), CancelResponse.class);
     }
 
