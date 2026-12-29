@@ -1,4 +1,4 @@
-package io.github.hyperliquid.sdk.utils;
+package io.github.hyperliquid.sdk.error;
 
 /**
  * Base exception type for SDK-specific failures.

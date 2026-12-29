@@ -12,7 +12,7 @@ import io.github.hyperliquid.sdk.model.order.InstrumentType;
 import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
 import io.github.hyperliquid.sdk.model.order.Side;
 import io.github.hyperliquid.sdk.model.order.Tif;
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 
 import java.util.List;

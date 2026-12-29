@@ -364,12 +364,6 @@ export HYPERLIQUID_TEST_PRIVATE_KEY="0xYourTestnetPrivateKey"
 mvn test
 ```
 
-`LiveInfoApiTest`, `LiveInfoAdvancedIntegrationTest`,
-`LiveWebSocketSubscriptionIntegrationTest`, and `LiveExchangeActionIntegrationTest` run live
-testnet checks when this variable is set and are skipped otherwise. `LiveOrderLifecycleTest` and
-`WebSocketMarketDataSubscriptionTest` are manual suites; they are disabled by default because they create
-long-running subscriptions or submit orders.
-
 ### Security scanning
 
 ```bash

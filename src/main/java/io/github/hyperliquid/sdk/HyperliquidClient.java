@@ -7,10 +7,11 @@ import io.github.hyperliquid.sdk.model.approve.ApproveAgentSignRequest;
 import io.github.hyperliquid.sdk.model.sign.SignRequest;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
+import io.github.hyperliquid.sdk.model.wallet.GeneratedWallet;
 import io.github.hyperliquid.sdk.utils.Constants;
-import io.github.hyperliquid.sdk.utils.HypeError;
-import io.github.hyperliquid.sdk.utils.HypeHttpClient;
-import io.github.hyperliquid.sdk.utils.HttpLogMode;
+import io.github.hyperliquid.sdk.error.HypeError;
+import io.github.hyperliquid.sdk.http.HypeHttpClient;
+import io.github.hyperliquid.sdk.config.HttpLogMode;
 import io.github.hyperliquid.sdk.utils.Signing;
 import okhttp3.OkHttpClient;
 import org.slf4j.Logger;
@@ -280,7 +281,7 @@ public class HyperliquidClient implements AutoCloseable {
         String agentPrivateKey = null;
         String effectiveAgentAddress = agentAddress;
         if (effectiveAgentAddress == null || effectiveAgentAddress.trim().isEmpty()) {
-            Signing.GeneratedWallet agent = Signing.generateWallet();
+            GeneratedWallet agent = Signing.generateWallet();
             agentPrivateKey = agent.privateKey();
             effectiveAgentAddress = agent.address();
         }

@@ -4,6 +4,15 @@
 
 统一封装：只读 `Info`、一个或多个按别名绑定的 `Exchange`、共享 HTTP 客户端。支持多钱包，别名不区分大小写，存储为**小写**。
 
+## 包职责
+
+- `config`：`CacheConfig`、`HttpLogMode`
+- `error`：`HypeError`
+- `http`：`HypeHttpClient`
+- `model`：类型化请求、响应、订阅与钱包模型
+- `utils`：`JSONUtil`、`NumberUtils`、`Signing`、`WsCompression`、`Constants`
+- `websocket`：`WebsocketManager`
+
 ## 静态方法
 
 | 方法 | 说明 |

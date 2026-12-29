@@ -9,8 +9,8 @@ import io.github.hyperliquid.sdk.config.CacheConfig;
 import io.github.hyperliquid.sdk.model.info.*;
 import io.github.hyperliquid.sdk.model.order.Cloid;
 import io.github.hyperliquid.sdk.model.subscription.*;
-import io.github.hyperliquid.sdk.utils.HypeError;
-import io.github.hyperliquid.sdk.utils.HypeHttpClient;
+import io.github.hyperliquid.sdk.error.HypeError;
+import io.github.hyperliquid.sdk.http.HypeHttpClient;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import io.github.hyperliquid.sdk.websocket.WebsocketManager;
 

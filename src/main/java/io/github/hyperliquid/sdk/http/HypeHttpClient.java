@@ -1,6 +1,9 @@
-package io.github.hyperliquid.sdk.utils;
+package io.github.hyperliquid.sdk.http;
 
 import tools.jackson.databind.JsonNode;
+import io.github.hyperliquid.sdk.config.HttpLogMode;
+import io.github.hyperliquid.sdk.error.HypeError;
+import io.github.hyperliquid.sdk.utils.JSONUtil;
 import tools.jackson.core.JacksonException;
 import okhttp3.*;
 import org.slf4j.Logger;

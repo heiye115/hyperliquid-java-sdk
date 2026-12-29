@@ -59,6 +59,18 @@
 | `ConnectionListener` | `onConnecting` / `onConnected` / `onDisconnected` / `onReconnecting` / `onReconnectFailed` / `onNetworkUnavailable` / `onNetworkAvailable` |
 | `CallbackErrorListener` | 用户 `onMessage` 抛错时回调，不影响其他订阅 |
 
+
+### 监听器方法
+
+| 方法 | 说明 |
+|---|---|
+| `void addConnectionListener(ConnectionListener listener)` | 添加主连接监听器 |
+| `void removeConnectionListener(ConnectionListener listener)` | 移除主连接监听器 |
+| `void addOwnConnectionListener(ConnectionListener listener)` | 只监听 manager 自身连接 |
+| `void addDedicatedConnectionListener(ConnectionListener listener)` | 监听用户专属连接 |
+| `void addCallbackErrorListener(CallbackErrorListener listener)` | 添加回调异常监听器 |
+| `void removeCallbackErrorListener(CallbackErrorListener listener)` | 移除回调异常监听器 |
+| `boolean isConnected()` | 主连接是否已建立 |
 ## 多用户隔离（专属连接）
 
 `orderUpdates`、`userEvents` 和 `notification` 的服务端消息**不包含 `user` 字段**，无法在共享连接上路由到正确的回调。SDK 通过**按用户分配专属 WebSocket 连接**解决此问题：
@@ -99,7 +111,7 @@
 - `Info.closeWs()` → `wsManager.stop()`。
 - `skipWs == true` 时：`subscribe` / `getSubscriptions` 等会抛 `HypeError`；`unsubscribe` 部分为 no-op；监听器设置直接返回。
 
-## 0.3.0 新增订阅
+## 扩展订阅
 
 | 类 | type | 参数 |
 |----|------|------|
@@ -143,7 +155,7 @@ info.subscribeTyped(WebData3Subscription.of(address), MyWebData3.class, value ->
 
 压缩载荷请使用 `WsCompression`，不要用 `subscribeTyped`。
 
-### 新增路由 identifier
+### 扩展路由 identifier
 
 - `webData3:{user}`、`userTwapSliceFills:{user}`、`userTwapHistory:{user}`、
   `allDexsClearinghouseState:{user}`、`notification:{user}`

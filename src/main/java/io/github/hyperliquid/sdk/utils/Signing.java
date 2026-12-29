@@ -1,5 +1,8 @@
 package io.github.hyperliquid.sdk.utils;
 
+import io.github.hyperliquid.sdk.error.HypeError;
+import io.github.hyperliquid.sdk.model.wallet.GeneratedWallet;
+
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.model.sign.SignRequest;
 import org.msgpack.core.MessageBufferPacker;
@@ -305,13 +308,6 @@ public final class Signing {
         return System.currentTimeMillis();
     }
 
-    /**
-     * Randomly generated wallet: a fresh 32-byte secp256k1 key pair.
-     *
-     * @param privateKey 0x-prefixed hex private key (persist it)
-     * @param address    0x-prefixed derived address
-     */
-    public record GeneratedWallet(String privateKey, String address) {}
 
     /**
      * Generate a fresh random wallet (32-byte private key + derived address).
@@ -884,7 +880,22 @@ public final class Signing {
         action.put("hyperliquidChain", isMainnet ? "Mainnet" : "Testnet");
     }
 
-    private record UserSignedActionSpec(String primaryType, List<Map<String, Object>> payloadTypes) {
+    private static final class UserSignedActionSpec {
+        private final String primaryType;
+        private final List<Map<String, Object>> payloadTypes;
+
+        private UserSignedActionSpec(String primaryType, List<Map<String, Object>> payloadTypes) {
+            this.primaryType = primaryType;
+            this.payloadTypes = payloadTypes;
+        }
+
+        private String primaryType() {
+            return primaryType;
+        }
+
+        private List<Map<String, Object>> payloadTypes() {
+            return payloadTypes;
+        }
     }
 
     /**

@@ -2,8 +2,8 @@ package io.github.hyperliquid.sdk.client;
 
 import io.github.hyperliquid.sdk.*;
 
-import io.github.hyperliquid.sdk.utils.HypeError;
-import io.github.hyperliquid.sdk.utils.HypeHttpClient;
+import io.github.hyperliquid.sdk.error.HypeError;
+import io.github.hyperliquid.sdk.http.HypeHttpClient;
 import okhttp3.OkHttpClient;
 import okhttp3.Protocol;
 import okhttp3.Request;

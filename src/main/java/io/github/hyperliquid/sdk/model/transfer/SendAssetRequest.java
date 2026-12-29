@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.transfer;
 
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 
 /**
  * HIP-3 asset-transfer request used by {@code sendAsset} and

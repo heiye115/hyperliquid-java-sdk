@@ -4,6 +4,15 @@
 
 Facade that wires read-only `Info`, one or more alias-bound `Exchange` instances, and a shared HTTP client. Multiple wallets are supported; aliases are case-insensitive and stored in **lowercase**.
 
+## Package responsibilities
+
+- `config`: `CacheConfig`, `HttpLogMode`
+- `error`: `HypeError`
+- `http`: `HypeHttpClient`
+- `model`: typed requests, responses, subscriptions, and wallet models
+- `utils`: `JSONUtil`, `NumberUtils`, `Signing`, `WsCompression`, and `Constants`
+- `websocket`: `WebsocketManager`
+
 ## Static methods
 
 | Method | Description |

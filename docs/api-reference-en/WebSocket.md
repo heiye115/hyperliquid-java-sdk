@@ -59,6 +59,18 @@ Duplicate subscription + same callback returns the existing ActiveSubscription.
 | `ConnectionListener` | `onConnecting` / `onConnected` / `onDisconnected` / `onReconnecting` / `onReconnectFailed` / `onNetworkUnavailable` / `onNetworkAvailable` |
 | `CallbackErrorListener` | Fired when user callback throws; other subscriptions continue |
 
+
+### Listener methods
+
+| Method | Description |
+|---|---|
+| `void addConnectionListener(ConnectionListener listener)` | Add a listener for the main connection |
+| `void removeConnectionListener(ConnectionListener listener)` | Remove a main connection listener |
+| `void addOwnConnectionListener(ConnectionListener listener)` | Add a listener only for the manager’s own connection |
+| `void addDedicatedConnectionListener(ConnectionListener listener)` | Add a listener for dedicated user connections |
+| `void addCallbackErrorListener(CallbackErrorListener listener)` | Add a callback exception listener |
+| `void removeCallbackErrorListener(CallbackErrorListener listener)` | Remove a callback exception listener |
+| `boolean isConnected()` | Whether the main socket is connected |
 ## Multi-user isolation (dedicated connections)
 
 Subscriptions for `orderUpdates`, `userEvents` and `notification` receive server messages **without a `user` field**, making it impossible to route messages to the correct callback on a shared connection. The SDK solves this with **per-user dedicated WebSocket connections**:
@@ -99,7 +111,7 @@ Matches `subscriptionToIdentifier` for routing pushes to callbacks:
 - `Info.closeWs()` → `wsManager.stop()`.
 - If `skipWs == true`: `subscribe` / `getSubscriptions` throw `HypeError`; some `unsubscribe` paths no-op; listener setters return without effect.
 
-## New subscriptions in 0.3.0
+## Additional subscriptions
 
 | Class | Type | Parameters |
 |-------|------|------------|
@@ -146,7 +158,7 @@ info.subscribeTyped(WebData3Subscription.of(address), MyWebData3.class, value ->
 
 It is not suitable for compressed payloads; use `WsCompression` for those.
 
-### New routing identifiers
+### Additional routing identifiers
 
 - `webData3:{user}`, `userTwapSliceFills:{user}`, `userTwapHistory:{user}`,
   `allDexsClearinghouseState:{user}`, `notification:{user}`

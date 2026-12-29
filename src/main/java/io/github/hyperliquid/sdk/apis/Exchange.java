@@ -21,6 +21,9 @@ import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstractionRespon
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.model.userabstraction.UserSetAbstractionResponse;
 import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
+import io.github.hyperliquid.sdk.model.wallet.GeneratedWallet;
+import io.github.hyperliquid.sdk.error.HypeError;
+import io.github.hyperliquid.sdk.http.HypeHttpClient;
 import io.github.hyperliquid.sdk.utils.*;
 import tools.jackson.databind.JsonNode;
 
@@ -1658,7 +1661,7 @@ public class Exchange {
      */
     public ApproveAgentResponse approveAgent(String name) {
         // Generate a fresh random agent wallet (0x-prefixed private key + address)
-        Signing.GeneratedWallet agent = Signing.generateWallet();
+        GeneratedWallet agent = Signing.generateWallet();
         String agentPrivateKey = agent.privateKey();
         String agentAddress = agent.address();
 

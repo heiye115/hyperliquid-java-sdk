@@ -4,7 +4,7 @@ import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.order.*;
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;

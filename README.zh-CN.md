@@ -351,10 +351,6 @@ export HYPERLIQUID_TEST_PRIVATE_KEY="0x您的测试网私钥"
 mvn test
 ```
 
-`LiveInfoApiTest`、`LiveInfoAdvancedIntegrationTest`、`LiveWebSocketSubscriptionIntegrationTest`、
-`LiveExchangeActionIntegrationTest` 在设置了该环境变量时运行 testnet 实测，否则跳过。
-`LiveOrderLifecycleTest` 和 `WebSocketMarketDataSubscriptionTest` 是手动套件，默认禁用（会创建长连接或提交订单）。
-
 ### 安全扫描
 
 ```bash

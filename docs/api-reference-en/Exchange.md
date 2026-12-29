@@ -125,3 +125,140 @@ BulkPlaceOrderResponse bulkResponse = exchange.placeOrders(bulk);
 `BuilderFee.fee` is in tenths of basis points: `10` is `1 bp`. By contrast,
 `approveBuilderFee(..., maxFeeRate)` takes a decimal string such as `0.001`.
 The approve action must be signed by the main wallet.
+
+## Complete method index
+
+Signatures use SDK model types. Constructors are intentionally not shown; build
+`Exchange` through `HyperliquidClient`.
+
+### Request-level settings
+
+```java
+String getVaultAddress()
+void setVaultAddress(String vaultAddress)
+void setExpiresAfter(Long expiresAfter)
+void setDefaultSlippage(String slippage)
+void setDefaultSlippage(String coin, String slippage)
+String computeSlippagePrice(String coin, boolean isBuy, String slippage)
+String computeSlippagePrice(String coin, boolean isBuy, String slippage, String referencePx)
+```
+
+### Orders, modify, cancel, TWAP
+
+```java
+PlaceOrderResponse placeOrder(PlaceOrderRequest request)
+PlaceOrderResponse placeOrder(PlaceOrderRequest request, PlaceOrderOptions options)
+BulkPlaceOrderResponse placeOrders(BulkPlaceOrderRequest request)
+BulkPlaceOrderResponse closeAllPositions()
+ModifyOrderResponse modifyOrder(ModifyOrderRequest request)
+ModifyOrderResponse modifyOrder(ModifyOrderRequest request, Long expiresAfter)
+ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request)
+ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request, Long expiresAfter)
+ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request, Long expiresAfter, ModifyOrderTrackingOptions options)
+ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests)
+ModifyOrderResponse modifyOrders(List<ModifyOrderRequest> requests, Long expiresAfter)
+CancelOrdersResponse cancel(String coinName, long oid)
+CancelOrdersResponse cancelOrders(List<CancelOrderRequest> requests)
+CancelOrdersResponse cancelByCloid(String coinName, Cloid cloid)
+CancelOrdersResponse cancelByCloids(List<CancelOrderByCloidRequest> requests)
+TwapOrderResponse twapOrder(TwapOrderRequest request)
+TwapCancelResponse twapCancel(String coinName, long twapId)
+TrailingStopResponse trailingStop(String coin, boolean isBuy, String sz, boolean reduceOnly,
+        String retracementPct, String retracementPx, String activationPx)
+ExchangeActionResponse scheduleCancel(Long timeMs)
+```
+
+### Leverage, margin, and vaults
+
+```java
+UpdateLeverageResponse updateLeverage(String coinName, boolean crossed, int leverage)
+ExchangeActionResponse updateIsolatedMargin(String coinName, BigDecimal amount)
+ExchangeActionResponse topUpIsolatedOnlyMargin(String coin, String leverage)
+ExchangeActionResponse vaultTransfer(VaultTransferRequest request)
+```
+
+### Transfers and user-signed actions
+
+```java
+ExchangeActionResponse usdSend(String amount, String destination)
+ExchangeActionResponse spotSend(String amount, String destination, String token)
+ExchangeActionResponse withdraw3(String amount, String destination)
+ExchangeActionResponse usdClassTransfer(boolean toPerp, String amount)
+ExchangeActionResponse sendAsset(SendAssetRequest request)
+ExchangeActionResponse agentSendAsset(SendAssetRequest request)
+ExchangeActionResponse sendToEvmWithData(SendToEvmRequest request)
+ExchangeActionResponse subAccountTransfer(String subAccountUser, boolean isDeposit, long usd)
+ExchangeActionResponse subAccountSpotTransfer(String subAccountUser, boolean isDeposit, String token, String amount)
+ExchangeActionResponse createSubAccount(String name)
+ApproveAgentResponse approveAgent(String name)
+ApproveAgentResponse approveAgent(String name, String agentAddress)
+ApproveBuilderFeeResponse approveBuilderFee(String builder, String maxFeeRate)
+ExchangeActionResponse setReferrer(String code)
+UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode mode)
+UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode mode, String signatureChainId)
+ExchangeActionResponse userDexAbstraction(String user, boolean enabled)
+ExchangeActionResponse agentEnableDexAbstraction()
+AgentSetAbstractionResponse agentSetAbstraction(String abstraction)
+```
+
+### Account, multisig, staking, and core actions
+
+```java
+ExchangeActionResponse tokenDelegate(TokenDelegateRequest request)
+ExchangeActionResponse convertToMultiSigUser(String signersJson)
+ExchangeActionResponse convertToMultiSigUser(List<String> authorizedUsers, int threshold)
+ExchangeActionResponse multiSig(String multiSigUser, Map<String, Object> innerAction,
+        List<Map<String, Object>> signatures, long nonce)
+ExchangeActionResponse multiSig(String multiSigUser, Map<String, Object> innerAction,
+        List<Map<String, Object>> signatures, long nonce, String vaultAddress)
+ExchangeActionResponse cDeposit(long wei)
+ExchangeActionResponse cDeposit2(long wei)
+ExchangeActionResponse cWithdraw(long wei)
+ExchangeActionResponse hip3LiquidatorTransfer(String dex, long ntl, boolean isDeposit)
+```
+
+### Spot deployment
+
+```java
+ExchangeActionResponse spotDeployRegisterToken(SpotDeployRegisterTokenRequest request)
+ExchangeActionResponse spotDeployUserGenesis(SpotDeployUserGenesisRequest request)
+ExchangeActionResponse spotDeployEnableFreezePrivilege(int token)
+ExchangeActionResponse spotDeployRevokeFreezePrivilege(int token)
+ExchangeActionResponse spotDeployFreezeUser(int token, String user, boolean freeze)
+ExchangeActionResponse spotDeployEnableQuoteToken(int token)
+ExchangeActionResponse spotDeployGenesis(int token, String maxSupply, boolean noHyperliquidity)
+ExchangeActionResponse spotDeployRegisterSpot(int baseToken, int quoteToken)
+ExchangeActionResponse spotDeployRegisterHyperliquidity(int spot, double startPx, double orderSz,
+        int nOrders, Integer nSeededLevels)
+ExchangeActionResponse spotDeploySetDeployerTradingFeeShare(int token, String share)
+```
+
+### Perp deployment and protocol actions
+
+```java
+ExchangeActionResponse perpDeployRegisterAsset(PerpDeployRegisterAssetRequest request)
+ExchangeActionResponse perpDeploySetOracle(PerpDeploySetOracleRequest request)
+ExchangeActionResponse useBigBlocks(boolean enable)
+ExchangeActionResponse noop(long nonce)
+ExchangeActionResponse splitOutcome(int outcome, String amount)
+ExchangeActionResponse mergeOutcome(int outcome, String amount)
+ExchangeActionResponse mergeQuestion(int question, String amount)
+ExchangeActionResponse negateOutcome(int question, int outcome, String amount)
+ExchangeActionResponse reserveRequestWeight(long weight, String destination)
+ExchangeActionResponse validatorL1Stream(String riskFreeRate)
+ExchangeActionResponse authorizeAqav2Role(int token, String role)
+ExchangeActionResponse claimRewards()
+ExchangeActionResponse gossipPriorityBid(int slotId, String ip, int maxGas)
+ExchangeActionResponse cValidatorRegister(CValidatorRegisterRequest request)
+ExchangeActionResponse cValidatorChangeProfile(CValidatorChangeProfileRequest request)
+ExchangeActionResponse cValidatorUnregister()
+ExchangeActionResponse cSignerJailSelf()
+ExchangeActionResponse cSignerUnjailSelf()
+```
+
+### Raw escape hatch
+
+```java
+JsonNode postAction(Map<String, Object> action)
+JsonNode postAction(Map<String, Object> action, Long expiresAfter)
+```

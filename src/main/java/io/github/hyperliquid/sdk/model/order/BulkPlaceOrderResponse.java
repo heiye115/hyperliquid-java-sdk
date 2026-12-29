@@ -4,7 +4,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 import java.util.ArrayList;
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 
 /**
  * Represents a bulk order response.

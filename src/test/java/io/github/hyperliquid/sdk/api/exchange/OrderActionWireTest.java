@@ -8,6 +8,7 @@ import io.github.hyperliquid.sdk.model.order.PlaceOrderOptions;
 import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
 import io.github.hyperliquid.sdk.model.order.Side;
 import io.github.hyperliquid.sdk.model.order.Tif;
+import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Offline wire tests for builder-code fields on order actions. */
 class OrderActionWireTest {
@@ -96,5 +98,15 @@ class OrderActionWireTest {
         assertEquals("order", action.path("type").asString());
         assertEquals(BUILDER, action.path("builder").path("b").asString());
         assertEquals(10, action.path("builder").path("f").asInt());
+    }
+
+    @Test
+    void immutableOrderListIsValidatedWithoutContainsNullNpe() {
+        assertThrows(HypeError.class, () -> BulkPlaceOrderRequest.of(List.of()));
+
+        List<PlaceOrderRequest> mutableOrders = new ArrayList<>();
+        mutableOrders.add(request());
+        mutableOrders.add(null);
+        assertThrows(HypeError.class, () -> BulkPlaceOrderRequest.of(mutableOrders));
     }
 }

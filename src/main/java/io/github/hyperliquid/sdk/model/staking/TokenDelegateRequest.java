@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.staking;
 
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 
 /**
  * Delegate or undelegate HYPE to a validator.

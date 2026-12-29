@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.info;
 
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 
 import java.time.Duration;
 

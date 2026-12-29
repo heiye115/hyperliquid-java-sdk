@@ -12,7 +12,7 @@ import io.github.hyperliquid.sdk.model.order.ModifyOrderRequest;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderTrackingOptions;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderTrackingStatus;
 import io.github.hyperliquid.sdk.model.order.OrderType;
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;

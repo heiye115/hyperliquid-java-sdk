@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.utils;
 
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import tools.jackson.databind.JsonNode;
 

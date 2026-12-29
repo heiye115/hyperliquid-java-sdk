@@ -1,4 +1,4 @@
-package io.github.hyperliquid.sdk.utils;
+package io.github.hyperliquid.sdk.config;
 
 /**
  * Controls how much HTTP request/response detail the SDK logs.

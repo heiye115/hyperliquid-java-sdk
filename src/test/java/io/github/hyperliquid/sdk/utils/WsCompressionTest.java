@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk.utils;
 
+import io.github.hyperliquid.sdk.error.HypeError;
+
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 

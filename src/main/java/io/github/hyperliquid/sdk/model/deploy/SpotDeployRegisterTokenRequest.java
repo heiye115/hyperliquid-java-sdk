@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.deploy;
 
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 
 /**
  * Register a new spot token.

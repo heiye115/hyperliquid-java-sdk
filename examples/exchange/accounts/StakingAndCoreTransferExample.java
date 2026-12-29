@@ -4,7 +4,7 @@ import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.HyperliquidClient;
-import io.github.hyperliquid.sdk.utils.HypeError;
+import io.github.hyperliquid.sdk.error.HypeError;
 
 /**
  * Demonstrates staking and Core transfer actions.
