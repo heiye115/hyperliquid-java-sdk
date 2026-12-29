@@ -1,6 +1,6 @@
 package io.github.hyperliquid.sdk.model.order;
 
-import io.github.hyperliquid.sdk.model.info.OrderStatus;
+import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
 
 import java.util.Locale;
 
@@ -21,7 +21,7 @@ public record ModifyOrderReceipt(
         Cloid cloid,
         ModifyOrderResponse exchangeResponse,
         ModifyOrderTrackingStatus status,
-        OrderStatus orderStatus,
+        OrderStatusResponse orderStatus,
         boolean timedOut,
         int attempts,
         String lastError
@@ -39,7 +39,7 @@ public record ModifyOrderReceipt(
     /**
      * @return the replacement order detail from the latest order-status query, or null
      */
-    public OrderStatus.PlaceOrderResponse.OrderDetail orderDetail() {
+    public OrderStatusResponse.PlaceOrderResponse.OrderDetail orderDetail() {
         return orderStatus == null || orderStatus.getOrder() == null
                 ? null : orderStatus.getOrder().getOrder();
     }
@@ -65,7 +65,7 @@ public record ModifyOrderReceipt(
      * @param orderStatus latest response
      * @return mapped state; {@code PENDING} when the response has no detail yet
      */
-    public static ModifyOrderTrackingStatus fromOrderStatus(OrderStatus orderStatus) {
+    public static ModifyOrderTrackingStatus fromOrderStatus(OrderStatusResponse orderStatus) {
         if (orderStatus == null
                 || orderStatus.getOrder() == null
                 || orderStatus.getOrder().getStatus() == null

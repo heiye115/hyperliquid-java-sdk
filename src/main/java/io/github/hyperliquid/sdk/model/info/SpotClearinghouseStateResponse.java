@@ -4,7 +4,7 @@ import java.util.List;
 
 /** Spot clearinghouse state: user token balance list */
 
-public class SpotClearinghouseState {
+public class SpotClearinghouseStateResponse {
     /** Balance list */
     private List<Balance> balances;
 

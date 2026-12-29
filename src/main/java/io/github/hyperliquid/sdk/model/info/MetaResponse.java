@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 /** Market metadata (perpetual) */
-public class Meta {
+public class MetaResponse {
 
     /** List of supported trading assets */
     @JsonProperty("universe")

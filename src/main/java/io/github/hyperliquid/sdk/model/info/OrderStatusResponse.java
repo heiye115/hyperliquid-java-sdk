@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * PlaceOrderResponse status return wrapper
  */
-public class OrderStatus {
+public class OrderStatusResponse {
 
     /**
      * Top-level status (e.g., "ok"/"error")
@@ -305,7 +305,7 @@ public class OrderStatus {
 
     @Override
     public String toString() {
-        return "OrderStatus{" +
+        return "OrderStatusResponse{" +
                 "status='" + status + '\'' +
                 ", order=" + order +
                 '}';

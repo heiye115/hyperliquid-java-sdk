@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Metadata and asset contexts array (in the form of [meta, assetCtxs]) */
 @JsonFormat(shape = JsonFormat.Shape.ARRAY)
-public class MetaAndAssetCtxs {
+public class MetaAndAssetCtxsResponse {
     /** Index 0: market metadata */
     @JsonProperty(index = 0)
     private MetaInfo metaInfo;
@@ -17,11 +17,11 @@ public class MetaAndAssetCtxs {
     private List<AssetCtx> assetCtxs;
 
     /** No-argument constructor */
-    public MetaAndAssetCtxs() {
+    public MetaAndAssetCtxsResponse() {
     }
 
     /** Full-parameter constructor */
-    public MetaAndAssetCtxs(MetaInfo metaInfo, List<AssetCtx> assetCtxs) {
+    public MetaAndAssetCtxsResponse(MetaInfo metaInfo, List<AssetCtx> assetCtxs) {
         this.metaInfo = metaInfo;
         this.assetCtxs = assetCtxs;
     }

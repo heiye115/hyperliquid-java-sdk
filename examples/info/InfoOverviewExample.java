@@ -65,9 +65,9 @@ public class InfoOverviewExample {
 
         // ==================== 3. Query perpetual market metadata ====================
         System.out.println("\n--- 2) queryMeta(): perpetual market metadata ---");
-        Meta meta = info.queryMeta();
+        MetaResponse meta = info.queryMeta();
         if (meta != null && meta.getUniverse() != null && !meta.getUniverse().isEmpty()) {
-            Meta.Universe first = meta.getUniverse().getFirst();
+            MetaResponse.Universe first = meta.getUniverse().getFirst();
             System.out.println("First perp market:");
             System.out.println("  Name         : " + first.getName());
             System.out.println("  Max leverage : " + first.getMaxLeverage());
@@ -77,13 +77,13 @@ public class InfoOverviewExample {
         // ==================== 4. Query L2 order book snapshot for ETH
         // ====================
         System.out.println("\n--- 3) queryL2Book(\"ETH\"): L2 order book snapshot ---");
-        L2Book book = info.queryL2Book("ETH");
+        L2BookResponse book = info.queryL2Book("ETH");
         if (book != null && book.getLevels() != null && book.getLevels().size() >= 2) {
-            List<L2Book.Levels> bids = book.getLevels().get(0);
-            List<L2Book.Levels> asks = book.getLevels().get(1);
+            List<L2BookResponse.Levels> bids = book.getLevels().get(0);
+            List<L2BookResponse.Levels> asks = book.getLevels().get(1);
             if (bids != null && !bids.isEmpty() && asks != null && !asks.isEmpty()) {
-                L2Book.Levels bestBid = bids.get(0);
-                L2Book.Levels bestAsk = asks.get(0);
+                L2BookResponse.Levels bestBid = bids.get(0);
+                L2BookResponse.Levels bestAsk = asks.get(0);
                 System.out.printf("Best bid: %s x %s%n", bestBid.getPx(), bestBid.getSz());
                 System.out.printf("Best ask: %s x %s%n", bestAsk.getPx(), bestAsk.getSz());
             }
@@ -115,7 +115,7 @@ public class InfoOverviewExample {
             // Info user APIs only need the address string, no private key is required
             address = address.toLowerCase();
 
-            ClearinghouseState state = info.queryClearinghouseState(address);
+            ClearinghouseStateResponse state = info.queryClearinghouseState(address);
             if (state != null && state.getMarginSummary() != null) {
                 System.out.println("Account info:");
                 System.out.println("  Account value    : " + state.getMarginSummary().getAccountValue());

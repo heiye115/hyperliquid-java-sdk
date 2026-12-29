@@ -20,12 +20,12 @@ public class SubAccount {
     /**
      * Perp clearinghouse state of the sub-account.
      */
-    private ClearinghouseState clearinghouseState;
+    private ClearinghouseStateResponse clearinghouseState;
 
     /**
      * Spot clearinghouse state of the sub-account.
      */
-    private SpotClearinghouseState spotState;
+    private SpotClearinghouseStateResponse spotState;
 
     public String getName() {
         return name;
@@ -43,19 +43,19 @@ public class SubAccount {
         this.subAccountUser = subAccountUser;
     }
 
-    public ClearinghouseState getClearinghouseState() {
+    public ClearinghouseStateResponse getClearinghouseState() {
         return clearinghouseState;
     }
 
-    public void setClearinghouseState(ClearinghouseState clearinghouseState) {
+    public void setClearinghouseState(ClearinghouseStateResponse clearinghouseState) {
         this.clearinghouseState = clearinghouseState;
     }
 
-    public SpotClearinghouseState getSpotState() {
+    public SpotClearinghouseStateResponse getSpotState() {
         return spotState;
     }
 
-    public void setSpotState(SpotClearinghouseState spotState) {
+    public void setSpotState(SpotClearinghouseStateResponse spotState) {
         this.spotState = spotState;
     }
 

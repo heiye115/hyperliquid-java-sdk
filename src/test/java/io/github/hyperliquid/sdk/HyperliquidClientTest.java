@@ -109,7 +109,7 @@ public class HyperliquidClientTest {
     void testGetAccountInfo() {
         resetLogs();
         Info info = client.getInfo();
-        ClearinghouseState state = info.queryClearinghouseState(address);
+        ClearinghouseStateResponse state = info.queryClearinghouseState(address);
         assertNotNull(state);
         assertNotNull(state.getAssetPositions());
         assertHttpLogsPresent();
@@ -126,7 +126,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        Meta meta = info.queryMeta();
+        MetaResponse meta = info.queryMeta();
         assertNotNull(meta);
         assertNotNull(meta.getUniverse());
         assertFalse(meta.getUniverse().isEmpty());
@@ -138,7 +138,7 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        L2Book book = info.queryL2Book("BTC");
+        L2BookResponse book = info.queryL2Book("BTC");
         assertNotNull(book);
         assertNotNull(book.getLevels());
         assertHttpLogsPresent();
@@ -174,18 +174,18 @@ public class HyperliquidClientTest {
 
     /**
      * Verify position information query functionality:
-     * ClearinghouseState.assetPositions field.
+     * ClearinghouseStateResponse.assetPositions field.
      */
     @Test
-    @DisplayName("Position info: ClearinghouseState.assetPositions field validation")
+    @DisplayName("Position info: ClearinghouseStateResponse.assetPositions field validation")
     void testGetPositions() {
         Info info = client.getInfo();
         resetLogs();
-        ClearinghouseState state = info.queryClearinghouseState(address);
+        ClearinghouseStateResponse state = info.queryClearinghouseState(address);
         assertNotNull(state);
         assertNotNull(state.getAssetPositions());
         if (!state.getAssetPositions().isEmpty()) {
-            ClearinghouseState.AssetPositions ap = state.getAssetPositions().getFirst();
+            ClearinghouseStateResponse.AssetPositions ap = state.getAssetPositions().getFirst();
             assertNotNull(ap.getType());
             assertNotNull(ap.getPosition());
         }
@@ -200,12 +200,12 @@ public class HyperliquidClientTest {
     void testMetaAndCache() {
         Info info = client.getInfo();
         resetLogs();
-        Meta m1 = info.queryMeta("");
+        MetaResponse m1 = info.queryMeta("");
         assertNotNull(m1);
         assertHttpLogsPresent();
 
         resetLogs();
-        Meta cached = info.loadMetaCache();
+        MetaResponse cached = info.loadMetaCache();
         assertNotNull(cached);
         // loadMetaCache does not trigger a request, so POST logs are not required
     }
@@ -219,7 +219,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        MetaAndAssetCtxs node = info.queryMetaAndAssetCtxs();
+        MetaAndAssetCtxsResponse node = info.queryMetaAndAssetCtxs();
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -233,12 +233,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        SpotMeta sm = info.querySpotMeta();
+        SpotMetaResponse sm = info.querySpotMeta();
         assertNotNull(sm);
         assertHttpLogsPresent();
 
         resetLogs();
-        SpotMetaAndAssetCtxs node = info.querySpotMetaAndAssetCtxs();
+        SpotMetaAndAssetCtxsResponse node = info.querySpotMetaAndAssetCtxs();
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -252,12 +252,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        SpotMeta cached = info.loadSpotMetaCache();
+        SpotMetaResponse cached = info.loadSpotMetaCache();
         assertNotNull(cached);
         assertHttpLogsPresent();
 
         resetLogs();
-        SpotMeta refreshed = info.refreshSpotMetaCache();
+        SpotMetaResponse refreshed = info.refreshSpotMetaCache();
         assertNotNull(refreshed);
         assertHttpLogsPresent();
 
@@ -334,13 +334,13 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
         resetLogs();
         try {
-            L2Book b1 = info.queryL2Book("BTC", 5, 1);
+            L2BookResponse b1 = info.queryL2Book("BTC", 5, 1);
             assertNotNull(b1);
             assertNotNull(b1.getLevels());
             assertHttpLogsPresent();
         } catch (HypeError e) {
             resetLogs();
-            L2Book fallback = info.queryL2Book("BTC");
+            L2BookResponse fallback = info.queryL2Book("BTC");
             assertNotNull(fallback);
             assertNotNull(fallback.getLevels());
             assertHttpLogsPresent();
@@ -538,7 +538,7 @@ public class HyperliquidClientTest {
     void testClearinghouseStateWithDex() {
         Info info = client.getInfo();
         resetLogs();
-        ClearinghouseState st = info.queryClearinghouseState(address, "");
+        ClearinghouseStateResponse st = info.queryClearinghouseState(address, "");
         assertNotNull(st);
         assertHttpLogsPresent();
     }

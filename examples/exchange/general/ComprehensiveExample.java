@@ -4,8 +4,8 @@ import tools.jackson.core.JacksonException;
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
-import io.github.hyperliquid.sdk.model.info.ClearinghouseState;
-import io.github.hyperliquid.sdk.model.info.L2Book;
+import io.github.hyperliquid.sdk.model.info.ClearinghouseStateResponse;
+import io.github.hyperliquid.sdk.model.info.L2BookResponse;
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
@@ -55,7 +55,7 @@ public class ComprehensiveExample {
         System.out.println("--- 2. Market Data Query ---");
 
         // Query ETH order book
-        L2Book book = info.queryL2Book("ETH");
+        L2BookResponse book = info.queryL2Book("ETH");
         if (book != null && book.getLevels() != null && !book.getLevels().isEmpty()) {
             System.out.println("ETH Order Book:");
             System.out.println("  Best bid price: " + book.getLevels().get(0).getFirst().getPx());
@@ -65,7 +65,7 @@ public class ComprehensiveExample {
         }
 
         // Query account state
-        ClearinghouseState state = info.queryClearinghouseState(address.toLowerCase());
+        ClearinghouseStateResponse state = info.queryClearinghouseState(address.toLowerCase());
         if (state != null) {
             System.out.println("\nAccount Info:");
             System.out.println("  Account value: $" + state.getMarginSummary().getAccountValue());

@@ -6,12 +6,12 @@ package io.github.hyperliquid.sdk.config;
 public class CacheConfig {
 
     /**
-     * Meta cache maximum capacity (default 20)
+     * MetaResponse cache maximum capacity (default 20)
      */
     private int metaCacheMaxSize = 20;
 
     /**
-     * SpotMeta cache maximum capacity (default 10)
+     * SpotMetaResponse cache maximum capacity (default 10)
      */
     private int spotMetaCacheMaxSize = 10;
 
@@ -39,8 +39,8 @@ public class CacheConfig {
     /**
      * Creates a configuration with explicit values.
      *
-     * @param metaCacheMaxSize        Meta cache maximum capacity
-     * @param spotMetaCacheMaxSize    SpotMeta cache maximum capacity
+     * @param metaCacheMaxSize        MetaResponse cache maximum capacity
+     * @param spotMetaCacheMaxSize    SpotMetaResponse cache maximum capacity
      * @param allMidsCacheMaxSize     allMids cache maximum capacity
      * @param expireAfterWriteMinutes Cache expiration time (minutes)
      * @param recordStats             Whether to enable cache statistics
@@ -75,7 +75,7 @@ public class CacheConfig {
     /**
      * Returns the maximum size of the meta cache.
      *
-     * @return Meta cache maximum size
+     * @return MetaResponse cache maximum size
      */
     public int getMetaCacheMaxSize() {
         return metaCacheMaxSize;
@@ -84,7 +84,7 @@ public class CacheConfig {
     /**
      * Sets the maximum size of the meta cache.
      *
-     * @param metaCacheMaxSize Meta cache maximum size
+     * @param metaCacheMaxSize MetaResponse cache maximum size
      */
     public void setMetaCacheMaxSize(int metaCacheMaxSize) {
         this.metaCacheMaxSize = metaCacheMaxSize;
@@ -173,7 +173,7 @@ public class CacheConfig {
         private boolean recordStats = true;
 
         /**
-         * Set Meta cache maximum capacity
+         * Set MetaResponse cache maximum capacity
          *
          * @param maxSize Maximum capacity
          * @return Builder instance
@@ -184,7 +184,7 @@ public class CacheConfig {
         }
 
         /**
-         * Set SpotMeta cache maximum capacity
+         * Set SpotMetaResponse cache maximum capacity
          *
          * @param maxSize Maximum capacity
          * @return Builder instance

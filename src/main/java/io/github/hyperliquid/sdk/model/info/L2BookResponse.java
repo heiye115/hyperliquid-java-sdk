@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * L2 order book snapshot (top 10 bid/ask levels)
  */
-public class L2Book {
+public class L2BookResponse {
 
     /**
      * Currency name (e.g., "BTC")
@@ -96,7 +96,7 @@ public class L2Book {
 
     @Override
     public String toString() {
-        return "L2Book{" +
+        return "L2BookResponse{" +
                 "coin='" + coin + '\'' +
                 ", time=" + time +
                 ", levels=" + levels +

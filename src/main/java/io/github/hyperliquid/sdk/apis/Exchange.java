@@ -2,9 +2,9 @@ package io.github.hyperliquid.sdk.apis;
 
 import io.github.hyperliquid.sdk.model.approve.ApproveAgentResponse;
 import io.github.hyperliquid.sdk.model.approve.ApproveBuilderFeeResponse;
-import io.github.hyperliquid.sdk.model.info.ClearinghouseState;
-import io.github.hyperliquid.sdk.model.info.OrderStatus;
-import io.github.hyperliquid.sdk.model.info.SpotMeta;
+import io.github.hyperliquid.sdk.model.info.ClearinghouseStateResponse;
+import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
+import io.github.hyperliquid.sdk.model.info.SpotMetaResponse;
 import io.github.hyperliquid.sdk.model.info.UpdateLeverageResponse;
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstractionResponse;
@@ -698,7 +698,7 @@ public class Exchange {
 
         while (true) {
             attempts++;
-            OrderStatus orderStatus = null;
+            OrderStatusResponse orderStatus = null;
             try {
                 orderStatus = info.queryOrderStatusByCloid(apiWallet.getPrimaryWalletAddress(), cloid);
                 lastError = null;
@@ -1978,14 +1978,14 @@ public class Exchange {
         }
 
         // Single loadSpotMetaCache call, reused for both universe and tokens lookup
-        SpotMeta spotMeta = info.loadSpotMetaCache();
-        List<SpotMeta.Universe> universe = spotMeta.getUniverse();
+        SpotMetaResponse spotMeta = info.loadSpotMetaCache();
+        List<SpotMetaResponse.Universe> universe = spotMeta.getUniverse();
         int spotIndex = assetId - 10000;
         if (universe == null || spotIndex < 0 || spotIndex >= universe.size()) {
             return null;
         }
 
-        SpotMeta.Universe spot = universe.get(spotIndex);
+        SpotMetaResponse.Universe spot = universe.get(spotIndex);
         // Try spot universe name
         if (spot.getName() != null) {
             mid = mids.get(spot.getName());
@@ -1995,7 +1995,7 @@ public class Exchange {
         }
 
         // Try base/quote pair alias (e.g., "BTC/USDC")
-        List<SpotMeta.Token> tokens = spotMeta.getTokens();
+        List<SpotMetaResponse.Token> tokens = spotMeta.getTokens();
         if (tokens != null && spot.getTokens() != null && spot.getTokens().size() >= 2) {
             Integer baseTokenIndex = spot.getTokens().get(0);
             Integer quoteTokenIndex = spot.getTokens().get(1);
@@ -2199,14 +2199,14 @@ public class Exchange {
      * @throws HypeError when there are no non-zero positions to close
      */
     public BulkPlaceOrderResponse closeAllPositions() {
-        ClearinghouseState state = info.queryClearinghouseState(resolvePositionAccountAddress());
+        ClearinghouseStateResponse state = info.queryClearinghouseState(resolvePositionAccountAddress());
         if (state == null || state.getAssetPositions() == null || state.getAssetPositions().isEmpty()) {
             throw new HypeError("No positions to close.");
         }
 
         List<PlaceOrderRequest> closeOrders = new ArrayList<>();
-        for (ClearinghouseState.AssetPositions assetPosition : state.getAssetPositions()) {
-            ClearinghouseState.Position position = assetPosition.getPosition();
+        for (ClearinghouseStateResponse.AssetPositions assetPosition : state.getAssetPositions()) {
+            ClearinghouseStateResponse.Position position = assetPosition.getPosition();
             if (position == null || position.getCoin() == null || position.getSzi() == null) {
                 continue;
             }

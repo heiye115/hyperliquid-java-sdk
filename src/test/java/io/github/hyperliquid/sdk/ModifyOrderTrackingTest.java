@@ -1,7 +1,7 @@
 package io.github.hyperliquid.sdk;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
-import io.github.hyperliquid.sdk.model.info.OrderStatus;
+import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
 import io.github.hyperliquid.sdk.model.order.CancelResponse;
 import io.github.hyperliquid.sdk.model.order.Cloid;
 import io.github.hyperliquid.sdk.model.order.LimitOrderType;
@@ -175,13 +175,13 @@ public class ModifyOrderTrackingTest {
 
     @Test
     void receiptMapsServerOrderStates() {
-        OrderStatus.PlaceOrderResponse order = new OrderStatus.PlaceOrderResponse();
-        OrderStatus.PlaceOrderResponse.OrderDetail detail = new OrderStatus.PlaceOrderResponse.OrderDetail();
+        OrderStatusResponse.PlaceOrderResponse order = new OrderStatusResponse.PlaceOrderResponse();
+        OrderStatusResponse.PlaceOrderResponse.OrderDetail detail = new OrderStatusResponse.PlaceOrderResponse.OrderDetail();
         detail.setOid(99L);
         order.setOrder(detail);
         order.setStatus("resting");
 
-        OrderStatus resting = new OrderStatus();
+        OrderStatusResponse resting = new OrderStatusResponse();
         resting.setOrder(order);
         assertEquals(ModifyOrderTrackingStatus.OPEN, ModifyOrderReceipt.fromOrderStatus(resting));
 
@@ -195,7 +195,7 @@ public class ModifyOrderTrackingTest {
         assertEquals(ModifyOrderTrackingStatus.UNKNOWN, ModifyOrderReceipt.fromOrderStatus(resting));
 
         assertEquals(ModifyOrderTrackingStatus.PENDING, ModifyOrderReceipt.fromOrderStatus(null));
-        assertEquals(ModifyOrderTrackingStatus.PENDING, ModifyOrderReceipt.fromOrderStatus(new OrderStatus()));
+        assertEquals(ModifyOrderTrackingStatus.PENDING, ModifyOrderReceipt.fromOrderStatus(new OrderStatusResponse()));
     }
 
     @Test

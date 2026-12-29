@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 /** Spot market metadata (asset and token information) */
-public class SpotMeta {
+public class SpotMetaResponse {
     /** Spot assets (aggregated tokens) collection */
     private List<Universe> universe;
     /** Spot tokens list */

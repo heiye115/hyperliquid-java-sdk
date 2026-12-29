@@ -23,7 +23,7 @@ public class InfoNewEndpointsExample {
             UserAuthState auth = info.queryUserAuthState(user);
             System.out.println("userAuthState.slhPubKey = " + auth.getSlhPubKey());
 
-            List<Meta> allPerpMetas = info.queryAllPerpMetas();
+            List<MetaResponse> allPerpMetas = info.queryAllPerpMetas();
             System.out.println("allPerpMetas DEX count = " + allPerpMetas.size());
 
             PerpAnnotation annotation = info.queryPerpAnnotation("birb:PENGU");

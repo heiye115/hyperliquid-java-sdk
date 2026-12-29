@@ -55,7 +55,7 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void perpMetadataAndAnnotations() {
-        List<Meta> metas = info.queryAllPerpMetas();
+        List<MetaResponse> metas = info.queryAllPerpMetas();
         assertFalse(metas.isEmpty());
         assertTrue(metas.stream().allMatch(m -> m.getUniverse() != null && !m.getUniverse().isEmpty()));
 

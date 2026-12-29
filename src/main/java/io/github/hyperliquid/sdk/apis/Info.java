@@ -58,15 +58,15 @@ public class Info {
     private final HypeHttpClient hypeHttpClient;
 
     /**
-     * Meta cache (supports multiple DEX)
+     * MetaResponse cache (supports multiple DEX)
      * Key format: "meta:default" or "meta:dexName"
      */
-    private final Cache<String, Meta> metaCache;
+    private final Cache<String, MetaResponse> metaCache;
 
     /**
-     * SpotMeta cache for storing spot market metadata.
+     * SpotMetaResponse cache for storing spot market metadata.
      */
-    private final Cache<String, SpotMeta> spotMetaCache;
+    private final Cache<String, SpotMetaResponse> spotMetaCache;
 
     /**
      * AllMids cache for storing all market IDs.
@@ -213,7 +213,7 @@ public class Info {
             return assetId;
         }
 
-        Meta meta = loadMetaCache();
+        MetaResponse meta = loadMetaCache();
         // buildCoinMappingCache is already called inside loadMetaCache()
         // with offset=0 for default DEX
 
@@ -246,15 +246,15 @@ public class Info {
      * @throws HypeError If the dex or symbol cannot be found
      */
     private int resolveAssetIdFromDexMeta(String dex, String coin) {
-        Meta meta = loadMetaCache(dex);
+        MetaResponse meta = loadMetaCache(dex);
         if (meta == null || meta.getUniverse() == null) {
             throw new HypeError("Strict symbol match failed for '" + dex + ":" + coin
                     + "'. Dex '" + dex + "' has no available meta/universe.");
         }
         String qualifiedCoin = dex + ":" + coin;
-        List<Meta.Universe> universe = meta.getUniverse();
+        List<MetaResponse.Universe> universe = meta.getUniverse();
         for (int localAssetId = 0; localAssetId < universe.size(); localAssetId++) {
-            Meta.Universe u = universe.get(localAssetId);
+            MetaResponse.Universe u = universe.get(localAssetId);
             if (u.getName() != null && matchesDexSymbol(u.getName(), qualifiedCoin, coin)) {
                 int globalAssetId = resolvePerpDexOffset(dex) + localAssetId;
                 // Cache szDecimals for builder-deployed DEX symbols
@@ -309,12 +309,12 @@ public class Info {
      *
      * @param spotMeta Spot metadata source
      */
-    private void buildSpotCoinMappingCache(SpotMeta spotMeta) {
+    private void buildSpotCoinMappingCache(SpotMetaResponse spotMeta) {
         if (spotMeta == null || spotMeta.getUniverse() == null) {
             return;
         }
-        List<SpotMeta.Token> tokens = spotMeta.getTokens();
-        for (SpotMeta.Universe u : spotMeta.getUniverse()) {
+        List<SpotMetaResponse.Token> tokens = spotMeta.getTokens();
+        for (SpotMetaResponse.Universe u : spotMeta.getUniverse()) {
             String coinName = u.getName();
             int assetId = 10000 + u.getIndex();
             if (coinName != null && !coinName.isBlank()) {
@@ -533,18 +533,18 @@ public class Info {
     /**
      * Query perp metadata (meta).
      *
-     * @return Typed metadata object Meta
+     * @return Typed metadata object MetaResponse
      */
-    public Meta queryMeta() {
+    public MetaResponse queryMeta() {
         return queryMeta(null);
     }
 
     /**
      * Get/refresh locally cached queryMeta(default dex).
      *
-     * @return Cached Meta
+     * @return Cached MetaResponse
      */
-    public Meta loadMetaCache() {
+    public MetaResponse loadMetaCache() {
         return loadMetaCache(null);
     }
 
@@ -559,12 +559,12 @@ public class Info {
      * </p>
      *
      * @param dex Perp dex name (null or empty string means default dex)
-     * @return Cached Meta
+     * @return Cached MetaResponse
      */
-    public Meta loadMetaCache(String dex) {
+    public MetaResponse loadMetaCache(String dex) {
         String cacheKey = buildMetaCacheKey(dex);
         return metaCache.get(cacheKey, key -> {
-            Meta meta = queryMeta(dex);
+            MetaResponse meta = queryMeta(dex);
             // Calculate offset: default DEX uses 0, builder-deployed DEX uses 110000+
             int offset = (dex == null || dex.isEmpty()) ? 0 : resolvePerpDexOffset(dex);
             // Automatically build coin mapping cache after loading meta
@@ -577,9 +577,9 @@ public class Info {
      * Manually refresh meta cache (force reload).
      *
      * @param dex Perp dex name (null or empty string means default dex)
-     * @return Latest Meta
+     * @return Latest MetaResponse
      */
-    public Meta refreshMetaCache(String dex) {
+    public MetaResponse refreshMetaCache(String dex) {
         String cacheKey = buildMetaCacheKey(dex);
         metaCache.invalidate(cacheKey);
         // Clear coin mapping cache to force rebuild
@@ -593,9 +593,9 @@ public class Info {
     /**
      * Manually refresh meta cache (default dex).
      *
-     * @return Latest Meta
+     * @return Latest MetaResponse
      */
-    public Meta refreshMetaCache() {
+    public MetaResponse refreshMetaCache() {
         return refreshMetaCache(null);
     }
 
@@ -648,7 +648,7 @@ public class Info {
     }
 
     /**
-     * Build coin mapping cache from Meta (internal method).
+     * Build coin mapping cache from MetaResponse (internal method).
      * <p>
      * This method constructs two mapping tables to optimize data retrieval:
      * </p>
@@ -659,7 +659,7 @@ public class Info {
      * (szDecimals)</li>
      * </ul>
      * <p>
-     * The mappings are built by iterating through the universe list in the Meta
+     * The mappings are built by iterating through the universe list in the MetaResponse
      * object.
      * For each universe element with a valid name, it creates entries in both
      * caches.
@@ -669,16 +669,16 @@ public class Info {
      * correct global asset IDs for builder-deployed DEX perp contracts.
      * </p>
      *
-     * @param meta   Meta object containing universe data
+     * @param meta   MetaResponse object containing universe data
      * @param offset Asset ID offset (0 for default DEX, 110000+ for builder-deployed DEX)
      */
-    private void buildCoinMappingCache(Meta meta, int offset) {
+    private void buildCoinMappingCache(MetaResponse meta, int offset) {
         if (meta == null || meta.getUniverse() == null) {
             return;
         }
-        List<Meta.Universe> universe = meta.getUniverse();
+        List<MetaResponse.Universe> universe = meta.getUniverse();
         for (int localAssetId = 0; localAssetId < universe.size(); localAssetId++) {
-            Meta.Universe u = universe.get(localAssetId);
+            MetaResponse.Universe u = universe.get(localAssetId);
             if (u.getName() != null) {
                 int globalAssetId = localAssetId + offset;
                 String coinName = u.getName().toUpperCase();
@@ -702,7 +702,7 @@ public class Info {
      * @return Corresponding Universe element
      * @throws HypeError Thrown when name does not exist
      */
-    public Meta.Universe getMetaUniverse(String coinName) {
+    public MetaResponse.Universe getMetaUniverse(String coinName) {
         // Get asset ID via nameToAsset (automatically handles dex prefix)
         Integer assetId = nameToAsset(coinName);
 
@@ -719,7 +719,7 @@ public class Info {
             }
         }
 
-        List<Meta.Universe> universe = loadMetaCache(dex).getUniverse();
+        List<MetaResponse.Universe> universe = loadMetaCache(dex).getUniverse();
         if (localAssetId >= 0 && localAssetId < universe.size()) {
             return universe.get(localAssetId);
         }
@@ -758,9 +758,9 @@ public class Info {
             String dex = dexQualifiedSymbol.dex();
             int offset = resolvePerpDexOffset(dex);
             int localAssetId = assetId - offset;
-            Meta meta = loadMetaCache(dex);
+            MetaResponse meta = loadMetaCache(dex);
             if (meta != null && meta.getUniverse() != null && localAssetId >= 0 && localAssetId < meta.getUniverse().size()) {
-                Meta.Universe u = meta.getUniverse().get(localAssetId);
+                MetaResponse.Universe u = meta.getUniverse().get(localAssetId);
                 szDecimals = u.getSzDecimals();
                 if (szDecimals != null) {
                     assetToSzDecimalsCache.put(assetId, szDecimals);
@@ -783,7 +783,7 @@ public class Info {
             throw new HypeError("szDecimals not defined for spot coin: " + coinName);
         }
         // Cache miss; load from queryMeta(default DEX perp contracts, assetId < 10000)
-        Meta.Universe universe = getMetaUniverse(coinName);
+        MetaResponse.Universe universe = getMetaUniverse(coinName);
         szDecimals = universe.getSzDecimals();
 
         if (szDecimals == null) {
@@ -798,10 +798,10 @@ public class Info {
      * Query perp metadata (can specify dex).
      *
      * @param dex Perp dex name (can be empty)
-     * @return Typed metadata object Meta
+     * @return Typed metadata object MetaResponse
      */
-    public Meta queryMeta(String dex) {
-        return JSONUtil.convertValue(postInfo(payload("meta", "dex", dex)), Meta.class);
+    public MetaResponse queryMeta(String dex) {
+        return JSONUtil.convertValue(postInfo(payload("meta", "dex", dex)), MetaResponse.class);
     }
 
     /**
@@ -809,39 +809,39 @@ public class Info {
      * (metaAndAssetCtxs), including pricing, current funding rates and open
      * contracts context for perpetual markets.
      *
-     * @return Typed model MetaAndAssetCtxs
+     * @return Typed model MetaAndAssetCtxsResponse
      */
-    public MetaAndAssetCtxs queryMetaAndAssetCtxs() {
-        return JSONUtil.convertValue(postInfo(payload("metaAndAssetCtxs")), MetaAndAssetCtxs.class);
+    public MetaAndAssetCtxsResponse queryMetaAndAssetCtxs() {
+        return JSONUtil.convertValue(postInfo(payload("metaAndAssetCtxs")), MetaAndAssetCtxsResponse.class);
     }
 
     /**
      * Query spot metadata (spotMeta).
      *
-     * @return Typed model SpotMeta
+     * @return Typed model SpotMetaResponse
      */
-    public SpotMeta querySpotMeta() {
-        return JSONUtil.convertValue(postInfo(payload("spotMeta")), SpotMeta.class);
+    public SpotMetaResponse querySpotMeta() {
+        return JSONUtil.convertValue(postInfo(payload("spotMeta")), SpotMetaResponse.class);
     }
 
     /**
      * Get/refresh locally cached spotMeta.
      *
-     * @return Cached SpotMeta
+     * @return Cached SpotMetaResponse
      */
-    public SpotMeta loadSpotMetaCache() {
+    public SpotMetaResponse loadSpotMetaCache() {
         return spotMetaCache.get("spotMeta", key -> querySpotMeta());
     }
 
     /**
      * Manually refresh spotMeta cache (force reload).
      *
-     * @return Latest SpotMeta
+     * @return Latest SpotMetaResponse
      */
-    public SpotMeta refreshSpotMetaCache() {
+    public SpotMetaResponse refreshSpotMetaCache() {
         clearSpotMappingCache();
         spotMetaCache.invalidate("spotMeta");
-        SpotMeta spotMeta = loadSpotMetaCache();
+        SpotMetaResponse spotMeta = loadSpotMetaCache();
         buildSpotCoinMappingCache(spotMeta);
         return spotMeta;
     }
@@ -907,10 +907,10 @@ public class Info {
     /**
      * Query spot metadata and asset context (spotMetaAndAssetCtxs).
      *
-     * @return Typed model SpotMetaAndAssetCtxs
+     * @return Typed model SpotMetaAndAssetCtxsResponse
      */
-    public SpotMetaAndAssetCtxs querySpotMetaAndAssetCtxs() {
-        return JSONUtil.convertValue(postInfo(payload("spotMetaAndAssetCtxs")), SpotMetaAndAssetCtxs.class);
+    public SpotMetaAndAssetCtxsResponse querySpotMetaAndAssetCtxs() {
+        return JSONUtil.convertValue(postInfo(payload("spotMetaAndAssetCtxs")), SpotMetaAndAssetCtxsResponse.class);
     }
 
     /**
@@ -923,10 +923,10 @@ public class Info {
      *                 5 or null)
      * @param mantissa Mantissa aggregation (only allowed when nSigFigs=5, values
      *                 1/2/5)
-     * @return Typed model L2Book
+     * @return Typed model L2BookResponse
      */
-    public L2Book queryL2Book(String coin, Integer nSigFigs, Integer mantissa) {
-        return JSONUtil.convertValue(postInfo(payload("l2Book", "coin", coin, "nSigFigs", nSigFigs, "mantissa", mantissa)), L2Book.class);
+    public L2BookResponse queryL2Book(String coin, Integer nSigFigs, Integer mantissa) {
+        return JSONUtil.convertValue(postInfo(payload("l2Book", "coin", coin, "nSigFigs", nSigFigs, "mantissa", mantissa)), L2BookResponse.class);
     }
 
     /**
@@ -937,9 +937,9 @@ public class Info {
      * </p>
      *
      * @param coin The name of the cryptocurrency for which to retrieve the order book (e.g., "BTC").
-     * @return An {@link L2Book} object representing the Level 2 order book snapshot with full precision.
+     * @return An {@link L2BookResponse} object representing the Level 2 order book snapshot with full precision.
      */
-    public L2Book queryL2Book(String coin) {
+    public L2BookResponse queryL2Book(String coin) {
         return queryL2Book(coin, null, null);
     }
 
@@ -1378,20 +1378,20 @@ public class Info {
      *
      * @param address User address
      * @param dex     Optional perp dex name
-     * @return Typed model ClearinghouseState
+     * @return Typed model ClearinghouseStateResponse
      */
-    public ClearinghouseState queryClearinghouseState(String address, String dex) {
+    public ClearinghouseStateResponse queryClearinghouseState(String address, String dex) {
         // Note: Only include dex when it's non-empty (API behavior)
-        return JSONUtil.convertValue(postInfo(payload("clearinghouseState", "user", address, "dex", dex != null && !dex.isEmpty() ? dex : null)), ClearinghouseState.class);
+        return JSONUtil.convertValue(postInfo(payload("clearinghouseState", "user", address, "dex", dex != null && !dex.isEmpty() ? dex : null)), ClearinghouseStateResponse.class);
     }
 
     /**
      * Perpetual clearinghouse state (default perp dex).
      *
      * @param address User address
-     * @return Typed model ClearinghouseState
+     * @return Typed model ClearinghouseStateResponse
      */
-    public ClearinghouseState queryClearinghouseState(String address) {
+    public ClearinghouseStateResponse queryClearinghouseState(String address) {
         return queryClearinghouseState(address, null);
     }
 
@@ -1400,10 +1400,10 @@ public class Info {
      * Get user's token balances (spot clearinghouse state).
      *
      * @param user User address
-     * @return Typed model SpotClearinghouseState
+     * @return Typed model SpotClearinghouseStateResponse
      */
-    public SpotClearinghouseState querySpotClearinghouseState(String user) {
-        return JSONUtil.convertValue(postInfo(payload("spotClearinghouseState", "user", user)), SpotClearinghouseState.class);
+    public SpotClearinghouseStateResponse querySpotClearinghouseState(String user) {
+        return JSONUtil.convertValue(postInfo(payload("spotClearinghouseState", "user", user)), SpotClearinghouseStateResponse.class);
     }
 
     /**
@@ -1493,10 +1493,10 @@ public class Info {
      *
      * @param address User address
      * @param oid     PlaceOrderResponse OID
-     * @return Typed model OrderStatus
+     * @return Typed model OrderStatusResponse
      */
-    public OrderStatus queryOrderStatus(String address, Long oid) {
-        return JSONUtil.convertValue(postInfo(payload("orderStatus", "user", address, "oid", oid)), OrderStatus.class);
+    public OrderStatusResponse queryOrderStatus(String address, Long oid) {
+        return JSONUtil.convertValue(postInfo(payload("orderStatus", "user", address, "oid", oid)), OrderStatusResponse.class);
     }
 
     /**
@@ -1504,13 +1504,13 @@ public class Info {
      *
      * @param address User address
      * @param cloid   Client order ID
-     * @return Typed model OrderStatus
+     * @return Typed model OrderStatusResponse
      */
-    public OrderStatus queryOrderStatusByCloid(String address, Cloid cloid) {
+    public OrderStatusResponse queryOrderStatusByCloid(String address, Cloid cloid) {
         if (cloid == null) {
             throw new HypeError("cloid cannot be null");
         }
-        return JSONUtil.convertValue(postInfo(payload("orderStatus", "user", address, "oid", cloid.getRaw())), OrderStatus.class);
+        return JSONUtil.convertValue(postInfo(payload("orderStatus", "user", address, "oid", cloid.getRaw())), OrderStatusResponse.class);
     }
 
     /**
@@ -1518,10 +1518,10 @@ public class Info {
      *
      * @param address User address
      * @param cloid   Client order ID string
-     * @return Typed model OrderStatus
+     * @return Typed model OrderStatusResponse
      * @throws HypeError If cloid format is invalid
      */
-    public OrderStatus queryOrderStatusByCloid(String address, String cloid) {
+    public OrderStatusResponse queryOrderStatusByCloid(String address, String cloid) {
         return queryOrderStatusByCloid(address, Cloid.fromStr(cloid));
     }
 
@@ -1922,7 +1922,7 @@ public class Info {
         if (nameToCoinCache.isEmpty()) {
             try {
                 loadMetaCache();
-                SpotMeta spotMeta = loadSpotMetaCache();
+                SpotMetaResponse spotMeta = loadSpotMetaCache();
                 buildSpotCoinMappingCache(spotMeta);
             } catch (Exception e) {
                 throw new HypeError("Failed to load name_to_coin mapping: " + e.getMessage() +
@@ -2170,8 +2170,8 @@ public class Info {
      *
      * @return List of per-DEX metadata (one entry per DEX)
      */
-    public List<Meta> queryAllPerpMetas() {
-        return JSONUtil.toList(postInfo(payload("allPerpMetas")), Meta.class);
+    public List<MetaResponse> queryAllPerpMetas() {
+        return JSONUtil.toList(postInfo(payload("allPerpMetas")), MetaResponse.class);
     }
 
     /**

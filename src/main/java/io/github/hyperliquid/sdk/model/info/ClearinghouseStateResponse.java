@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Perpetual clearinghouse state encapsulation (account and position overview)
  */
-public class ClearinghouseState {
+public class ClearinghouseStateResponse {
     /**
      * List of position information for each asset
      */
@@ -487,7 +487,7 @@ public class ClearinghouseState {
 
     @Override
     public String toString() {
-        return "ClearinghouseState{" +
+        return "ClearinghouseStateResponse{" +
                 "assetPositions=" + assetPositions +
                 ", crossMaintenanceMarginUsed='" + crossMaintenanceMarginUsed + '\'' +
                 ", crossMarginSummary=" + crossMarginSummary +

@@ -2,7 +2,7 @@ package io.github.hyperliquid.sdk.examples.info;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Info;
-import io.github.hyperliquid.sdk.model.info.SpotMetaAndAssetCtxs;
+import io.github.hyperliquid.sdk.model.info.SpotMetaAndAssetCtxsResponse;
 
 public class InfoAdvancedExample {
     public static void main(String[] args) {
@@ -14,7 +14,7 @@ public class InfoAdvancedExample {
         HyperliquidClient client = HyperliquidClient.builder().testNetUrl().build();
         Info info = client.getInfo();
 
-        SpotMetaAndAssetCtxs spotMetaAndAssetCtxs = info.querySpotMetaAndAssetCtxs();
+        SpotMetaAndAssetCtxsResponse spotMetaAndAssetCtxs = info.querySpotMetaAndAssetCtxs();
         System.out.println(spotMetaAndAssetCtxs.getSpotMeta().getUniverse().size());
         System.out.println(info.queryFundingHistory("ETH", System.currentTimeMillis() - 3_600_000L, (Long) null));
         System.out.println(info.queryUserNonFundingLedgerUpdates(user, System.currentTimeMillis() - 3_600_000L, (Long) null));
