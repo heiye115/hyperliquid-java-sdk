@@ -1,6 +1,9 @@
 package io.github.hyperliquid.sdk.model.order;
 
 import tools.jackson.databind.JsonNode;
+import io.github.hyperliquid.sdk.error.HypeError;
+
+import java.util.Set;
 
 /**
  * Response model for {@link io.github.hyperliquid.sdk.apis.Exchange#modifyOrder(ModifyOrderRequest)} and
@@ -39,6 +42,90 @@ public class ModifyOrderResponse {
     public void setResponse(JsonNode response) {
         this.response = response;
     }
+
+    /**
+     * @return true when the action succeeded and every batch entry was accepted
+     */
+    public boolean isSuccess() {
+        if (!"ok".equalsIgnoreCase(status) || response == null || response.isNull()) {
+            return false;
+        }
+        if ("default".equals(response.path("type").asString())) {
+            return true;
+        }
+        JsonNode statuses = response.path("data").path("statuses");
+        if (!statuses.isArray() || statuses.isEmpty()) {
+            return false;
+        }
+        for (JsonNode item : statuses) {
+            if (isErrorStatus(item)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @return first batch-entry error, or null when successful
+     */
+    public String getFirstError() {
+        if (response == null || response.isNull()) {
+            return null;
+        }
+        JsonNode statuses = response.path("data").path("statuses");
+        if (!statuses.isArray()) {
+            return null;
+        }
+        for (JsonNode item : statuses) {
+            if (!isErrorStatus(item)) {
+                continue;
+            }
+            JsonNode error = item.get("error");
+            if (error != null && !error.isNull()) {
+                return error.asString();
+            }
+            if (item.isTextual()) {
+                return item.asString();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Throws when the top-level action or any batch entry failed.
+     */
+    public void requireSuccess() {
+        if (!"ok".equalsIgnoreCase(status)) {
+            throw new HypeError("Exchange returned modify status " + status
+                    + (getFirstError() == null ? "" : ": " + getFirstError()));
+        }
+        String error = getFirstError();
+        if (error != null) {
+            throw new HypeError("Modify rejected: " + error);
+        }
+        if (response == null || response.isNull()
+                || (!"default".equals(response.path("type").asString())
+                    && response.path("data").path("statuses").isEmpty())) {
+            throw new HypeError("Exchange returned no modify status.");
+        }
+    }
+
+    private static boolean isErrorStatus(JsonNode item) {
+        if (item == null || item.isNull()) {
+            return true;
+        }
+        if (item.has("error") && !item.get("error").isNull()) {
+            return true;
+        }
+        if (item.isTextual()) {
+            return !ACCEPTED_STATUSES.contains(item.asString());
+        }
+        return !item.has("resting") && !item.has("filled");
+    }
+
+    private static final Set<String> ACCEPTED_STATUSES = Set.of(
+            "success", "waitingForTrigger", "waitingForFill"
+    );
 
     @Override
     public String toString() {

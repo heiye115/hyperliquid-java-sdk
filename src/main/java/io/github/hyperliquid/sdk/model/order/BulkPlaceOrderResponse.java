@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Set;
 import io.github.hyperliquid.sdk.error.HypeError;
 
 /**
@@ -99,9 +100,18 @@ public class BulkPlaceOrderResponse {
         if (item == null || item.isNull()) {
             return true;
         }
-        return (item.has("error") && !item.get("error").isNull())
-                || (item.isTextual() && !"success".equalsIgnoreCase(item.asString()));
+        if (item.has("error") && !item.get("error").isNull()) {
+            return true;
+        }
+        if (item.isTextual()) {
+            return !ACCEPTED_STATUSES.contains(item.asString());
+        }
+        return !item.has("resting") && !item.has("filled") && !item.has("waiting");
     }
+
+    private static final Set<String> ACCEPTED_STATUSES = Set.of(
+            "waitingForTrigger", "waitingForFill"
+    );
 
     private List<JsonNode> statuses() {
         if (response == null || response.getData() == null || response.getData().getStatuses() == null) {

@@ -50,6 +50,27 @@
 加调用方指定的滑点价格。`PlaceOrderRequest.trigger(...)` 使用官方
 trigger、TP/SL 和 reduce-only 字段。
 
+### 订单响应语义
+
+`isSuccess()` 和 `requireSuccess()` 接受以下官方订单状态：
+
+| 状态 | 含义 |
+|---|---|
+| `resting` | 订单已接受并挂在订单簿 |
+| `filled` | IOC/限价单已立即成交 |
+| `waitingForTrigger` | 触发单已接受，等待触发价 |
+| `waitingForFill` | 分组 TP/SL 子单等待父单成交 |
+| `error` | 该子单被拒绝 |
+
+Hyperliquid 对部分触发单也可能返回 `resting`。裸字符串状态同样会被接受。
+只要存在 `error` 子状态就应视为拒绝；不能只根据 HTTP 200 或顶层
+`status=ok` 判断成功。
+
+TP/SL 方向遵循 Hyperliquid 的 side 语义。保护多仓时，用 `SELL + TP` 放在开仓价
+上方，`SELL + SL` 放在开仓价下方；保护空仓时，用 `BUY + TP` 放在开仓价下方，
+`BUY + SL` 放在开仓价上方。因此，市场上方的独立 stop-buy 应写成
+`BUY + SL`，不是 `BUY + TP`。
+
 ## 杠杆、保证金与 Vault
 
 | 方法 | 说明 |

@@ -795,7 +795,9 @@ public class Exchange {
         action.put("type", "batchModify");
         action.put("modifies", actions);
         JsonNode jsonNode = postAction(action, expiresAfter);
-        return JSONUtil.convertValue(jsonNode, ModifyOrderResponse.class);
+        ModifyOrderResponse response = JSONUtil.convertValue(jsonNode, ModifyOrderResponse.class);
+        response.requireSuccess();
+        return response;
     }
 
     /**

@@ -50,6 +50,27 @@ Maps to Hyperliquid `POST /exchange`. Obtain the instance with
 an IOC limit order with a caller-selected price. `PlaceOrderRequest.trigger(...)`
 uses the official trigger, TP/SL, and reduce-only fields.
 
+### Order response semantics
+
+`isSuccess()` and `requireSuccess()` accept the official order states:
+
+| State | Meaning |
+|---|---|
+| `resting` | The order is accepted and rests on the book |
+| `filled` | The IOC/limit order matched immediately |
+| `waitingForTrigger` | A trigger order is accepted and waits for its trigger price |
+| `waitingForFill` | A grouped TP/SL child waits for its parent entry to fill |
+| `error` | This child order was rejected |
+
+Hyperliquid can return `resting` even for some accepted trigger orders. Bare
+string states are also accepted. Treat any `error` entry as a rejection; do not
+infer success only from HTTP 200 or top-level `status=ok`.
+
+TP/SL direction follows Hyperliquid's side semantics. For example, to protect a
+long position, use `SELL + TP` above the entry price and `SELL + SL` below it.
+For a short position, use `BUY + TP` below and `BUY + SL` above. A standalone
+stop-buy above market is therefore `BUY + SL`, not `BUY + TP`.
+
 ## Leverage, margin, and vaults
 
 | Method | Description |

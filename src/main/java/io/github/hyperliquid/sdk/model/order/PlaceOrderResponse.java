@@ -1,8 +1,10 @@
 package io.github.hyperliquid.sdk.model.order;
 
 import io.github.hyperliquid.sdk.error.HypeError;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * PlaceOrderResponse response encapsulation (contains resting/filled/error status)
@@ -49,12 +51,26 @@ public class PlaceOrderResponse {
             if (item.getError() != null && !item.getError().isBlank()) {
                 return false;
             }
-            if (item.getResting() == null && item.getFilled() == null) {
+            if (!isAcceptedStatus(item)) {
                 return false;
             }
         }
         return !statuses.isEmpty();
     }
+
+    private static boolean isAcceptedStatus(Statuses item) {
+        if (item == null) {
+            return false;
+        }
+        return item.getResting() != null
+                || item.getFilled() != null
+                || (item.getWaiting() != null
+                    && ACCEPTED_WAITING_STATUSES.contains(item.getWaiting()));
+    }
+
+    private static final Set<String> ACCEPTED_WAITING_STATUSES = Set.of(
+            "waitingForTrigger", "waitingForFill"
+    );
 
     /**
      * Returns the first order-level error text, if present.
@@ -155,9 +171,24 @@ public class PlaceOrderResponse {
          */
         private Filled filled;
         /**
+         * Accepted trigger order status (e.g. waitingForTrigger).
+         */
+        private String waiting;
+        /**
          * Error description (if any)
          */
         private String error;
+
+        /**
+         * Creates a trigger-order status returned as a bare JSON string.
+         */
+        @JsonCreator
+        public Statuses(String waiting) {
+            this.waiting = waiting;
+        }
+
+        public Statuses() {
+        }
 
         public Resting getResting() {
             return resting;
@@ -173,6 +204,10 @@ public class PlaceOrderResponse {
 
         public void setFilled(Filled filled) {
             this.filled = filled;
+        }
+
+        public String getWaiting() {
+            return waiting;
         }
 
         public String getError() {
