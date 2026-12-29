@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.websocket;
+
+import io.github.hyperliquid.sdk.*;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -28,7 +30,7 @@ import java.util.Map;
  * </p>
  */
 @Disabled("manual long-running WebSocket suite; tests intentionally wait up to 10 minutes")
-public class WebsocketTest {
+public class WebSocketMarketDataSubscriptionTest {
 
     public static void main(String[] args) throws JacksonException {
         // Note: WebSocket subscription does not require private key, only subscribes to

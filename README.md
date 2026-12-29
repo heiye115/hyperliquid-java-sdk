@@ -297,6 +297,19 @@ Order methods return `PlaceOrderResponse` / `BulkPlaceOrderResponse`; other
 actions return `ExchangeActionResponse`. The raw escape hatch is
 `postInfo` on `Info` and `postAction` on `Exchange`.
 
+**Builder Codes:**
+
+```java
+exchange.approveBuilderFee(builderAddress, "0.001");
+PlaceOrderResponse response = exchange.placeOrder(
+        request,
+        PlaceOrderOptions.of(new BuilderFee(builderAddress, 10))
+);
+```
+
+`BuilderFee.fee` is in tenths of basis points (`10` is `1 bp`). See
+`BuilderFeeOrderExample` for the complete flow.
+
 
 `BASIC` is the default and logs endpoint/status/duration only. `FULL` is opt-in
 and logs complete bodies at DEBUG level. Private keys are never logged in any mode.
@@ -351,10 +364,10 @@ export HYPERLIQUID_TEST_PRIVATE_KEY="0xYourTestnetPrivateKey"
 mvn test
 ```
 
-`HyperliquidClientTest`, `TestnetInfoIntegrationTest`,
-`TestnetWebSocketIntegrationTest`, and `TestnetExchangeIntegrationTest` run live
-testnet checks when this variable is set and are skipped otherwise. `OrderTest` and
-`WebsocketTest` are manual suites; they are disabled by default because they create
+`LiveInfoApiTest`, `LiveInfoAdvancedIntegrationTest`,
+`LiveWebSocketSubscriptionIntegrationTest`, and `LiveExchangeActionIntegrationTest` run live
+testnet checks when this variable is set and are skipped otherwise. `LiveOrderLifecycleTest` and
+`WebSocketMarketDataSubscriptionTest` are manual suites; they are disabled by default because they create
 long-running subscriptions or submit orders.
 
 ### Security scanning

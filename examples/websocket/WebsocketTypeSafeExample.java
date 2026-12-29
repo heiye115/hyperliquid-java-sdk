@@ -15,7 +15,7 @@ import io.github.hyperliquid.sdk.model.subscription.UserFillsSubscription;
 import io.github.hyperliquid.sdk.model.subscription.UserFundingsSub;
 import io.github.hyperliquid.sdk.model.subscription.UserLedgerUpdateSub;
 import io.github.hyperliquid.sdk.model.subscription.WebData3Subscription;
-import io.github.hyperliquid.sdk.websocket.WsCompression;
+import io.github.hyperliquid.sdk.utils.WsCompression;
 import tools.jackson.databind.JsonNode;
 
 import java.util.Map;

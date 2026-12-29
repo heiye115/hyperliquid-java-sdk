@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.api.exchange;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
@@ -31,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Offline request/signing tests for the 0.3.0 Exchange actions.
  */
-class ExchangeNewActionsTest {
+class StakingTransferActionTest {
 
     private static final String PRIVATE_KEY =
             "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

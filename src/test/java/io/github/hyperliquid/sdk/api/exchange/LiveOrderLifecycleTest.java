@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.api.exchange;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.order.*;
@@ -17,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Manual live-trading suite for the protocol-level order API.
  */
 @Disabled("manual live-trading suite; requires HYPERLIQUID_TEST_PRIVATE_KEY and funded testnet account")
-public class OrderTest {
+public class LiveOrderLifecycleTest {
     private final String privateKey = System.getenv("HYPERLIQUID_TEST_PRIVATE_KEY");
     private final HyperliquidClient client = HyperliquidClient.builder()
             .testNetUrl()

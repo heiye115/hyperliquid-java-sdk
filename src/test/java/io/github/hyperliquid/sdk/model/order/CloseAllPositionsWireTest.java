@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.model.order;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.model.order.InstrumentType;
 import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
@@ -28,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * value, not a double, must drive the closing size while the signed wire keeps
  * canonical trailing-zero stripping.
  */
-public class BigDecimalCloseMigrationTest {
+public class CloseAllPositionsWireTest {
 
     private static final String PRIVATE_KEY =
             "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

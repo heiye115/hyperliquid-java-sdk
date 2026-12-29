@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.api.exchange;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
@@ -38,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Offline tests for tracked modifications and wire-value normalization.
  */
-public class ModifyOrderTrackingTest {
+public class ModifyOrderActionTest {
 
     private static final String PRIVATE_KEY =
             "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

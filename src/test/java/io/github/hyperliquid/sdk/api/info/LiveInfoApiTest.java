@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.api.info;
+
+import io.github.hyperliquid.sdk.*;
 
 import tools.jackson.databind.JsonNode;
 import io.github.hyperliquid.sdk.apis.Info;
@@ -24,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Includes: successful call validation, return structure assertions, error
  * handling, and log output verification.
  */
-public class HyperliquidClientTest {
+public class LiveInfoApiTest {
 
     /**
      * Client under test

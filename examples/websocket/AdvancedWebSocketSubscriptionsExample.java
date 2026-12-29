@@ -5,15 +5,15 @@ import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.subscription.FastAssetCtxsSubscription;
 import io.github.hyperliquid.sdk.model.subscription.L2Subscription;
 import io.github.hyperliquid.sdk.model.subscription.WebData3Subscription;
-import io.github.hyperliquid.sdk.websocket.WsCompression;
+import io.github.hyperliquid.sdk.utils.WsCompression;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Demonstrates the WebSocket subscriptions added in 0.3.0.
+ * Demonstrates advanced WebSocket subscriptions.
  * Set HYPERLIQUID_TEST_PRIVATE_KEY for the user-scoped subscriptions; otherwise
  * only the public subscriptions run. Uses testnet.
  */
-public class WebsocketNewSubscriptionsExample {
+public class AdvancedWebSocketSubscriptionsExample {
 
     public static void main(String[] args) throws InterruptedException {
         String privateKey = System.getenv("HYPERLIQUID_TEST_PRIVATE_KEY");

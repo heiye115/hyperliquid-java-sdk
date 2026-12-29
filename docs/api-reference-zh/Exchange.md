@@ -100,3 +100,26 @@ JsonNode rawActionWithExpiry = exchange.postAction(action, expiresAfterMs);
 ```
 
 它会签名并提交原始 Map，不做 typed 解析。存在 typed 方法时应优先使用。
+
+## Builder Codes
+
+Builder fee 是 action 级配置，不是全局配置。订单携带 builder fee 前，用户必须先授权：
+
+```java
+exchange.approveBuilderFee(builderAddress, "0.001");
+```
+
+然后附加 fee：
+
+```java
+PlaceOrderOptions options = PlaceOrderOptions.of(new BuilderFee(builderAddress, 10));
+PlaceOrderResponse response = exchange.placeOrder(request, options);
+
+BulkPlaceOrderRequest bulk = BulkPlaceOrderRequest.of(orders)
+        .withBuilderFee(new BuilderFee(builderAddress, 10));
+BulkPlaceOrderResponse bulkResponse = exchange.placeOrders(bulk);
+```
+
+`BuilderFee.fee` 的单位是 tenths of basis points：`10` 表示 `1 bp`。
+`approveBuilderFee(..., maxFeeRate)` 则使用小数字符串，例如 `0.001`。
+授权 action 必须由主钱包签名。

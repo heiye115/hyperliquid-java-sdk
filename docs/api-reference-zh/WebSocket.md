@@ -122,7 +122,7 @@
 其字节是 **raw DEFLATE** 流（RFC 1951，没有 zlib/gzip 包装）。解码方式：
 
 ```java
-import io.github.hyperliquid.sdk.websocket.WsCompression;
+import io.github.hyperliquid.sdk.utils.WsCompression;
 
 info.subscribeWithHandle(FastAssetCtxsSubscription.of(), msg -> {
     tools.jackson.databind.JsonNode data =

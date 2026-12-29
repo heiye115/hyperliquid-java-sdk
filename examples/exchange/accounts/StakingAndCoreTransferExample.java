@@ -7,10 +7,10 @@ import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.utils.HypeError;
 
 /**
- * Demonstrates the Exchange actions added in 0.3.0.
+ * Demonstrates staking and Core transfer actions.
  * Requires HYPERLIQUID_TEST_PRIVATE_KEY; uses testnet.
  */
-public class NewExchangeActionsExample {
+public class StakingAndCoreTransferExample {
 
     public static void main(String[] args) {
         String privateKey = System.getenv("HYPERLIQUID_TEST_PRIVATE_KEY");

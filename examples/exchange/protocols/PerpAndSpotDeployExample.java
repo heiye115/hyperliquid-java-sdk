@@ -1,5 +1,5 @@
 
-package io.github.hyperliquid.sdk.examples.protocols;
+package io.github.hyperliquid.sdk.examples.exchange.protocols;
 
 import io.github.hyperliquid.sdk.model.deploy.SpotDeployRegisterTokenRequest;
 

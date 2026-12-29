@@ -7,10 +7,10 @@ import io.github.hyperliquid.sdk.model.info.*;
 import java.util.List;
 
 /**
- * Demonstrates the Info endpoints added in 0.3.0.
+ * Demonstrates advanced Info query endpoints.
  * Read-only; no private key required. Uses testnet by default.
  */
-public class InfoNewEndpointsExample {
+public class AdvancedInfoQueriesExample {
 
     public static void main(String[] args) {
         try (HyperliquidClient client = HyperliquidClient.builder()

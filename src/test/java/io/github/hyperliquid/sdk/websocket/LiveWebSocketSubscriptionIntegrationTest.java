@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.websocket;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.subscription.*;
@@ -18,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Gated by {@code HYPERLIQUID_TEST_PRIVATE_KEY}.
  * </p>
  */
-class TestnetWebSocketIntegrationTest {
+class LiveWebSocketSubscriptionIntegrationTest {
 
     @Test
     void newSubscriptionsReceiveDataOrRegister() throws Exception {

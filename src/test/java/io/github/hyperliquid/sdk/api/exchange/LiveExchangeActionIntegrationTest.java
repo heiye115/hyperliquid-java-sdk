@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.api.exchange;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
@@ -20,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code NotSentHypeError}).
  * </p>
  */
-class TestnetExchangeIntegrationTest {
+class LiveExchangeActionIntegrationTest {
 
     private static HyperliquidClient client;
     private static Exchange exchange;

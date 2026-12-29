@@ -1691,7 +1691,7 @@ public class Info {
      * This is a convenience wrapper over {@link #subscribeWithHandle(Subscription, WebsocketManager.MessageCallback)}
      * that extracts {@code data} and converts it to the requested type. It is not
      * suitable for compressed payloads ({@code fastAssetCtxs}, {@code l2} diffs,
-     * {@code pac}, {@code sac}); use {@link io.github.hyperliquid.sdk.websocket.WsCompression}
+     * {@code pac}, {@code sac}); use {@link io.github.hyperliquid.sdk.utils.WsCompression}
      * for those.
      * </p>
      *

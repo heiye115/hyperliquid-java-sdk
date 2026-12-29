@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.error;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
@@ -26,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Offline tests for argument validation, error normalization and resource
  * contracts. These tests deliberately do not touch Hyperliquid endpoints.
  */
-public class CoreValidationTest {
+public class HttpAndValidationErrorTest {
 
     @Test
     void cloidAccepts128BitHexOnly() {

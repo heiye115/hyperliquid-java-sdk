@@ -3,6 +3,7 @@ package io.github.hyperliquid.sdk.model.order;
 import io.github.hyperliquid.sdk.utils.HypeError;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Protocol-level bulk order action.
@@ -10,7 +11,7 @@ import java.util.List;
  * @param orders           fully specified orders
  * @param grouping         official string grouping, or null for {@code na}
  * @param priorityGrouping optional gossip priority grouping; cannot be combined with {@code grouping}
- * @param builderFee       optional builder fee
+ * @param builderFee       optional builder fee in tenths of basis points
  */
 public record BulkPlaceOrderRequest(
         List<PlaceOrderRequest> orders,
@@ -22,7 +23,7 @@ public record BulkPlaceOrderRequest(
         if (orders == null || orders.isEmpty()) {
             throw new HypeError("BulkPlaceOrderRequest.orders cannot be null or empty.");
         }
-        if (orders.contains(null)) {
+        if (orders.stream().anyMatch(Objects::isNull)) {
             throw new HypeError("BulkPlaceOrderRequest.orders cannot contain null entries.");
         }
         orders = List.copyOf(orders);

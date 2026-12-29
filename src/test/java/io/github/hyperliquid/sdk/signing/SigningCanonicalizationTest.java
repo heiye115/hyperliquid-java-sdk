@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.signing;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.utils.Signing;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * exist"). See https://github.com/nktkas/hyperliquid UnsignedDecimal transform
  * and the npm "hyperliquid" package's normalizeTrailingZeros for reference.
  */
-public class SigningTrailingZerosTest {
+public class SigningCanonicalizationTest {
 
     private static Map<String, Object> twapAction(String sz) {
         Map<String, Object> twap = new LinkedHashMap<>();

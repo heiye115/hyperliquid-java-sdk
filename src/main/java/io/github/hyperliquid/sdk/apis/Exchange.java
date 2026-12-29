@@ -1251,8 +1251,8 @@ public class Exchange {
     /**
      * Approve a maximum fee rate for a builder (requires user signature).
      *
-     * @param builder    Builder wallet address (0x prefix)
-     * @param maxFeeRate Allowed maximum fee rate as a decimal string
+     *  builder    Builder wallet address (0x prefix)
+     *  maxFeeRate allowed maximum fee rate as a decimal string; signed by the main wallet
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */

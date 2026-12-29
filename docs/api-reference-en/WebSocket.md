@@ -124,7 +124,7 @@ base64 string whose bytes are a **raw DEFLATE** stream (RFC 1951, no zlib/gzip
 wrapper). Decode with:
 
 ```java
-import io.github.hyperliquid.sdk.websocket.WsCompression;
+import io.github.hyperliquid.sdk.utils.WsCompression;
 
 info.subscribeWithHandle(FastAssetCtxsSubscription.of(), msg -> {
     tools.jackson.databind.JsonNode data =

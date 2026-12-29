@@ -1,4 +1,4 @@
-package io.github.hyperliquid.sdk.websocket;
+package io.github.hyperliquid.sdk.utils;
 
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;

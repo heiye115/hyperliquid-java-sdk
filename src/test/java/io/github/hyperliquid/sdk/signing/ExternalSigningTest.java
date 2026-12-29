@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.signing;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.model.approve.ApproveAgentSignRequest;
 import io.github.hyperliquid.sdk.model.sign.SignRequest;

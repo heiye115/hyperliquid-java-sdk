@@ -1,4 +1,4 @@
-package io.github.hyperliquid.sdk.examples.general;
+package io.github.hyperliquid.sdk.examples.exchange.general;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;

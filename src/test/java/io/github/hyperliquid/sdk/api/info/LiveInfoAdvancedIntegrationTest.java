@@ -1,4 +1,6 @@
-package io.github.hyperliquid.sdk;
+package io.github.hyperliquid.sdk.api.info;
+
+import io.github.hyperliquid.sdk.*;
 
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.info.*;
@@ -18,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Gated by {@code HYPERLIQUID_TEST_PRIVATE_KEY}. Read-only calls only.
  * </p>
  */
-class TestnetInfoIntegrationTest {
+class LiveInfoAdvancedIntegrationTest {
 
     private static HyperliquidClient client;
     private static Info info;

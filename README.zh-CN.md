@@ -287,6 +287,19 @@ IOC 批量动作。部分平仓、限价平仓和追踪止损属于业务层或�
 返回 `ExchangeActionResponse`。raw escape hatch 是 `Info.postInfo` 和
 `Exchange.postAction`。
 
+**Builder Codes：**
+
+```java
+exchange.approveBuilderFee(builderAddress, "0.001");
+PlaceOrderResponse response = exchange.placeOrder(
+        request,
+        PlaceOrderOptions.of(new BuilderFee(builderAddress, 10))
+);
+```
+
+`BuilderFee.fee` 的单位是 tenths of basis points（`10` 表示 `1 bp`）。
+完整流程见 `BuilderFeeOrderExample`。
+
 ### 实时数据 (WebSocket)
 
 订阅实时数据流。`WebsocketManager` 会自动处理连接稳定性。
@@ -338,9 +351,9 @@ export HYPERLIQUID_TEST_PRIVATE_KEY="0x您的测试网私钥"
 mvn test
 ```
 
-`HyperliquidClientTest`、`TestnetInfoIntegrationTest`、`TestnetWebSocketIntegrationTest`、
-`TestnetExchangeIntegrationTest` 在设置了该环境变量时运行 testnet 实测，否则跳过。
-`OrderTest` 和 `WebsocketTest` 是手动套件，默认禁用（会创建长连接或提交订单）。
+`LiveInfoApiTest`、`LiveInfoAdvancedIntegrationTest`、`LiveWebSocketSubscriptionIntegrationTest`、
+`LiveExchangeActionIntegrationTest` 在设置了该环境变量时运行 testnet 实测，否则跳过。
+`LiveOrderLifecycleTest` 和 `WebSocketMarketDataSubscriptionTest` 是手动套件，默认禁用（会创建长连接或提交订单）。
 
 ### 安全扫描
 
