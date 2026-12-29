@@ -406,7 +406,9 @@ mvn test
 mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 ```
 
-`security` profile 运行 OWASP dependency-check，CVSS >= 7 时失败。普通构建不会触发漏洞扫描。
+`security` profile 运行 OWASP dependency-check，CVSS >= 7 时失败。普通构建不会触发漏洞扫描，
+但若依赖图中出现 `io.vertx:*`、Jackson 2.x 解析器 jar（`jackson-core`/`jackson-databind`）
+或 `org.connid:*` 会直接构建失败（enforcer `bannedDependencies` 守卫，见 CHANGELOG 0.3.0 Security）。
 
 ### 发布产物
 

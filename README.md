@@ -416,7 +416,10 @@ mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 ```
 
 The `security` profile runs OWASP dependency-check and fails on CVSS >= 7. The
-normal build has no vulnerability-scanning side effects.
+normal build has no vulnerability-scanning side effects. Every normal build also
+fails if the resolved graph ever contains `io.vertx:*`, Jackson 2.x parser jars
+(`com.fasterxml.jackson.core:jackson-core`/`jackson-databind`), or `org.connid:*`
+(enforcer `bannedDependencies` guard — see CHANGELOG 0.3.0 Security).
 
 ### Release artifacts
 

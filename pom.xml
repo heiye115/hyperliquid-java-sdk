@@ -132,13 +132,22 @@
             <artifactId>crypto</artifactId>
             <version>${web3j.version}</version>
             <exclusions>
+                <!-- Jackson 2.x parser jars are CVE-carrying (see CHANGELOG 0.3.0) and
+                     unused: the SDK itself uses tools.jackson 3.x. -->
                 <exclusion>
-                    <artifactId>jackson-databind</artifactId>
                     <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>*</artifactId>
                 </exclusion>
+                <!-- tuweni-bytes pulls vertx-core 5.1.6 (19 CVEs listed for 0.2.26 on
+                     mvnrepository); web3j does not need it at runtime. -->
                 <exclusion>
-                    <artifactId>vertx-core</artifactId>
                     <groupId>io.vertx</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <!-- Junk transitives of tuweni-bytes, unused at runtime. -->
+                <exclusion>
+                    <groupId>org.connid</groupId>
+                    <artifactId>*</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
@@ -228,6 +237,20 @@
                                 <requireMavenVersion>
                                     <version>[3.9,)</version>
                                 </requireMavenVersion>
+                                <!-- Hard guarantee for SDK consumers: the resolved graph must
+                                     never contain the CVE-carrying artifacts reported for 0.2.26
+                                     (Vert.x 5.1.6 + Jackson 2.x parser jars via
+                                     web3j:crypto -> tuweni-bytes) or tuweni junk transitives. -->
+                                <bannedDependencies>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>io.vertx:*</exclude>
+                                        <exclude>com.fasterxml.jackson.core:jackson-core</exclude>
+                                        <exclude>com.fasterxml.jackson.core:jackson-databind</exclude>
+                                        <exclude>org.connid:*</exclude>
+                                    </excludes>
+                                    <message>The resolved dependency graph contains banned artifacts. The SDK must not ship Vert.x, Jackson 2.x parser jars, or ConnId transitives (see CHANGELOG 0.3.0 security notes).</message>
+                                </bannedDependencies>
                             </rules>
                         </configuration>
                     </execution>

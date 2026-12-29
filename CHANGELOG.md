@@ -126,6 +126,38 @@ Javadoc 3.12.0, Source 3.5.0, Central Publishing 0.12.0). Added
 `maven-enforcer-plugin`, `project.build.outputTimestamp`, and a `security`
 profile with OWASP dependency-check (NVD API key recommended).
 
+### Security
+
+mvnrepository reports 19 CVEs for 0.2.26, resolved through
+`org.web3j:crypto 6.1.0 → io.consensys.tuweni:tuweni-bytes 2.8.0 → io.vertx:vertx-core 5.1.6 → com.fasterxml.jackson.core:jackson-core 2.21.5`
+(Vert.x HTTP/gRPC/client CVEs plus jackson-core DoS CVEs). Two facts matter:
+
+1. **mvnrepository's resolver does not honor POM exclusions** (its own footnote:
+   *"exclusions and dependency management in your project can change the result"*).
+   The published 0.2.26 POM already excluded `io.vertx:vertx-core` from
+   `org.web3j:crypto`, so a standard Maven consumer of 0.2.26 never resolved
+   vertx-core or the jackson 2.x parser jars.
+2. Regardless, 0.3.0 hardens the shipped graph further:
+   - `org.web3j:crypto` upgraded 6.1.0 → **6.2.0**.
+   - Transitive exclusions widened: `com.fasterxml.jackson.core:*`,
+     `io.vertx:*`, and `org.connid:*` (junk runtime transitives of
+     `tuweni-bytes` that are unused at runtime) are now removed from the
+     resolved graph of every consumer.
+   - A build-time `bannedDependencies` enforcer rule now **fails the build** if
+     `io.vertx:*`, `com.fasterxml.jackson.core:jackson-core`,
+     `com.fasterxml.jackson.core:jackson-databind`, or `org.connid:*` ever
+     reappear in the resolved graph, so this cannot regress silently.
+   - The jackson-core CVEs (CVE-2026-89425 / 89407 / 68498) affect jackson-core
+     **2.21.x**; the SDK ships `tools.jackson.core:jackson-core` **3.3.1**, a
+     different artifact line.
+   - tuweni-bytes 2.8.0 is the latest release; web3j 6.2.0 pins it as `runtime`.
+
+Result: the 0.3.0 resolved graph contains **zero** artifacts from the reported
+CVE chain. OSV reports no known vulnerabilities for any artifact shipped in the
+0.3.0 runtime graph (Vert.x 5.1.6 was included in the same query as a control
+and does match, confirming the check works).
+
+
 ### Migration notes
 
 - **Info names:** remove `query` prefixes and use the official type name.
