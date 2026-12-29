@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Deployer limits for a venue ({@code outcomeDeployerLimits} endpoint).
  */
-public class OutcomeDeployerLimits {
+public class OutcomeDeployerLimitsResponse {
 
     @JsonProperty("nDailyOutcomesRemaining")
     private Integer nDailyOutcomesRemaining;
@@ -31,7 +31,7 @@ public class OutcomeDeployerLimits {
 
     @Override
     public String toString() {
-        return "OutcomeDeployerLimits{nDailyOutcomesRemaining=" + nDailyOutcomesRemaining
+        return "OutcomeDeployerLimitsResponse{nDailyOutcomesRemaining=" + nDailyOutcomesRemaining
                 + ", nActiveOutcomesRemaining=" + nActiveOutcomesRemaining + '}';
     }
 }

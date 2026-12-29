@@ -6,7 +6,7 @@ import java.util.List;
  * Vault details including followers and configuration
  * ({@code vaultDetails} endpoint).
  */
-public class VaultDetails {
+public class VaultDetailsResponse {
 
     /**
      * Vault name.
@@ -205,7 +205,7 @@ public class VaultDetails {
 
     @Override
     public String toString() {
-        return "VaultDetails{name='" + name + "', vaultAddress='" + vaultAddress + "', leader='" + leader
+        return "VaultDetailsResponse{name='" + name + "', vaultAddress='" + vaultAddress + "', leader='" + leader
                 + "', description='" + description + "', portfolio=" + portfolio + ", apr=" + apr
                 + ", leaderFraction=" + leaderFraction + ", leaderCommission=" + leaderCommission
                 + ", followers=" + followers + ", followerState=" + followerState

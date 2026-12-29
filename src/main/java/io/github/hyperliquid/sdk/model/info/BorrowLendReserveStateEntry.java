@@ -20,7 +20,7 @@ public class BorrowLendReserveStateEntry {
      * Index 1: reserve state of the token.
      */
     @JsonProperty(index = 1)
-    private BorrowLendReserveState state;
+    private BorrowLendReserveStateResponse state;
 
     public int getToken() {
         return token;
@@ -30,11 +30,11 @@ public class BorrowLendReserveStateEntry {
         this.token = token;
     }
 
-    public BorrowLendReserveState getState() {
+    public BorrowLendReserveStateResponse getState() {
         return state;
     }
 
-    public void setState(BorrowLendReserveState state) {
+    public void setState(BorrowLendReserveStateResponse state) {
         this.state = state;
     }
 

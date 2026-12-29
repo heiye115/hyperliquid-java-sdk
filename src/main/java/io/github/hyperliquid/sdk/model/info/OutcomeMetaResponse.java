@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Outcome metadata ({@code outcomeMeta} endpoint).
  */
-public class OutcomeMeta {
+public class OutcomeMetaResponse {
 
     private List<OutcomeDeployer> deployers;
     private String feeScale;
@@ -46,7 +46,7 @@ public class OutcomeMeta {
 
     @Override
     public String toString() {
-        return "OutcomeMeta{deployers=" + deployers + ", feeScale='" + feeScale + "', outcomes=" + outcomes
+        return "OutcomeMetaResponse{deployers=" + deployers + ", feeScale='" + feeScale + "', outcomes=" + outcomes
                 + ", questions=" + questions + '}';
     }
 }

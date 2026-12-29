@@ -208,11 +208,11 @@ info.findLatestCandle("ETH", CandleInterval.MINUTE_1)
 
 ```java
 // 用户借贷持仓
-BorrowLendUserState borrowState = info.queryBorrowLendUserState("0x您的地址");
+BorrowLendUserStateResponse borrowState = info.queryBorrowLendUserState("0x您的地址");
 LOGGER.info("健康因子: {}", borrowState.getHealthFactor());
 
 // 单个代币的资金池状态（如 0 = USDC）
-BorrowLendReserveState reserve = info.queryBorrowLendReserveState(0);
+BorrowLendReserveStateResponse reserve = info.queryBorrowLendReserveState(0);
 LOGGER.info("USDC 借贷利率: {}", reserve.getBorrowYearlyRate());
 
 // 所有代币的资金池状态

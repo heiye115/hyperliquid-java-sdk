@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * A user's active asset data ({@code activeAssetData} endpoint).
  */
-public class ActiveAssetData {
+public class ActiveAssetDataResponse {
 
     private String user;
     private String coin;
@@ -64,7 +64,7 @@ public class ActiveAssetData {
 
     @Override
     public String toString() {
-        return "ActiveAssetData{user='" + user + "', coin='" + coin + "', leverage=" + leverage
+        return "ActiveAssetDataResponse{user='" + user + "', coin='" + coin + "', leverage=" + leverage
                 + ", maxTradeSzs=" + maxTradeSzs + ", availableToTrade=" + availableToTrade
                 + ", markPx='" + markPx + "'}";
     }

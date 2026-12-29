@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Builder-deployed perp DEX limits ({@code perpDexLimits} endpoint).
  */
-public class PerpDexLimits {
+public class PerpDexLimitsResponse {
 
     private String totalOiCap;
     private String oiSzCapPerPerp;
@@ -49,7 +49,7 @@ public class PerpDexLimits {
 
     @Override
     public String toString() {
-        return "PerpDexLimits{totalOiCap='" + totalOiCap + "', oiSzCapPerPerp='" + oiSzCapPerPerp
+        return "PerpDexLimitsResponse{totalOiCap='" + totalOiCap + "', oiSzCapPerPerp='" + oiSzCapPerPerp
                 + "', maxTransferNtl='" + maxTransferNtl + "', coinToOiCap=" + coinToOiCap + '}';
     }
 

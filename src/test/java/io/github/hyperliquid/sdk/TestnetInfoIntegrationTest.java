@@ -48,7 +48,7 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void userAuthStateAndActiveAssetData() {
-        UserAuthState auth = info.queryUserAuthState(address);
+        UserAuthStateResponse auth = info.queryUserAuthState(address);
         assertNotNull(auth);
         assertNotNull(info.queryActiveAssetData(address, "ETH"));
     }
@@ -59,7 +59,7 @@ class TestnetInfoIntegrationTest {
         assertFalse(metas.isEmpty());
         assertTrue(metas.stream().allMatch(m -> m.getUniverse() != null && !m.getUniverse().isEmpty()));
 
-        PerpAnnotation annotation = info.queryPerpAnnotation("birb:PENGU");
+        PerpAnnotationResponse annotation = info.queryPerpAnnotation("birb:PENGU");
         assertNotNull(annotation);
         assertNotNull(annotation.getCategory());
 
@@ -75,7 +75,7 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void dexLimitsOpenInterestCapAndPredictedFundings() {
-        PerpDexLimits limits = info.queryPerpDexLimits("test");
+        PerpDexLimitsResponse limits = info.queryPerpDexLimits("test");
         assertNotNull(limits);
         assertNotNull(limits.getTotalOiCap());
 
@@ -92,19 +92,19 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void tokenAndSpotPairAuction() {
-        TokenDetails usdc = info.queryTokenDetails("0xeb62eee3685fc4c43992febcd9e75443");
+        TokenDetailsResponse usdc = info.queryTokenDetails("0xeb62eee3685fc4c43992febcd9e75443");
         assertNotNull(usdc);
         assertEquals("USDC", usdc.getName());
         assertNotNull(usdc.getSzDecimals());
 
-        SpotPairDeployAuctionStatus auction = info.querySpotPairDeployAuctionStatus();
+        SpotPairDeployAuctionStatusResponse auction = info.querySpotPairDeployAuctionStatus();
         assertNotNull(auction);
         assertNotNull(auction.getStartTimeSeconds());
     }
 
     @Test
     void outcomeEndpoints() {
-        OutcomeMeta meta = info.queryOutcomeMeta();
+        OutcomeMetaResponse meta = info.queryOutcomeMeta();
         assertNotNull(meta);
         assertNotNull(meta.getOutcomes());
         assertFalse(meta.getOutcomes().isEmpty());
@@ -115,12 +115,12 @@ class TestnetInfoIntegrationTest {
         assertNotNull(templates.getFirst().getId());
         assertNotNull(templates.getFirst().getRole());
 
-        SettledOutcome settled = info.querySettledOutcome(20116);
+        SettledOutcomeResponse settled = info.querySettledOutcome(20116);
         assertNotNull(settled);
         assertNotNull(settled.getSpec());
         assertNotNull(settled.getSpec().getOutcome());
 
-        OutcomeDeployerLimits limits = info.queryOutcomeDeployerLimits("ao");
+        OutcomeDeployerLimitsResponse limits = info.queryOutcomeDeployerLimits("ao");
         assertNotNull(limits);
         assertNotNull(limits.getNDailyOutcomesRemaining());
     }

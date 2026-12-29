@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.info;
 /**
  * Referral state of a user ({@code referral} endpoint).
  */
-public class ReferralState {
+public class ReferralStateResponse {
 
     /**
      * Who referred this user.
@@ -85,7 +85,7 @@ public class ReferralState {
 
     @Override
     public String toString() {
-        return "ReferralState{referredBy=" + referredBy + ", cumVlm='" + cumVlm
+        return "ReferralStateResponse{referredBy=" + referredBy + ", cumVlm='" + cumVlm
                 + "', unclaimedRewards='" + unclaimedRewards + "', claimedRewards='" + claimedRewards
                 + "', builderRewards='" + builderRewards + "', referrerState=" + referrerState + '}';
     }

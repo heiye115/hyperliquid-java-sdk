@@ -25,7 +25,7 @@ is false. Obtain the instance with `HyperliquidClient.getInfo()`.
 | `List<Candle> queryCandleSnapshot(...)` | Candle snapshots |
 | `Candle queryCandleSnapshotLatest(...)` | Latest candle |
 | `Candle queryCandleSnapshotCurrent(...)` | Current candle |
-| `PerpDexStatus queryPerpDexStatus(String dex)` | Perp dex status |
+| `PerpDexStatusResponse queryPerpDexStatus(String dex)` | Perp dex status |
 | `List<PerpDex> queryPerpDexs()` | Available perp dexes |
 
 ## Account and position queries
@@ -40,8 +40,8 @@ is false. Obtain the instance with `HyperliquidClient.getInfo()`.
 | `OrderStatusResponse queryOrderStatus(String address, Long oid)` | Order status by OID |
 | `OrderStatusResponse queryOrderStatusByCloid(String address, Cloid cloid)` | Order status by cloid |
 | `List<UserFill> queryUserFills(...)` / `queryUserFillsByTime(...)` | Fills |
-| `UserFees queryUserFees(String address)` | Fee state |
-| `UserRateLimit queryUserRateLimit(String address)` | Rate-limit state |
+| `UserFeesResponse queryUserFees(String address)` | Fee state |
+| `UserRateLimitResponse queryUserRateLimit(String address)` | Rate-limit state |
 | `List<UserFundingEntry> queryUserFundingHistory(...)` | Funding history |
 | `List<PortfolioEntry> queryPortfolio(String address)` | Portfolio |
 
@@ -50,33 +50,33 @@ is false. Obtain the instance with `HyperliquidClient.getInfo()`.
 | Method | Description |
 |---|---|
 | `List<Delegation> queryDelegations(String user)` | Delegations |
-| `DelegatorSummary queryDelegatorSummary(String user, String validator)` | Delegator summary |
+| `DelegatorSummaryResponse queryDelegatorSummary(String user, String validator)` | Delegator summary |
 | `List<DelegatorReward> queryDelegatorRewards(String user)` | Rewards |
 | `List<DelegatorHistoryEntry> queryDelegatorHistory(String user)` | Reward history |
-| `VaultDetails queryVaultDetails(String vaultAddress, String user)` | Vault details |
+| `VaultDetailsResponse queryVaultDetails(String vaultAddress, String user)` | Vault details |
 | `List<VaultEquity> queryUserVaultEquities(String address)` | Vault equities |
-| `ReferralState queryReferral(String address)` | Referral state |
+| `ReferralStateResponse queryReferral(String address)` | Referral state |
 | `List<SubAccount> querySubAccounts(String address)` | Subaccounts |
 | `List<String> queryUserToMultiSigSigners(String address)` | Multisig signers |
-| `UserRole queryUserRole(String address)` | User role |
-| `UserAuthState queryUserAuthState(String address)` | API-wallet/auth state |
+| `UserRoleResponse queryUserRole(String address)` | User role |
+| `UserAuthStateResponse queryUserAuthState(String address)` | API-wallet/auth state |
 
 ## Advanced endpoints
 
 | Method | Description |
 |---|---|
-| `ActiveAssetData queryActiveAssetData(...)` | Active asset data |
-| `BorrowLendUserState queryBorrowLendUserState(String user)` | Borrow/lend user state |
-| `BorrowLendReserveState queryBorrowLendReserveState(int token)` | One reserve state |
+| `ActiveAssetDataResponse queryActiveAssetData(...)` | Active asset data |
+| `BorrowLendUserStateResponse queryBorrowLendUserState(String user)` | Borrow/lend user state |
+| `BorrowLendReserveStateResponse queryBorrowLendReserveState(int token)` | One reserve state |
 | `List<BorrowLendReserveStateEntry> queryAllBorrowLendReserveStates()` | All reserve states |
 | `List<PredictedFunding> queryPredictedFundings(String coin)` | Predicted funding |
 | `List<FundingHistory> queryFundingHistory(...)` | Funding history |
-| `DeployAuctionStatus queryPerpDeployAuctionStatus()` | Deploy auction |
-| `SpotDeployState querySpotDeployState(String address)` | Spot deploy state |
-| `SpotPairDeployAuctionStatus querySpotPairDeployAuctionStatus(String token)` | Spot pair auction |
-| `TokenDetails queryTokenDetails(String token)` | Token details |
-| `PerpAnnotation` / `PerpCategory` / `PerpConciseAnnotation` queries | Perp annotations/categories |
-| `OutcomeMeta` / `OutcomeTemplate` / `SettledOutcome` / `OutcomeDeployerLimits` queries | Outcome endpoints |
+| `DeployAuctionStatusResponse queryPerpDeployAuctionStatus()` | Deploy auction |
+| `SpotDeployStateResponse querySpotDeployState(String address)` | Spot deploy state |
+| `SpotPairDeployAuctionStatusResponse querySpotPairDeployAuctionStatus(String token)` | Spot pair auction |
+| `TokenDetailsResponse queryTokenDetails(String token)` | Token details |
+| `PerpAnnotationResponse` / `PerpCategory` / `PerpConciseAnnotation` queries | Perp annotations/categories |
+| `OutcomeMetaResponse` / `OutcomeTemplate` / `SettledOutcomeResponse` / `OutcomeDeployerLimitsResponse` queries | Outcome endpoints |
 | `List<String> queryApprovedBuilders(String user)` | Approved builders |
 | `Long queryMaxBuilderFee(String user)` | Maximum approved fee |
 | `String queryUserAbstraction(String user)` | Abstraction mode |

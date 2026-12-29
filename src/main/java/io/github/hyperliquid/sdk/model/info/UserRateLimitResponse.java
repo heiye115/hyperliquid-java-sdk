@@ -6,7 +6,7 @@ package io.github.hyperliquid.sdk.model.info;
  * Fields mirror the exchange JSON: cumulative volume and request usage vs cap.
  * </p>
  */
-public class UserRateLimit {
+public class UserRateLimitResponse {
     /** Cumulative trading volume (string, exchange format). */
     private String cumVlm;
     /** Number of API requests consumed in the current window. */

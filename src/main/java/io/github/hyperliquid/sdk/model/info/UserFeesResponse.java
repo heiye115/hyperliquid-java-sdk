@@ -8,7 +8,7 @@ import java.util.List;
  * POST <a href="https://api.hyperliquid.xyz/info">...</a>
  * type = userFees
  */
-public class UserFees {
+public class UserFeesResponse {
     /**
      * Daily trading volume of the user
      */

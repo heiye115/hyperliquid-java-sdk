@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Staking summary of a user ({@code delegatorSummary} endpoint).
  */
-public class DelegatorSummary {
+public class DelegatorSummaryResponse {
 
     /**
      * Currently delegated amount (string).
@@ -62,7 +62,7 @@ public class DelegatorSummary {
 
     @Override
     public String toString() {
-        return "DelegatorSummary{delegated='" + delegated + "', undelegated='" + undelegated
+        return "DelegatorSummaryResponse{delegated='" + delegated + "', undelegated='" + undelegated
                 + "', totalPendingWithdrawal='" + totalPendingWithdrawal
                 + "', nPendingWithdrawals=" + nPendingWithdrawals + '}';
     }

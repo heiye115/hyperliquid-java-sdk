@@ -1195,8 +1195,8 @@ public class Info {
      * @param address User address
      * @return JSON response
      */
-    public UserFees queryUserFees(String address) {
-        return JSONUtil.convertValue(postInfo(payload("userFees", "user", address)), UserFees.class);
+    public UserFeesResponse queryUserFees(String address) {
+        return JSONUtil.convertValue(postInfo(payload("userFees", "user", address)), UserFeesResponse.class);
     }
 
     /**
@@ -1411,11 +1411,11 @@ public class Info {
      *
      * @param vaultAddress Vault address
      * @param user         User address (optional)
-     * @return Typed model VaultDetails
+     * @return Typed model VaultDetailsResponse
      */
-    public VaultDetails queryVaultDetails(String vaultAddress, String user) {
+    public VaultDetailsResponse queryVaultDetails(String vaultAddress, String user) {
         return JSONUtil.convertValue(postInfo(payload("vaultDetails", "vaultAddress", vaultAddress, "user", user)),
-                VaultDetails.class);
+                VaultDetailsResponse.class);
     }
 
     /**
@@ -1430,7 +1430,7 @@ public class Info {
      * @return vault details when present
      * @throws HypeError if vaultAddress is null or empty
      */
-    public java.util.Optional<VaultDetails> findVaultDetails(String vaultAddress, String user) {
+    public java.util.Optional<VaultDetailsResponse> findVaultDetails(String vaultAddress, String user) {
         if (vaultAddress == null || vaultAddress.isBlank()) {
             throw new HypeError("Vault address cannot be null or empty.");
         }
@@ -1452,10 +1452,10 @@ public class Info {
      * Spot Deploy Auction status.
      *
      * @param address User address
-     * @return Typed model SpotDeployState
+     * @return Typed model SpotDeployStateResponse
      */
-    public SpotDeployState querySpotDeployState(String address) {
-        return JSONUtil.convertValue(postInfo(payload("spotDeployState", "user", address)), SpotDeployState.class);
+    public SpotDeployStateResponse querySpotDeployState(String address) {
+        return JSONUtil.convertValue(postInfo(payload("spotDeployState", "user", address)), SpotDeployStateResponse.class);
     }
 
     /**
@@ -1472,20 +1472,20 @@ public class Info {
      * User position fee rate and level (userRole).
      *
      * @param address User address
-     * @return Typed model UserRole
+     * @return Typed model UserRoleResponse
      */
-    public UserRole queryUserRole(String address) {
-        return JSONUtil.convertValue(postInfo(payload("userRole", "user", address)), UserRole.class);
+    public UserRoleResponse queryUserRole(String address) {
+        return JSONUtil.convertValue(postInfo(payload("userRole", "user", address)), UserRoleResponse.class);
     }
 
     /**
      * User rate limit (userRateLimit).
      *
      * @param address User address
-     * @return Typed model UserRateLimit
+     * @return Typed model UserRateLimitResponse
      */
-    public UserRateLimit queryUserRateLimit(String address) {
-        return JSONUtil.convertValue(postInfo(payload("userRateLimit", "user", address)), UserRateLimit.class);
+    public UserRateLimitResponse queryUserRateLimit(String address) {
+        return JSONUtil.convertValue(postInfo(payload("userRateLimit", "user", address)), UserRateLimitResponse.class);
     }
 
     /**
@@ -1531,8 +1531,8 @@ public class Info {
      * @param address User address
      * @return Referral state
      */
-    public ReferralState queryReferral(String address) {
-        return JSONUtil.convertValue(postInfo(payload("referral", "user", address)), ReferralState.class);
+    public ReferralStateResponse queryReferral(String address) {
+        return JSONUtil.convertValue(postInfo(payload("referral", "user", address)), ReferralStateResponse.class);
     }
 
     /**
@@ -1560,19 +1560,19 @@ public class Info {
      *
      * @return Deploy auction status
      */
-    public DeployAuctionStatus queryPerpDeployAuctionStatus() {
-        return JSONUtil.convertValue(postInfo(payload("perpDeployAuctionStatus")), DeployAuctionStatus.class);
+    public DeployAuctionStatusResponse queryPerpDeployAuctionStatus() {
+        return JSONUtil.convertValue(postInfo(payload("perpDeployAuctionStatus")), DeployAuctionStatusResponse.class);
     }
 
     /**
      * Get Perp market status (perpDexStatus).
      *
      * @param dex Perp dex name; empty string represents the first perp dex
-     * @return Typed model PerpDexStatus
+     * @return Typed model PerpDexStatusResponse
      */
-    public PerpDexStatus queryPerpDexStatus(String dex) {
+    public PerpDexStatusResponse queryPerpDexStatus(String dex) {
         return JSONUtil.convertValue(postInfo(payload("perpDexStatus", "dex", dex == null ? "" : dex)),
-                PerpDexStatus.class);
+                PerpDexStatusResponse.class);
     }
 
 
@@ -1592,9 +1592,9 @@ public class Info {
      * @param user User address
      * @return Per-token borrow/supply state with account health
      */
-    public BorrowLendUserState queryBorrowLendUserState(String user) {
+    public BorrowLendUserStateResponse queryBorrowLendUserState(String user) {
         return JSONUtil.convertValue(postInfo(payload("borrowLendUserState", "user", user)),
-                BorrowLendUserState.class);
+                BorrowLendUserStateResponse.class);
     }
 
     /**
@@ -1603,9 +1603,9 @@ public class Info {
      * @param token Token index
      * @return Reserve state of the token
      */
-    public BorrowLendReserveState queryBorrowLendReserveState(int token) {
+    public BorrowLendReserveStateResponse queryBorrowLendReserveState(int token) {
         return JSONUtil.convertValue(postInfo(payload("borrowLendReserveState", "token", token)),
-                BorrowLendReserveState.class);
+                BorrowLendReserveStateResponse.class);
     }
 
     /**
@@ -2070,8 +2070,8 @@ public class Info {
      * <li>nPendingWithdrawals - Number of pending withdrawals (int)</li>
      * </ul>
      */
-    public DelegatorSummary queryDelegatorSummary(String address) {
-        return JSONUtil.convertValue(postInfo(payload("delegatorSummary", "user", address)), DelegatorSummary.class);
+    public DelegatorSummaryResponse queryDelegatorSummary(String address) {
+        return JSONUtil.convertValue(postInfo(payload("delegatorSummary", "user", address)), DelegatorSummaryResponse.class);
     }
 
     /**
@@ -2140,11 +2140,11 @@ public class Info {
      * @param user User address
      * @return Authentication state (including the optional SLH public key)
      */
-    public UserAuthState queryUserAuthState(String user) {
+    public UserAuthStateResponse queryUserAuthState(String user) {
         if (user == null || user.isBlank()) {
             throw new HypeError("User address cannot be null or empty.");
         }
-        return JSONUtil.convertValue(postInfo(payload("userAuthState", "user", user)), UserAuthState.class);
+        return JSONUtil.convertValue(postInfo(payload("userAuthState", "user", user)), UserAuthStateResponse.class);
     }
 
     /**
@@ -2154,7 +2154,7 @@ public class Info {
      * @param coin Coin name (e.g. "ETH")
      * @return Active asset data
      */
-    public ActiveAssetData queryActiveAssetData(String user, String coin) {
+    public ActiveAssetDataResponse queryActiveAssetData(String user, String coin) {
         if (user == null || user.isBlank()) {
             throw new HypeError("User address cannot be null or empty.");
         }
@@ -2162,7 +2162,7 @@ public class Info {
             throw new HypeError("Coin cannot be null or empty.");
         }
         return JSONUtil.convertValue(postInfo(payload("activeAssetData", "user", user, "coin", coin)),
-                ActiveAssetData.class);
+                ActiveAssetDataResponse.class);
     }
 
     /**
@@ -2180,11 +2180,11 @@ public class Info {
      * @param coin Coin name (supports {@code dex:SYMBOL})
      * @return Annotation
      */
-    public PerpAnnotation queryPerpAnnotation(String coin) {
+    public PerpAnnotationResponse queryPerpAnnotation(String coin) {
         if (coin == null || coin.isBlank()) {
             throw new HypeError("Coin cannot be null or empty.");
         }
-        return JSONUtil.convertValue(postInfo(payload("perpAnnotation", "coin", coin)), PerpAnnotation.class);
+        return JSONUtil.convertValue(postInfo(payload("perpAnnotation", "coin", coin)), PerpAnnotationResponse.class);
     }
 
     /**
@@ -2211,11 +2211,11 @@ public class Info {
      * @param dex Perp DEX name (cannot be empty)
      * @return DEX limits
      */
-    public PerpDexLimits queryPerpDexLimits(String dex) {
+    public PerpDexLimitsResponse queryPerpDexLimits(String dex) {
         if (dex == null || dex.isBlank()) {
             throw new HypeError("Perp DEX name cannot be null or empty.");
         }
-        return JSONUtil.convertValue(postInfo(payload("perpDexLimits", "dex", dex)), PerpDexLimits.class);
+        return JSONUtil.convertValue(postInfo(payload("perpDexLimits", "dex", dex)), PerpDexLimitsResponse.class);
     }
 
     /**
@@ -2253,11 +2253,11 @@ public class Info {
      * @param tokenId On-chain token ID (32-byte hex)
      * @return Token details
      */
-    public TokenDetails queryTokenDetails(String tokenId) {
+    public TokenDetailsResponse queryTokenDetails(String tokenId) {
         if (tokenId == null || tokenId.isBlank()) {
             throw new HypeError("Token ID cannot be null or empty.");
         }
-        return JSONUtil.convertValue(postInfo(payload("tokenDetails", "tokenId", tokenId)), TokenDetails.class);
+        return JSONUtil.convertValue(postInfo(payload("tokenDetails", "tokenId", tokenId)), TokenDetailsResponse.class);
     }
 
     /**
@@ -2265,9 +2265,9 @@ public class Info {
      *
      * @return Auction status
      */
-    public SpotPairDeployAuctionStatus querySpotPairDeployAuctionStatus() {
+    public SpotPairDeployAuctionStatusResponse querySpotPairDeployAuctionStatus() {
         return JSONUtil.convertValue(postInfo(payload("spotPairDeployAuctionStatus")),
-                SpotPairDeployAuctionStatus.class);
+                SpotPairDeployAuctionStatusResponse.class);
     }
 
     /**
@@ -2275,8 +2275,8 @@ public class Info {
      *
      * @return Outcome metadata
      */
-    public OutcomeMeta queryOutcomeMeta() {
-        return JSONUtil.convertValue(postInfo(payload("outcomeMeta")), OutcomeMeta.class);
+    public OutcomeMetaResponse queryOutcomeMeta() {
+        return JSONUtil.convertValue(postInfo(payload("outcomeMeta")), OutcomeMetaResponse.class);
     }
 
     /**
@@ -2294,8 +2294,8 @@ public class Info {
      * @param outcome Outcome ID
      * @return Settled outcome
      */
-    public SettledOutcome querySettledOutcome(int outcome) {
-        return JSONUtil.convertValue(postInfo(payload("settledOutcome", "outcome", outcome)), SettledOutcome.class);
+    public SettledOutcomeResponse querySettledOutcome(int outcome) {
+        return JSONUtil.convertValue(postInfo(payload("settledOutcome", "outcome", outcome)), SettledOutcomeResponse.class);
     }
 
     /**
@@ -2304,11 +2304,11 @@ public class Info {
      * @param venue Venue name
      * @return Deployer limits
      */
-    public OutcomeDeployerLimits queryOutcomeDeployerLimits(String venue) {
+    public OutcomeDeployerLimitsResponse queryOutcomeDeployerLimits(String venue) {
         if (venue == null || venue.isBlank()) {
             throw new HypeError("Venue cannot be null or empty.");
         }
         return JSONUtil.convertValue(postInfo(payload("outcomeDeployerLimits", "venue", venue)),
-                OutcomeDeployerLimits.class);
+                OutcomeDeployerLimitsResponse.class);
     }
 }

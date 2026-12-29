@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Annotation of a perp market ({@code perpAnnotation} endpoint).
  */
-public class PerpAnnotation {
+public class PerpAnnotationResponse {
 
     private String category;
     private String description;
@@ -46,7 +46,7 @@ public class PerpAnnotation {
 
     @Override
     public String toString() {
-        return "PerpAnnotation{category='" + category + "', description='" + description
+        return "PerpAnnotationResponse{category='" + category + "', description='" + description
                 + "', displayName='" + displayName + "', keywords=" + keywords + '}';
     }
 }

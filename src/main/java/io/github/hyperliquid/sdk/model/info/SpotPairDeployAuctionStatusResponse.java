@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.info;
 /**
  * Status of the spot pair deploy Dutch auction ({@code spotPairDeployAuctionStatus} endpoint).
  */
-public class SpotPairDeployAuctionStatus {
+public class SpotPairDeployAuctionStatusResponse {
 
     private Long startTimeSeconds;
     private Long durationSeconds;
@@ -53,7 +53,7 @@ public class SpotPairDeployAuctionStatus {
 
     @Override
     public String toString() {
-        return "SpotPairDeployAuctionStatus{startTimeSeconds=" + startTimeSeconds
+        return "SpotPairDeployAuctionStatusResponse{startTimeSeconds=" + startTimeSeconds
                 + ", durationSeconds=" + durationSeconds + ", startGas='" + startGas
                 + "', currentGas='" + currentGas + "', endGas='" + endGas + "'}";
     }

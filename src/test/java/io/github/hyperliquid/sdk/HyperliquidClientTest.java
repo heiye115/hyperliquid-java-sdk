@@ -288,7 +288,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        PerpDexStatus status = info.queryPerpDexStatus("");
+        PerpDexStatusResponse status = info.queryPerpDexStatus("");
         assertNotNull(status);
         assertHttpLogsPresent();
     }
@@ -525,7 +525,7 @@ public class HyperliquidClientTest {
     void testUserFees() {
         Info info = client.getInfo();
         resetLogs();
-        UserFees fees = info.queryUserFees(address);
+        UserFeesResponse fees = info.queryUserFees(address);
         assertNotNull(fees);
         assertHttpLogsPresent();
     }
@@ -562,7 +562,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        SpotDeployState s = info.querySpotDeployState(address);
+        SpotDeployStateResponse s = info.querySpotDeployState(address);
         assertNotNull(s);
         assertHttpLogsPresent();
 
@@ -572,12 +572,12 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        UserRole r = info.queryUserRole(address);
+        UserRoleResponse r = info.queryUserRole(address);
         assertNotNull(r);
         assertHttpLogsPresent();
 
         resetLogs();
-        UserRateLimit rl = info.queryUserRateLimit(address);
+        UserRateLimitResponse rl = info.queryUserRateLimit(address);
         assertNotNull(rl);
         assertHttpLogsPresent();
     }
@@ -591,7 +591,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        ReferralState a = info.queryReferral(address);
+        ReferralStateResponse a = info.queryReferral(address);
         assertNotNull(a);
         assertHttpLogsPresent();
 
@@ -615,12 +615,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        DeployAuctionStatus p = info.queryPerpDeployAuctionStatus();
+        DeployAuctionStatusResponse p = info.queryPerpDeployAuctionStatus();
         assertNotNull(p);
         assertHttpLogsPresent();
 
         resetLogs();
-        SpotDeployState s = info.querySpotDeployState(address);
+        SpotDeployStateResponse s = info.querySpotDeployState(address);
         assertNotNull(s);
         assertHttpLogsPresent();
 

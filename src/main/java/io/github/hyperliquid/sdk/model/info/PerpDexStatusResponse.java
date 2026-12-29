@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * PerpDexStatus typed model.
+ * PerpDexStatusResponse typed model.
  *
  * <p>
  * Documentation example: {"totalNetDeposit": "4103492112.4478230476"}
@@ -18,7 +18,7 @@ import java.util.Map;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class PerpDexStatus {
+public class PerpDexStatusResponse {
 
     /**
      * Total net deposit/withdrawal (string)

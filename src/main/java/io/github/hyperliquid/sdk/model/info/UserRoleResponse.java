@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.info;
 /**
  * Role and account type information of a user ({@code userRole} endpoint).
  */
-public class UserRole {
+public class UserRoleResponse {
 
     /**
      * Role name.
@@ -33,7 +33,7 @@ public class UserRole {
 
     @Override
     public String toString() {
-        return "UserRole{role='" + role + "', data=" + data + '}';
+        return "SERROLERESPONSE{role='" + role + "', data=" + data + '}';
     }
 
     /**

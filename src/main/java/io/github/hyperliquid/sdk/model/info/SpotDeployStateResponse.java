@@ -6,7 +6,7 @@ import java.util.List;
  * Spot token deploy state and gas auction information
  * ({@code spotDeployState} endpoint).
  */
-public class SpotDeployState {
+public class SpotDeployStateResponse {
 
     /**
      * Per-token deploy states.
@@ -16,7 +16,7 @@ public class SpotDeployState {
     /**
      * Gas auction status.
      */
-    private DeployAuctionStatus gasAuction;
+    private DeployAuctionStatusResponse gasAuction;
 
     public List<TokenDeployState> getStates() {
         return states;
@@ -26,17 +26,17 @@ public class SpotDeployState {
         this.states = states;
     }
 
-    public DeployAuctionStatus getGasAuction() {
+    public DeployAuctionStatusResponse getGasAuction() {
         return gasAuction;
     }
 
-    public void setGasAuction(DeployAuctionStatus gasAuction) {
+    public void setGasAuction(DeployAuctionStatusResponse gasAuction) {
         this.gasAuction = gasAuction;
     }
 
     @Override
     public String toString() {
-        return "SpotDeployState{states=" + states + ", gasAuction=" + gasAuction + '}';
+        return "SpotDeployStateResponse{states=" + states + ", gasAuction=" + gasAuction + '}';
     }
 
     /**

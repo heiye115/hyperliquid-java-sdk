@@ -220,11 +220,11 @@ info.findLatestCandle("ETH", CandleInterval.MINUTE_1)
 
 ```java
 // User borrow/lend positions
-BorrowLendUserState borrowState = info.queryBorrowLendUserState("0xYourAddress");
+BorrowLendUserStateResponse borrowState = info.queryBorrowLendUserState("0xYourAddress");
 LOGGER.info("Health factor: {}", borrowState.getHealthFactor());
 
 // Reserve state for a single token (e.g. 0 = USDC)
-BorrowLendReserveState reserve = info.queryBorrowLendReserveState(0);
+BorrowLendReserveStateResponse reserve = info.queryBorrowLendReserveState(0);
 LOGGER.info("USDC borrow rate: {}", reserve.getBorrowYearlyRate());
 
 // Reserve states for all tokens

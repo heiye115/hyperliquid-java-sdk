@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Details of a spot token ({@code tokenDetails} endpoint).
  */
-public class TokenDetails {
+public class TokenDetailsResponse {
 
     private String name;
     private String maxSupply;
@@ -154,7 +154,7 @@ public class TokenDetails {
 
     @Override
     public String toString() {
-        return "TokenDetails{name='" + name + "', maxSupply='" + maxSupply + "', totalSupply='" + totalSupply
+        return "TokenDetailsResponse{name='" + name + "', maxSupply='" + maxSupply + "', totalSupply='" + totalSupply
                 + "', circulatingSupply='" + circulatingSupply + "', szDecimals=" + szDecimals
                 + ", weiDecimals=" + weiDecimals + ", midPx='" + midPx + "', markPx='" + markPx
                 + "', prevDayPx='" + prevDayPx + "', genesis=" + genesis + ", deployer='" + deployer

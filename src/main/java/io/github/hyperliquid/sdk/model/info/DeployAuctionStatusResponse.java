@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.info;
 /**
  * Gas auction status of a deploy ({@code perpDeployAuctionStatus} endpoint).
  */
-public class DeployAuctionStatus {
+public class DeployAuctionStatusResponse {
 
     /**
      * Auction start time (Unix seconds).
@@ -72,7 +72,7 @@ public class DeployAuctionStatus {
 
     @Override
     public String toString() {
-        return "DeployAuctionStatus{startTimeSeconds=" + startTimeSeconds + ", durationSeconds=" + durationSeconds
+        return "DeployAuctionStatusResponse{startTimeSeconds=" + startTimeSeconds + ", durationSeconds=" + durationSeconds
                 + ", startGas='" + startGas + "', currentGas='" + currentGas + "', endGas='" + endGas + "'}";
     }
 }

@@ -4,7 +4,7 @@ package io.github.hyperliquid.sdk.model.info;
  * Reserve state of a single borrow/lend token ({@code borrowLendReserveState}
  * endpoint).
  */
-public class BorrowLendReserveState {
+public class BorrowLendReserveStateResponse {
 
     /**
      * Current borrow yearly interest rate.
@@ -112,7 +112,7 @@ public class BorrowLendReserveState {
 
     @Override
     public String toString() {
-        return "BorrowLendReserveState{borrowYearlyRate='" + borrowYearlyRate
+        return "BorrowLendReserveStateResponse{borrowYearlyRate='" + borrowYearlyRate
                 + "', supplyYearlyRate='" + supplyYearlyRate + "', balance='" + balance
                 + "', utilization='" + utilization + "', oraclePx='" + oraclePx + "', ltv='" + ltv
                 + "', totalSupplied='" + totalSupplied + "', totalBorrowed='" + totalBorrowed + "'}";

@@ -8,7 +8,7 @@ package io.github.hyperliquid.sdk.model.info;
  * {@code null} when the user has not configured one.
  * </p>
  */
-public class UserAuthState {
+public class UserAuthStateResponse {
 
     private String slhPubKey;
 
@@ -22,6 +22,6 @@ public class UserAuthState {
 
     @Override
     public String toString() {
-        return "UserAuthState{slhPubKey='" + slhPubKey + "'}";
+        return "SERAUTHSTATERESPONSE{slhPubKey='" + slhPubKey + "'}";
     }
 }

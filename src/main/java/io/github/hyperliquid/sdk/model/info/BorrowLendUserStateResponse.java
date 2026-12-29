@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Borrow/lend state of a user ({@code borrowLendUserState} endpoint).
  */
-public class BorrowLendUserState {
+public class BorrowLendUserStateResponse {
 
     /**
      * Per-token borrow/supply state, serialized as {@code [tokenId, state]} array tuples.
@@ -51,7 +51,7 @@ public class BorrowLendUserState {
 
     @Override
     public String toString() {
-        return "BorrowLendUserState{tokenToState=" + tokenToState + ", health='" + health
+        return "BorrowLendUserStateResponse{tokenToState=" + tokenToState + ", health='" + health
                 + "', healthFactor='" + healthFactor + "'}";
     }
 

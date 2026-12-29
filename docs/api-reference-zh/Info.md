@@ -25,7 +25,7 @@
 | `List<Candle> queryCandleSnapshot(...)` | K 线快照 |
 | `Candle queryCandleSnapshotLatest(...)` | 最新 K 线 |
 | `Candle queryCandleSnapshotCurrent(...)` | 当前 K 线 |
-| `PerpDexStatus queryPerpDexStatus(String dex)` | Perp dex 状态 |
+| `PerpDexStatusResponse queryPerpDexStatus(String dex)` | Perp dex 状态 |
 | `List<PerpDex> queryPerpDexs()` | 可用 perp dex |
 
 ## 账户与持仓查询
@@ -40,8 +40,8 @@
 | `OrderStatusResponse queryOrderStatus(String address, Long oid)` | 按 OID 查询 |
 | `OrderStatusResponse queryOrderStatusByCloid(String address, Cloid cloid)` | 按 cloid 查询 |
 | `List<UserFill> queryUserFills(...)` / `queryUserFillsByTime(...)` | 成交记录 |
-| `UserFees queryUserFees(String address)` | 费率状态 |
-| `UserRateLimit queryUserRateLimit(String address)` | 限频状态 |
+| `UserFeesResponse queryUserFees(String address)` | 费率状态 |
+| `UserRateLimitResponse queryUserRateLimit(String address)` | 限频状态 |
 | `List<UserFundingEntry> queryUserFundingHistory(...)` | 资金费历史 |
 | `List<PortfolioEntry> queryPortfolio(String address)` | Portfolio |
 
@@ -50,33 +50,33 @@
 | 方法 | 说明 |
 |---|---|
 | `List<Delegation> queryDelegations(String user)` | 委托 |
-| `DelegatorSummary queryDelegatorSummary(String user, String validator)` | 委托摘要 |
+| `DelegatorSummaryResponse queryDelegatorSummary(String user, String validator)` | 委托摘要 |
 | `List<DelegatorReward> queryDelegatorRewards(String user)` | 奖励 |
 | `List<DelegatorHistoryEntry> queryDelegatorHistory(String user)` | 奖励历史 |
-| `VaultDetails queryVaultDetails(String vaultAddress, String user)` | Vault 详情 |
+| `VaultDetailsResponse queryVaultDetails(String vaultAddress, String user)` | Vault 详情 |
 | `List<VaultEquity> queryUserVaultEquities(String address)` | Vault 权益 |
-| `ReferralState queryReferral(String address)` | 推荐状态 |
+| `ReferralStateResponse queryReferral(String address)` | 推荐状态 |
 | `List<SubAccount> querySubAccounts(String address)` | 子账户 |
 | `List<String> queryUserToMultiSigSigners(String address)` | 多签 signer |
-| `UserRole queryUserRole(String address)` | 用户角色 |
-| `UserAuthState queryUserAuthState(String address)` | API Wallet/认证状态 |
+| `UserRoleResponse queryUserRole(String address)` | 用户角色 |
+| `UserAuthStateResponse queryUserAuthState(String address)` | API Wallet/认证状态 |
 
 ## 高级端点
 
 | 方法 | 说明 |
 |---|---|
-| `ActiveAssetData queryActiveAssetData(...)` | Active asset data |
-| `BorrowLendUserState queryBorrowLendUserState(String user)` | 借贷用户状态 |
-| `BorrowLendReserveState queryBorrowLendReserveState(int token)` | 单个 reserve 状态 |
+| `ActiveAssetDataResponse queryActiveAssetData(...)` | Active asset data |
+| `BorrowLendUserStateResponse queryBorrowLendUserState(String user)` | 借贷用户状态 |
+| `BorrowLendReserveStateResponse queryBorrowLendReserveState(int token)` | 单个 reserve 状态 |
 | `List<BorrowLendReserveStateEntry> queryAllBorrowLendReserveStates()` | 所有 reserve 状态 |
 | `List<PredictedFunding> queryPredictedFundings(String coin)` | 预测资金费 |
 | `List<FundingHistory> queryFundingHistory(...)` | 资金费历史 |
-| `DeployAuctionStatus queryPerpDeployAuctionStatus()` | 部署拍卖 |
-| `SpotDeployState querySpotDeployState(String address)` | Spot deploy 状态 |
-| `SpotPairDeployAuctionStatus querySpotPairDeployAuctionStatus(String token)` | Spot pair 拍卖 |
-| `TokenDetails queryTokenDetails(String token)` | Token 详情 |
-| `PerpAnnotation` / `PerpCategory` / `PerpConciseAnnotation` 查询 | Perp 注释/分类 |
-| `OutcomeMeta` / `OutcomeTemplate` / `SettledOutcome` / `OutcomeDeployerLimits` 查询 | Outcome 端点 |
+| `DeployAuctionStatusResponse queryPerpDeployAuctionStatus()` | 部署拍卖 |
+| `SpotDeployStateResponse querySpotDeployState(String address)` | Spot deploy 状态 |
+| `SpotPairDeployAuctionStatusResponse querySpotPairDeployAuctionStatus(String token)` | Spot pair 拍卖 |
+| `TokenDetailsResponse queryTokenDetails(String token)` | Token 详情 |
+| `PerpAnnotationResponse` / `PerpCategory` / `PerpConciseAnnotation` 查询 | Perp 注释/分类 |
+| `OutcomeMetaResponse` / `OutcomeTemplate` / `SettledOutcomeResponse` / `OutcomeDeployerLimitsResponse` 查询 | Outcome 端点 |
 | `List<String> queryApprovedBuilders(String user)` | 已授权 builder |
 | `Long queryMaxBuilderFee(String user)` | 最大 builder fee |
 | `String queryUserAbstraction(String user)` | abstraction 模式 |

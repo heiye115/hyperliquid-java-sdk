@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.info;
 /**
  * A settled outcome ({@code settledOutcome} endpoint).
  */
-public class SettledOutcome {
+public class SettledOutcomeResponse {
 
     private OutcomeSpec spec;
     private String settleFraction;
@@ -35,7 +35,7 @@ public class SettledOutcome {
 
     @Override
     public String toString() {
-        return "SettledOutcome{spec=" + spec + ", settleFraction='" + settleFraction
+        return "SettledOutcomeResponse{spec=" + spec + ", settleFraction='" + settleFraction
                 + "', details='" + details + "'}";
     }
 }

@@ -122,7 +122,7 @@ public class InfoOverviewExample {
                 System.out.println("  Total margin used: " + state.getMarginSummary().getTotalMarginUsed());
             }
 
-            UserRateLimit limit = info.queryUserRateLimit(address);
+            UserRateLimitResponse limit = info.queryUserRateLimit(address);
             if (limit != null) {
                 System.out.println("User rate limit:");
                 System.out.println("  Cumulative volume: " + limit.getCumVlm());
