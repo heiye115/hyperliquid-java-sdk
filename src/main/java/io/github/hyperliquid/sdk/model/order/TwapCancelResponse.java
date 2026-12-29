@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
  * returns.
  * </p>
  */
-public class TwapCancelResult {
+public class TwapCancelResponse {
 
     private String status;
     private JsonNode response;
@@ -58,6 +58,6 @@ public class TwapCancelResult {
 
     @Override
     public String toString() {
-        return "TwapCancelResult{status='" + status + "', response=" + response + '}';
+        return "TwapCancelResponse{status='" + status + "', response=" + response + '}';
     }
 }

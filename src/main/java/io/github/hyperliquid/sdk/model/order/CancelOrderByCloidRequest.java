@@ -6,7 +6,7 @@ package io.github.hyperliquid.sdk.model.order;
  * Used with {@link io.github.hyperliquid.sdk.apis.Exchange#cancelByCloids(java.util.List)}.
  * </p>
  */
-public class CancelByCloidRequest {
+public class CancelOrderByCloidRequest {
 
     /**
      * Asset symbol or numeric asset id string as accepted by the exchange.
@@ -19,7 +19,7 @@ public class CancelByCloidRequest {
     private Cloid cloid;
 
     /** Default constructor for deserialization. */
-    public CancelByCloidRequest() {
+    public CancelOrderByCloidRequest() {
 
     }
 
@@ -27,7 +27,7 @@ public class CancelByCloidRequest {
      * @param coin  Symbol or asset id string
      * @param cloid Client order id
      */
-    public CancelByCloidRequest(String coin, Cloid cloid) {
+    public CancelOrderByCloidRequest(String coin, Cloid cloid) {
         this.coin = coin;
         this.cloid = cloid;
     }
@@ -37,8 +37,8 @@ public class CancelByCloidRequest {
      * @param cloid Client order id
      * @return New cancel-by-cloid request
      */
-    public static CancelByCloidRequest of(String coin, Cloid cloid) {
-        return new CancelByCloidRequest(coin, cloid);
+    public static CancelOrderByCloidRequest of(String coin, Cloid cloid) {
+        return new CancelOrderByCloidRequest(coin, cloid);
     }
 
     public String getCoin() {

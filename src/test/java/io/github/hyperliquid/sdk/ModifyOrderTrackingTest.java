@@ -2,7 +2,7 @@ package io.github.hyperliquid.sdk;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
-import io.github.hyperliquid.sdk.model.order.CancelResponse;
+import io.github.hyperliquid.sdk.model.order.CancelOrdersResponse;
 import io.github.hyperliquid.sdk.model.order.Cloid;
 import io.github.hyperliquid.sdk.model.order.LimitOrderType;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderReceipt;
@@ -213,7 +213,7 @@ public class ModifyOrderTrackingTest {
     @Test
     void cancelActionUsesOfficialCancelsField() {
         RoutingInterceptor cancelInterceptor = new RoutingInterceptor();
-        CancelResponse response = exchange(cancelInterceptor).cancel("TEST", 99L);
+        CancelOrdersResponse response = exchange(cancelInterceptor).cancel("TEST", 99L);
 
         assertEquals("ok", response.getStatus());
         JsonNode body = lastBody(cancelInterceptor);
@@ -229,8 +229,8 @@ public class ModifyOrderTrackingTest {
     void cancelByCloidActionUsesOfficialCancelsField() {
         RoutingInterceptor cancelCloidInterceptor = new RoutingInterceptor();
         Cloid cloid = Cloid.fromStr("0x1234567890abcdef1234567890abcdef");
-        CancelResponse response = exchange(cancelCloidInterceptor)
-                .cancelByCloids(List.of(new io.github.hyperliquid.sdk.model.order.CancelByCloidRequest("TEST", cloid)));
+        CancelOrdersResponse response = exchange(cancelCloidInterceptor)
+                .cancelByCloids(List.of(new io.github.hyperliquid.sdk.model.order.CancelOrderByCloidRequest("TEST", cloid)));
 
         assertEquals("ok", response.getStatus());
         JsonNode action = lastBody(cancelCloidInterceptor).path("action");

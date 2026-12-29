@@ -5,7 +5,7 @@ package io.github.hyperliquid.sdk.model.order;
  */
 public enum Tif {
     /**
-     * GTC (Good Till CancelResponse): order has no special behavior, will remain in order book until executed or canceled.
+     * GTC (Good Till CancelOrdersResponse): order has no special behavior, will remain in order book until executed or canceled.
      **/
     GTC("Gtc"),
 
@@ -15,7 +15,7 @@ public enum Tif {
     ALO("Alo"),
 
     /**
-     * IOC (Immediate Or CancelResponse): unexecuted portion will be canceled instead of remaining in order book.
+     * IOC (Immediate Or CancelOrdersResponse): unexecuted portion will be canceled instead of remaining in order book.
      **/
     IOC("Ioc");
 

@@ -4,7 +4,7 @@ package io.github.hyperliquid.sdk.model.order;
  * Generic /exchange success response whose body carries no payload beyond its
  * type ({@code {"status":"ok","response":{"type":"default"}}}).
  */
-public class DefaultResponse {
+public class ExchangeActionResponse {
 
     /**
      * Top-level status (e.g. "ok").
@@ -34,7 +34,7 @@ public class DefaultResponse {
 
     @Override
     public String toString() {
-        return "DefaultResponse{status='" + status + "', response=" + response + '}';
+        return "ExchangeActionResponse{status='" + status + "', response=" + response + '}';
     }
 
     /**

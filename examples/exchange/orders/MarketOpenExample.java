@@ -11,7 +11,7 @@ import io.github.hyperliquid.sdk.utils.HypeError;
  * orders
  * <p>
  * Market Order Features:
- * 1. Immediate execution (IOC - Immediate Or CancelResponse)
+ * 1. Immediate execution (IOC - Immediate Or CancelOrdersResponse)
  * 2. Executes at the best available market price
  * 3. Suitable for quick position entry scenarios
  * </p>

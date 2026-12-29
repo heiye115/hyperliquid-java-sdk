@@ -6,7 +6,7 @@ package io.github.hyperliquid.sdk.model.order;
  * Used with {@link io.github.hyperliquid.sdk.apis.Exchange#cancelOrders(java.util.List)}.
  * </p>
  */
-public class CancelRequest {
+public class CancelOrderRequest {
 
     /**
      * Asset symbol or numeric asset id string as accepted by {@link io.github.hyperliquid.sdk.apis.Info#nameToAsset(String)}.
@@ -19,14 +19,14 @@ public class CancelRequest {
     private Long oid;
 
     /** Default constructor for deserialization. */
-    public CancelRequest() {
+    public CancelOrderRequest() {
     }
 
     /**
      * @param coin Symbol or asset id string
      * @param oid  PlaceOrderResponse id (OID)
      */
-    public CancelRequest(String coin, Long oid) {
+    public CancelOrderRequest(String coin, Long oid) {
         this.coin = coin;
         this.oid = oid;
     }
@@ -36,8 +36,8 @@ public class CancelRequest {
      * @param oid  PlaceOrderResponse id (OID)
      * @return New cancel request
      */
-    public static CancelRequest of(String coin, Long oid) {
-        return new CancelRequest(coin, oid);
+    public static CancelOrderRequest of(String coin, Long oid) {
+        return new CancelOrderRequest(coin, oid);
     }
 
     public String getCoin() {

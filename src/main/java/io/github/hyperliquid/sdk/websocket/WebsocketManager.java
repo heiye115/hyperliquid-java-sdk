@@ -485,7 +485,7 @@ public class WebsocketManager {
         subscriptionRouting.clear();
         dedicatedRefCount.clear();
 
-        // CancelResponse all scheduled tasks first
+        // CancelOrdersResponse all scheduled tasks first
         cancelTask(reconnectFuture);
         cancelTask(networkMonitorFuture);
 

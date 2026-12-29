@@ -32,7 +32,7 @@ public class OrderType {
 
     /**
      * GTC limit order type
-     * GTC (Good Till CancelResponse): order remains valid until canceled by user or fully executed.
+     * GTC (Good Till CancelOrdersResponse): order remains valid until canceled by user or fully executed.
      **/
     public static OrderType limitByGtc() {
         return new OrderType(new LimitOrderType(Tif.GTC));
@@ -48,7 +48,7 @@ public class OrderType {
 
     /**
      * IOC limit order type
-     * IOC (Immediate Or CancelResponse): order requires immediate full or partial execution, unexecuted portion will be canceled.
+     * IOC (Immediate Or CancelOrdersResponse): order requires immediate full or partial execution, unexecuted portion will be canceled.
      **/
     public static OrderType limitByIoc() {
         return new OrderType(new LimitOrderType(Tif.IOC));

@@ -4,12 +4,12 @@ import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.info.OpenOrder;
-import io.github.hyperliquid.sdk.model.order.CancelRequest;
+import io.github.hyperliquid.sdk.model.order.CancelOrderRequest;
 
 import java.util.List;
 
 /**
- * CancelResponse Open Orders Example: demonstrates how to query active orders and
+ * CancelOrdersResponse Open Orders Example: demonstrates how to query active orders and
  * submit a batch cancel request.
  */
 public class CancelOpenOrdersExample {
@@ -33,8 +33,8 @@ public class CancelOpenOrdersExample {
         String user = client.getSingleAddress();
 
         List<OpenOrder> openOrders = info.queryOpenOrders(user);
-        List<CancelRequest> cancelRequests = openOrders.stream()
-                .map(order -> CancelRequest.of(order.getCoin(), order.getOid()))
+        List<CancelOrderRequest> cancelRequests = openOrders.stream()
+                .map(order -> CancelOrderRequest.of(order.getCoin(), order.getOid()))
                 .toList();
         if (cancelRequests.isEmpty()) {
             System.out.println("No open orders");
