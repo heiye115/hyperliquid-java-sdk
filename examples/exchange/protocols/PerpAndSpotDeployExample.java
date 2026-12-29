@@ -1,4 +1,8 @@
+
 package io.github.hyperliquid.sdk.examples.protocols;
+
+import io.github.hyperliquid.sdk.model.deploy.PerpDeployRegisterAssetRequest;
+import io.github.hyperliquid.sdk.model.deploy.PerpDeployAssetSchema;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
@@ -9,8 +13,6 @@ import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
 import io.github.hyperliquid.sdk.model.order.Side;
 import io.github.hyperliquid.sdk.model.order.Tif;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /** Demonstrates builder-deployed DEX flows. */
 public class PerpAndSpotDeployExample {
@@ -28,12 +30,16 @@ public class PerpAndSpotDeployExample {
                 .build()) {
             Exchange exchange = client.getExchange();
 
-            Map<String, Object> schema = new LinkedHashMap<>();
-            schema.put("fullName", "Demo Perp");
-            schema.put("collateralToken", null);
-            schema.put("oracleUpdater", null);
-            System.out.println(exchange.perpDeployRegisterAsset(
-                    deployDex, null, "DEMO", 2, "1", 0, false, schema));
+            System.out.println(exchange.perpDeployRegisterAsset(new PerpDeployRegisterAssetRequest(
+                    deployDex,
+                    null,
+                    "DEMO",
+                    2,
+                    "1",
+                    0,
+                    false,
+                    new PerpDeployAssetSchema("Demo Perp", null, null)
+            )));
 
             System.out.println(exchange.spotDeployRegisterToken("DEMOSPOT", 2, 6, 1_000_000, null));
             System.out.println(exchange.spotDeployRegisterSpot(0, 1));

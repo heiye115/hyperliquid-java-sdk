@@ -1,4 +1,7 @@
+
 package io.github.hyperliquid.sdk.examples.exchange.protocols;
+
+import io.github.hyperliquid.sdk.model.validator.CValidatorRegisterRequest;
 
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
@@ -29,14 +32,6 @@ public class ValidatorAndBigBlocksExample {
         System.out.println(exchange.useBigBlocks(true));
         System.out.println(exchange.cSignerJailSelf());
         System.out.println(exchange.cSignerUnjailSelf());
-        System.out.println(exchange.cValidatorRegister(
-                nodeIp,
-                "java-validator",
-                "java example validator",
-                false,
-                100,
-                signerAddress,
-                false,
-                1_000_000L));
+        System.out.println(exchange.cValidatorRegister(new CValidatorRegisterRequest(nodeIp, "java-validator", "java example validator", false, 100, signerAddress, false, 1_000_000L)));
     }
 }

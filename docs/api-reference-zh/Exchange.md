@@ -85,11 +85,11 @@ trigger、TP/SL 和 reduce-only 字段。
 | `cDeposit`、`cDeposit2`、`cWithdraw` | C-staking |
 | `hip3LiquidatorTransfer` | HIP-3 backstop liquidator 转账 |
 | `spotDeploy*` | 现货部署 |
-| `perpDeployRegisterAsset`、`perpDeploySetOracle` | 永续部署/Oracle |
+| `perpDeployRegisterAsset(PerpDeployRegisterAssetRequest)`、`perpDeploySetOracle(PerpDeploySetOracleRequest)` | 永续部署/Oracle |
 | `useBigBlocks`、`noop`、`claimRewards`、`reserveRequestWeight` | EVM/杂项 |
 | `splitOutcome`、`mergeOutcome`、`mergeQuestion`、`negateOutcome` | Outcome actions |
 | `gossipPriorityBid`、`validatorL1Stream` | Priority/governance |
-| `cValidatorRegister`、`cValidatorChangeProfile`、`cValidatorUnregister` | C validator |
+| `cValidatorRegister(CValidatorRegisterRequest)`、`cValidatorChangeProfile(CValidatorChangeProfileRequest)`、`cValidatorUnregister` | C validator |
 | `cSignerJailSelf`、`cSignerUnjailSelf` | C signer 状态 |
 
 ## Raw escape hatch

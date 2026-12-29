@@ -7,8 +7,12 @@ import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
 import io.github.hyperliquid.sdk.model.info.SpotMetaResponse;
 import io.github.hyperliquid.sdk.model.info.UpdateLeverageResponse;
 import io.github.hyperliquid.sdk.model.order.*;
+import io.github.hyperliquid.sdk.model.deploy.PerpDeployRegisterAssetRequest;
+import io.github.hyperliquid.sdk.model.deploy.PerpDeploySetOracleRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
+import io.github.hyperliquid.sdk.model.validator.CValidatorChangeProfileRequest;
+import io.github.hyperliquid.sdk.model.validator.CValidatorRegisterRequest;
 import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstractionResponse;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
 import io.github.hyperliquid.sdk.model.userabstraction.UserSetAbstractionResponse;
@@ -2409,35 +2413,28 @@ public class Exchange {
      * @param schema        Optional schema map with keys: fullName, collateralToken, oracleUpdater
      * @return Default exchange response
      */
-    public ExchangeActionResponse perpDeployRegisterAsset(
-            String dex,
-            Integer maxGas,
-            String coin,
-            int szDecimals,
-            String oraclePx,
-            int marginTableId,
-            boolean onlyIsolated,
-            Map<String, Object> schema) {
+    public ExchangeActionResponse perpDeployRegisterAsset(PerpDeployRegisterAssetRequest request) {
         Map<String, Object> schemaWire = null;
-        if (schema != null) {
+        if (request.schema() != null) {
             schemaWire = new LinkedHashMap<>();
-            schemaWire.put("fullName", schema.get("fullName"));
-            schemaWire.put("collateralToken", schema.get("collateralToken"));
-            Object oracleUpdater = schema.get("oracleUpdater");
-            schemaWire.put("oracleUpdater", oracleUpdater == null ? null : String.valueOf(oracleUpdater).toLowerCase());
+            schemaWire.put("fullName", request.schema().fullName());
+            schemaWire.put("collateralToken", request.schema().collateralToken());
+            String oracleUpdater = request.schema().oracleUpdater();
+            schemaWire.put("oracleUpdater",
+                    oracleUpdater == null ? null : oracleUpdater.toLowerCase());
         }
 
         Map<String, Object> assetRequest = new LinkedHashMap<>();
-        assetRequest.put("coin", coin);
-        assetRequest.put("szDecimals", szDecimals);
-        assetRequest.put("oraclePx", oraclePx);
-        assetRequest.put("marginTableId", marginTableId);
-        assetRequest.put("onlyIsolated", onlyIsolated);
+        assetRequest.put("coin", request.coin());
+        assetRequest.put("szDecimals", request.szDecimals());
+        assetRequest.put("oraclePx", request.oraclePx());
+        assetRequest.put("marginTableId", request.marginTableId());
+        assetRequest.put("onlyIsolated", request.onlyIsolated());
 
         Map<String, Object> registerAsset = new LinkedHashMap<>();
-        registerAsset.put("maxGas", maxGas);
+        registerAsset.put("maxGas", request.maxGas());
         registerAsset.put("assetRequest", assetRequest);
-        registerAsset.put("dex", dex);
+        registerAsset.put("dex", request.dex());
         registerAsset.put("schema", schemaWire);
 
         Map<String, Object> action = new LinkedHashMap<>();
@@ -2460,11 +2457,12 @@ public class Exchange {
      * @return Default exchange response
      */
 
-    public ExchangeActionResponse perpDeploySetOracle(
-            String dex,
-            Map<String, String> oraclePxs,
-            List<Map<String, String>> allMarkPxs,
-            Map<String, String> externalPerpPxs) {
+    public ExchangeActionResponse perpDeploySetOracle(PerpDeploySetOracleRequest request) {
+        String dex = request.dex();
+        Map<String, String> oraclePxs = request.oraclePxs();
+        List<Map<String, String>> allMarkPxs = request.allMarkPxs();
+        Map<String, String> externalPerpPxs = request.externalPerpPxs();
+
         // 1. Sort oraclePxs
         List<List<String>> oraclePxsWire = new ArrayList<>();
         if (oraclePxs != null) {
@@ -2563,32 +2561,24 @@ public class Exchange {
      * Integer, String)
      * @see #cValidatorUnregister()
      */
-    public ExchangeActionResponse cValidatorRegister(
-            String nodeIp,
-            String name,
-            String description,
-            boolean delegationsDisabled,
-            int commissionBps,
-            String signer,
-            boolean unjailed,
-            long initialWei) {
+    public ExchangeActionResponse cValidatorRegister(CValidatorRegisterRequest request) {
         // Construct profile
         Map<String, Object> nodeIpMap = new LinkedHashMap<>();
-        nodeIpMap.put("Ip", nodeIp);
+        nodeIpMap.put("Ip", request.nodeIp());
 
         Map<String, Object> profile = new LinkedHashMap<>();
         profile.put("node_ip", nodeIpMap);
-        profile.put("name", name);
-        profile.put("description", description);
-        profile.put("delegations_disabled", delegationsDisabled);
-        profile.put("commission_bps", commissionBps);
-        profile.put("signer", signer);
+        profile.put("name", request.name());
+        profile.put("description", request.description());
+        profile.put("delegations_disabled", request.delegationsDisabled());
+        profile.put("commission_bps", request.commissionBps());
+        profile.put("signer", request.signer());
 
         // Build register
         Map<String, Object> register = new LinkedHashMap<>();
         register.put("profile", profile);
-        register.put("unjailed", unjailed);
-        register.put("initial_wei", initialWei);
+        register.put("unjailed", request.unjailed());
+        register.put("initial_wei", request.initialWei());
 
         // Build action
         Map<String, Object> action = new LinkedHashMap<>();
@@ -2614,14 +2604,14 @@ public class Exchange {
      * @param signer             Signer address (can be null)
      * @return Default exchange response
      */
-    public ExchangeActionResponse cValidatorChangeProfile(
-            String nodeIp,
-            String name,
-            String description,
-            boolean unjailed,
-            Boolean disableDelegations,
-            Integer commissionBps,
-            String signer) {
+    public ExchangeActionResponse cValidatorChangeProfile(CValidatorChangeProfileRequest request) {
+        String nodeIp = request.nodeIp();
+        String name = request.name();
+        String description = request.description();
+        boolean unjailed = request.unjailed();
+        Boolean disableDelegations = request.disableDelegations();
+        Integer commissionBps = request.commissionBps();
+        String signer = request.signer();
         // Construct changeProfile
         Map<String, Object> changeProfile = new LinkedHashMap<>();
 

@@ -85,11 +85,11 @@ Most actions return `ExchangeActionResponse`.
 | `cDeposit`, `cDeposit2`, `cWithdraw` | C-staking |
 | `hip3LiquidatorTransfer` | HIP-3 backstop liquidator transfer |
 | `spotDeploy*` | Spot deployment actions |
-| `perpDeployRegisterAsset`, `perpDeploySetOracle` | Perp deployment/oracle |
+| `perpDeployRegisterAsset(PerpDeployRegisterAssetRequest)`, `perpDeploySetOracle(PerpDeploySetOracleRequest)` | Perp deployment/oracle |
 | `useBigBlocks`, `noop`, `claimRewards`, `reserveRequestWeight` | EVM/misc |
 | `splitOutcome`, `mergeOutcome`, `mergeQuestion`, `negateOutcome` | Outcome actions |
 | `gossipPriorityBid`, `validatorL1Stream` | Priority/governance |
-| `cValidatorRegister`, `cValidatorChangeProfile`, `cValidatorUnregister` | C validators |
+| `cValidatorRegister(CValidatorRegisterRequest)`, `cValidatorChangeProfile(CValidatorChangeProfileRequest)`, `cValidatorUnregister` | C validators |
 | `cSignerJailSelf`, `cSignerUnjailSelf` | C signer state |
 
 ## Raw escape hatch
