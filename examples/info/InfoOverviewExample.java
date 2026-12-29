@@ -14,10 +14,10 @@ import java.util.Map;
  * This example focuses on several commonly used Info methods:
  * <ul>
  * <li>allMids(): get mid prices of all coins</li>
- * <li>meta(): load perpetual market metadata</li>
- * <li>l2Book(): get L2 order book snapshot</li>
- * <li>candleSnapshotByCount(): get recent candles</li>
- * <li>clearinghouseState() and userRateLimit(): query basic account information</li>
+ * <li>queryMeta(): load perpetual market metadata</li>
+ * <li>queryL2Book(): get L2 order book snapshot</li>
+ * <li>queryCandleSnapshotByCount(): get recent candles</li>
+ * <li>queryClearinghouseState() and queryUserRateLimit(): query basic account information</li>
  * </ul>
  * All calls use HTTP only and do not require private keys.
  * </p>
@@ -64,8 +64,8 @@ public class InfoOverviewExample {
         }
 
         // ==================== 3. Query perpetual market metadata ====================
-        System.out.println("\n--- 2) meta(): perpetual market metadata ---");
-        Meta meta = info.meta();
+        System.out.println("\n--- 2) queryMeta(): perpetual market metadata ---");
+        Meta meta = info.queryMeta();
         if (meta != null && meta.getUniverse() != null && !meta.getUniverse().isEmpty()) {
             Meta.Universe first = meta.getUniverse().getFirst();
             System.out.println("First perp market:");
@@ -76,8 +76,8 @@ public class InfoOverviewExample {
 
         // ==================== 4. Query L2 order book snapshot for ETH
         // ====================
-        System.out.println("\n--- 3) l2Book(\"ETH\"): L2 order book snapshot ---");
-        L2Book book = info.l2Book("ETH");
+        System.out.println("\n--- 3) queryL2Book(\"ETH\"): L2 order book snapshot ---");
+        L2Book book = info.queryL2Book("ETH");
         if (book != null && book.getLevels() != null && book.getLevels().size() >= 2) {
             List<L2Book.Levels> bids = book.getLevels().get(0);
             List<L2Book.Levels> asks = book.getLevels().get(1);
@@ -91,8 +91,8 @@ public class InfoOverviewExample {
 
         // ==================== 5. Query recent candles for BTC (last 10 one-minute
         // candles) ====================
-        System.out.println("\n--- 4) candleSnapshotByCount(\"BTC\", 1m, 10): recent candles ---");
-        List<Candle> candles = info.candleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 10);
+        System.out.println("\n--- 4) queryCandleSnapshotByCount(\"BTC\", 1m, 10): recent candles ---");
+        List<Candle> candles = info.queryCandleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 10);
         if (candles != null && !candles.isEmpty()) {
             Candle last = candles.getLast();
             System.out.println("Last candle:");
@@ -107,7 +107,7 @@ public class InfoOverviewExample {
 
         // ==================== 6. Optional: query user state and rate limit if wallet
         // address is provided ====================
-        System.out.println("\n--- 5) clearinghouseState() and userRateLimit(): account-related data (optional) ---");
+        System.out.println("\n--- 5) queryClearinghouseState() and queryUserRateLimit(): account-related data (optional) ---");
         String address = System.getenv("PRIMARY_WALLET_ADDRESS");
         if (address == null || address.isBlank()) {
             System.out.println("PRIMARY_WALLET_ADDRESS is not set, skip user-related queries.");
@@ -115,14 +115,14 @@ public class InfoOverviewExample {
             // Info user APIs only need the address string, no private key is required
             address = address.toLowerCase();
 
-            ClearinghouseState state = info.clearinghouseState(address);
+            ClearinghouseState state = info.queryClearinghouseState(address);
             if (state != null && state.getMarginSummary() != null) {
                 System.out.println("Account info:");
                 System.out.println("  Account value    : " + state.getMarginSummary().getAccountValue());
                 System.out.println("  Total margin used: " + state.getMarginSummary().getTotalMarginUsed());
             }
 
-            UserRateLimit limit = info.userRateLimit(address);
+            UserRateLimit limit = info.queryUserRateLimit(address);
             if (limit != null) {
                 System.out.println("User rate limit:");
                 System.out.println("  Cumulative volume: " + limit.getCumVlm());

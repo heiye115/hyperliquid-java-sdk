@@ -20,46 +20,46 @@ public class InfoNewEndpointsExample {
             Info info = client.getInfo();
             String user = "0x0000000000000000000000000000000000000000";
 
-            UserAuthState auth = info.userAuthState(user);
+            UserAuthState auth = info.queryUserAuthState(user);
             System.out.println("userAuthState.slhPubKey = " + auth.getSlhPubKey());
 
-            List<Meta> allPerpMetas = info.allPerpMetas();
+            List<Meta> allPerpMetas = info.queryAllPerpMetas();
             System.out.println("allPerpMetas DEX count = " + allPerpMetas.size());
 
-            PerpAnnotation annotation = info.perpAnnotation("birb:PENGU");
+            PerpAnnotation annotation = info.queryPerpAnnotation("birb:PENGU");
             System.out.println("perpAnnotation.category = " + annotation.getCategory());
 
-            List<PerpCategory> categories = info.perpCategories();
+            List<PerpCategory> categories = info.queryPerpCategories();
             System.out.println("perpCategories count = " + categories.size());
 
-            List<PerpConciseAnnotation> concise = info.perpConciseAnnotations();
+            List<PerpConciseAnnotation> concise = info.queryPerpConciseAnnotations();
             System.out.println("perpConciseAnnotations count = " + concise.size());
 
-            PerpDexLimits limits = info.perpDexLimits("test");
+            PerpDexLimits limits = info.queryPerpDexLimits("test");
             System.out.println("perpDexLimits.totalOiCap = " + limits.getTotalOiCap());
 
-            List<String> atCap = info.perpsAtOpenInterestCap();
+            List<String> atCap = info.queryPerpsAtOpenInterestCap();
             System.out.println("perpsAtOpenInterestCap = " + atCap);
 
-            List<PredictedFunding> predicted = info.predictedFundings();
+            List<PredictedFunding> predicted = info.queryPredictedFundings();
             System.out.println("predictedFundings count = " + predicted.size());
 
-            TokenDetails usdc = info.tokenDetails("0xeb62eee3685fc4c43992febcd9e75443");
+            TokenDetails usdc = info.queryTokenDetails("0xeb62eee3685fc4c43992febcd9e75443");
             System.out.println("tokenDetails.name = " + usdc.getName());
 
-            SpotPairDeployAuctionStatus auction = info.spotPairDeployAuctionStatus();
+            SpotPairDeployAuctionStatus auction = info.querySpotPairDeployAuctionStatus();
             System.out.println("spotPairDeployAuctionStatus.startGas = " + auction.getStartGas());
 
-            OutcomeMeta outcomeMeta = info.outcomeMeta();
+            OutcomeMeta outcomeMeta = info.queryOutcomeMeta();
             System.out.println("outcomeMeta.outcomes = " + outcomeMeta.getOutcomes().size());
 
-            List<OutcomeTemplate> templates = info.outcomeTemplates();
+            List<OutcomeTemplate> templates = info.queryOutcomeTemplates();
             System.out.println("outcomeTemplates = " + templates.size());
 
-            SettledOutcome settled = info.settledOutcome(20116);
+            SettledOutcome settled = info.querySettledOutcome(20116);
             System.out.println("settledOutcome.settleFraction = " + settled.getSettleFraction());
 
-            OutcomeDeployerLimits deployerLimits = info.outcomeDeployerLimits("ao");
+            OutcomeDeployerLimits deployerLimits = info.queryOutcomeDeployerLimits("ao");
             System.out.println("outcomeDeployerLimits.nDailyOutcomesRemaining = "
                     + deployerLimits.getNDailyOutcomesRemaining());
         }

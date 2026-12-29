@@ -1,7 +1,7 @@
 package io.github.hyperliquid.sdk.model.info;
 
 /**
- * One entry of {@link io.github.hyperliquid.sdk.apis.Info#twapHistory(String)}'s
+ * One entry of {@link io.github.hyperliquid.sdk.apis.Info#queryTwapHistory(String)}'s
  * response array -- a user's TWAP order, past or present, with its current
  * status and cumulative execution state. Unlike {@link OrderStatus} (single
  * order, queried by oid), this endpoint always returns the user's full TWAP

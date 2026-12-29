@@ -48,26 +48,26 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void userAuthStateAndActiveAssetData() {
-        UserAuthState auth = info.userAuthState(address);
+        UserAuthState auth = info.queryUserAuthState(address);
         assertNotNull(auth);
-        assertNotNull(info.activeAssetData(address, "ETH"));
+        assertNotNull(info.queryActiveAssetData(address, "ETH"));
     }
 
     @Test
     void perpMetadataAndAnnotations() {
-        List<Meta> metas = info.allPerpMetas();
+        List<Meta> metas = info.queryAllPerpMetas();
         assertFalse(metas.isEmpty());
         assertTrue(metas.stream().allMatch(m -> m.getUniverse() != null && !m.getUniverse().isEmpty()));
 
-        PerpAnnotation annotation = info.perpAnnotation("birb:PENGU");
+        PerpAnnotation annotation = info.queryPerpAnnotation("birb:PENGU");
         assertNotNull(annotation);
         assertNotNull(annotation.getCategory());
 
-        List<PerpCategory> categories = info.perpCategories();
+        List<PerpCategory> categories = info.queryPerpCategories();
         assertFalse(categories.isEmpty());
         assertNotNull(categories.getFirst().getCoin());
 
-        List<PerpConciseAnnotation> concise = info.perpConciseAnnotations();
+        List<PerpConciseAnnotation> concise = info.queryPerpConciseAnnotations();
         assertFalse(concise.isEmpty());
         assertNotNull(concise.getFirst().getAnnotation());
         assertNotNull(concise.getFirst().getAnnotation().getCategory());
@@ -75,14 +75,14 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void dexLimitsOpenInterestCapAndPredictedFundings() {
-        PerpDexLimits limits = info.perpDexLimits("test");
+        PerpDexLimits limits = info.queryPerpDexLimits("test");
         assertNotNull(limits);
         assertNotNull(limits.getTotalOiCap());
 
-        List<String> atCap = info.perpsAtOpenInterestCap();
+        List<String> atCap = info.queryPerpsAtOpenInterestCap();
         assertNotNull(atCap);
 
-        List<PredictedFunding> predicted = info.predictedFundings();
+        List<PredictedFunding> predicted = info.queryPredictedFundings();
         assertFalse(predicted.isEmpty());
         assertNotNull(predicted.getFirst().getCoin());
         assertFalse(predicted.getFirst().getVenues().isEmpty());
@@ -92,35 +92,35 @@ class TestnetInfoIntegrationTest {
 
     @Test
     void tokenAndSpotPairAuction() {
-        TokenDetails usdc = info.tokenDetails("0xeb62eee3685fc4c43992febcd9e75443");
+        TokenDetails usdc = info.queryTokenDetails("0xeb62eee3685fc4c43992febcd9e75443");
         assertNotNull(usdc);
         assertEquals("USDC", usdc.getName());
         assertNotNull(usdc.getSzDecimals());
 
-        SpotPairDeployAuctionStatus auction = info.spotPairDeployAuctionStatus();
+        SpotPairDeployAuctionStatus auction = info.querySpotPairDeployAuctionStatus();
         assertNotNull(auction);
         assertNotNull(auction.getStartTimeSeconds());
     }
 
     @Test
     void outcomeEndpoints() {
-        OutcomeMeta meta = info.outcomeMeta();
+        OutcomeMeta meta = info.queryOutcomeMeta();
         assertNotNull(meta);
         assertNotNull(meta.getOutcomes());
         assertFalse(meta.getOutcomes().isEmpty());
         assertNotNull(meta.getOutcomes().getFirst().getOutcome());
 
-        List<OutcomeTemplate> templates = info.outcomeTemplates();
+        List<OutcomeTemplate> templates = info.queryOutcomeTemplates();
         assertFalse(templates.isEmpty());
         assertNotNull(templates.getFirst().getId());
         assertNotNull(templates.getFirst().getRole());
 
-        SettledOutcome settled = info.settledOutcome(20116);
+        SettledOutcome settled = info.querySettledOutcome(20116);
         assertNotNull(settled);
         assertNotNull(settled.getSpec());
         assertNotNull(settled.getSpec().getOutcome());
 
-        OutcomeDeployerLimits limits = info.outcomeDeployerLimits("ao");
+        OutcomeDeployerLimits limits = info.queryOutcomeDeployerLimits("ao");
         assertNotNull(limits);
         assertNotNull(limits.getNDailyOutcomesRemaining());
     }
@@ -131,78 +131,78 @@ class TestnetInfoIntegrationTest {
         assertNotNull(info.allMids(""));
         assertNotNull(info.getCachedAllMids());
         assertNotNull(info.getCachedAllMids(""));
-        assertNotNull(info.meta());
-        assertNotNull(info.meta(""));
-        assertNotNull(info.metaAndAssetCtxs());
-        assertNotNull(info.spotMeta());
-        assertNotNull(info.spotMetaAndAssetCtxs());
-        assertNotNull(info.perpDexs());
-        assertNotNull(info.perpDexStatus(""));
-        assertNotNull(info.l2Book("BTC"));
+        assertNotNull(info.queryMeta());
+        assertNotNull(info.queryMeta(""));
+        assertNotNull(info.queryMetaAndAssetCtxs());
+        assertNotNull(info.querySpotMeta());
+        assertNotNull(info.querySpotMetaAndAssetCtxs());
+        assertNotNull(info.queryPerpDexs());
+        assertNotNull(info.queryPerpDexStatus(""));
+        assertNotNull(info.queryL2Book("BTC"));
         try {
-            assertNotNull(info.l2Book("BTC", 5, 1));
+            assertNotNull(info.queryL2Book("BTC", 5, 1));
         } catch (HypeError.ServerHypeError expected) {
             // Some testnet deployments return 500 for aggressive aggregation; the default works.
         }
-        assertNotNull(info.candleSnapshot("BTC", CandleInterval.MINUTE_1,
+        assertNotNull(info.queryCandleSnapshot("BTC", CandleInterval.MINUTE_1,
                 System.currentTimeMillis() - 3_600_000L, System.currentTimeMillis()));
-        assertNotNull(info.candleSnapshotLatest("BTC", CandleInterval.MINUTE_1));
-        assertNotNull(info.candleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 10));
-        assertNotNull(info.candleSnapshotByDays("BTC", CandleInterval.MINUTE_1, 1));
-        assertNotNull(info.candleSnapshotCurrent("BTC", CandleInterval.MINUTE_1));
-        assertNotNull(info.openOrders(address));
-        assertNotNull(info.openOrders(address, ""));
-        assertNotNull(info.frontendOpenOrders(address));
-        assertNotNull(info.userFills(address));
-        assertNotNull(info.userFills(address, false));
-        assertNotNull(info.userFillsByTime(address, System.currentTimeMillis() - 86_400_000L));
-        assertNotNull(info.userFees(address));
-        assertNotNull(info.fundingHistory("BTC", System.currentTimeMillis() - 86_400_000L,
+        assertNotNull(info.queryCandleSnapshotLatest("BTC", CandleInterval.MINUTE_1));
+        assertNotNull(info.queryCandleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 10));
+        assertNotNull(info.queryCandleSnapshotByDays("BTC", CandleInterval.MINUTE_1, 1));
+        assertNotNull(info.queryCandleSnapshotCurrent("BTC", CandleInterval.MINUTE_1));
+        assertNotNull(info.queryOpenOrders(address));
+        assertNotNull(info.queryOpenOrders(address, ""));
+        assertNotNull(info.queryFrontendOpenOrders(address));
+        assertNotNull(info.queryUserFills(address));
+        assertNotNull(info.queryUserFills(address, false));
+        assertNotNull(info.queryUserFillsByTime(address, System.currentTimeMillis() - 86_400_000L));
+        assertNotNull(info.queryUserFees(address));
+        assertNotNull(info.queryFundingHistory("BTC", System.currentTimeMillis() - 86_400_000L,
                 System.currentTimeMillis()));
-        assertNotNull(info.userFundingHistory(address, System.currentTimeMillis() - 86_400_000L, null));
-        assertNotNull(info.userNonFundingLedgerUpdates(address,
+        assertNotNull(info.queryUserFundingHistory(address, System.currentTimeMillis() - 86_400_000L, null));
+        assertNotNull(info.queryUserNonFundingLedgerUpdates(address,
                 System.currentTimeMillis() - 86_400_000L, System.currentTimeMillis()));
-        assertNotNull(info.historicalOrders(address));
-        assertNotNull(info.userTwapSliceFills(address));
-        assertNotNull(info.twapHistory(address));
-        assertNotNull(info.clearinghouseState(address));
-        assertNotNull(info.clearinghouseState(address, ""));
-        assertNotNull(info.spotClearinghouseState(address));
-        assertNotNull(info.spotDeployState(address));
-        assertNotNull(info.portfolio(address));
-        assertNotNull(info.userRole(address));
-        assertNotNull(info.userRateLimit(address));
-        assertNotNull(info.referral(address));
-        assertNotNull(info.subAccounts(address));
-        assertNotNull(info.userToMultiSigSigners(address));
-        assertNotNull(info.perpDeployAuctionStatus());
-        assertNotNull(info.userAbstraction(address));
-        assertNotNull(info.borrowLendUserState(address));
-        assertNotNull(info.borrowLendReserveState(0));
-        assertNotNull(info.allBorrowLendReserveStates());
-        assertNotNull(info.userVaultEquities(address));
-        assertNotNull(info.userAuthState(address));
-        assertNotNull(info.activeAssetData(address, "ETH"));
-        assertNotNull(info.allPerpMetas());
-        assertNotNull(info.perpAnnotation("birb:PENGU"));
-        assertNotNull(info.perpCategories());
-        assertNotNull(info.perpConciseAnnotations());
-        assertNotNull(info.perpDexLimits("test"));
-        assertNotNull(info.perpsAtOpenInterestCap());
-        assertNotNull(info.perpsAtOpenInterestCap(""));
-        assertNotNull(info.predictedFundings());
-        assertNotNull(info.tokenDetails("0xeb62eee3685fc4c43992febcd9e75443"));
-        assertNotNull(info.spotPairDeployAuctionStatus());
-        assertNotNull(info.outcomeMeta());
-        assertNotNull(info.outcomeTemplates());
-        assertNotNull(info.settledOutcome(20116));
-        assertNotNull(info.outcomeDeployerLimits("ao"));
-        assertNotNull(info.delegatorSummary(address));
-        assertNotNull(info.delegations(address));
-        assertNotNull(info.delegatorRewards(address));
-        assertNotNull(info.delegatorHistory(address));
-        assertNotNull(info.approvedBuilders(address));
-        assertNotNull(info.maxBuilderFee(address, "0x0000000000000000000000000000000000000000"));
+        assertNotNull(info.queryHistoricalOrders(address));
+        assertNotNull(info.queryUserTwapSliceFills(address));
+        assertNotNull(info.queryTwapHistory(address));
+        assertNotNull(info.queryClearinghouseState(address));
+        assertNotNull(info.queryClearinghouseState(address, ""));
+        assertNotNull(info.querySpotClearinghouseState(address));
+        assertNotNull(info.querySpotDeployState(address));
+        assertNotNull(info.queryPortfolio(address));
+        assertNotNull(info.queryUserRole(address));
+        assertNotNull(info.queryUserRateLimit(address));
+        assertNotNull(info.queryReferral(address));
+        assertNotNull(info.querySubAccounts(address));
+        assertNotNull(info.queryUserToMultiSigSigners(address));
+        assertNotNull(info.queryPerpDeployAuctionStatus());
+        assertNotNull(info.queryUserAbstraction(address));
+        assertNotNull(info.queryBorrowLendUserState(address));
+        assertNotNull(info.queryBorrowLendReserveState(0));
+        assertNotNull(info.queryAllBorrowLendReserveStates());
+        assertNotNull(info.queryUserVaultEquities(address));
+        assertNotNull(info.queryUserAuthState(address));
+        assertNotNull(info.queryActiveAssetData(address, "ETH"));
+        assertNotNull(info.queryAllPerpMetas());
+        assertNotNull(info.queryPerpAnnotation("birb:PENGU"));
+        assertNotNull(info.queryPerpCategories());
+        assertNotNull(info.queryPerpConciseAnnotations());
+        assertNotNull(info.queryPerpDexLimits("test"));
+        assertNotNull(info.queryPerpsAtOpenInterestCap());
+        assertNotNull(info.queryPerpsAtOpenInterestCap(""));
+        assertNotNull(info.queryPredictedFundings());
+        assertNotNull(info.queryTokenDetails("0xeb62eee3685fc4c43992febcd9e75443"));
+        assertNotNull(info.querySpotPairDeployAuctionStatus());
+        assertNotNull(info.queryOutcomeMeta());
+        assertNotNull(info.queryOutcomeTemplates());
+        assertNotNull(info.querySettledOutcome(20116));
+        assertNotNull(info.queryOutcomeDeployerLimits("ao"));
+        assertNotNull(info.queryDelegatorSummary(address));
+        assertNotNull(info.queryDelegations(address));
+        assertNotNull(info.queryDelegatorRewards(address));
+        assertNotNull(info.queryDelegatorHistory(address));
+        assertNotNull(info.queryApprovedBuilders(address));
+        assertNotNull(info.queryMaxBuilderFee(address, "0x0000000000000000000000000000000000000000"));
         assertNotNull(info.findVaultDetails("0x0000000000000000000000000000000000000000", null));
         assertNotNull(info.findLatestCandle("BTC", CandleInterval.MINUTE_1));
         assertNotNull(info.getMetaUniverse("BTC"));

@@ -404,7 +404,7 @@ public class Info {
         if (cachedOffset != null) {
             return cachedOffset;
         }
-        List<PerpDex> perpDexs = perpDexs();
+        List<PerpDex> perpDexs = queryPerpDexs();
         for (int i = 1; i < perpDexs.size(); i++) {
             PerpDex perpDex = perpDexs.get(i);
             if (perpDex == null) {
@@ -535,12 +535,12 @@ public class Info {
      *
      * @return Typed metadata object Meta
      */
-    public Meta meta() {
-        return meta(null);
+    public Meta queryMeta() {
+        return queryMeta(null);
     }
 
     /**
-     * Get/refresh locally cached meta (default dex).
+     * Get/refresh locally cached queryMeta(default dex).
      *
      * @return Cached Meta
      */
@@ -549,7 +549,7 @@ public class Info {
     }
 
     /**
-     * Get/refresh locally cached meta (support specifying dex).
+     * Get/refresh locally cached queryMeta(support specifying dex).
      * <p>
      * This method retrieves metadata from the cache, loading it from the API if not
      * present.
@@ -564,7 +564,7 @@ public class Info {
     public Meta loadMetaCache(String dex) {
         String cacheKey = buildMetaCacheKey(dex);
         return metaCache.get(cacheKey, key -> {
-            Meta meta = meta(dex);
+            Meta meta = queryMeta(dex);
             // Calculate offset: default DEX uses 0, builder-deployed DEX uses 110000+
             int offset = (dex == null || dex.isEmpty()) ? 0 : resolvePerpDexOffset(dex);
             // Automatically build coin mapping cache after loading meta
@@ -782,7 +782,7 @@ public class Info {
             }
             throw new HypeError("szDecimals not defined for spot coin: " + coinName);
         }
-        // Cache miss; load from meta (default DEX perp contracts, assetId < 10000)
+        // Cache miss; load from queryMeta(default DEX perp contracts, assetId < 10000)
         Meta.Universe universe = getMetaUniverse(coinName);
         szDecimals = universe.getSzDecimals();
 
@@ -800,7 +800,7 @@ public class Info {
      * @param dex Perp dex name (can be empty)
      * @return Typed metadata object Meta
      */
-    public Meta meta(String dex) {
+    public Meta queryMeta(String dex) {
         return JSONUtil.convertValue(postInfo(payload("meta", "dex", dex)), Meta.class);
     }
 
@@ -811,7 +811,7 @@ public class Info {
      *
      * @return Typed model MetaAndAssetCtxs
      */
-    public MetaAndAssetCtxs metaAndAssetCtxs() {
+    public MetaAndAssetCtxs queryMetaAndAssetCtxs() {
         return JSONUtil.convertValue(postInfo(payload("metaAndAssetCtxs")), MetaAndAssetCtxs.class);
     }
 
@@ -820,7 +820,7 @@ public class Info {
      *
      * @return Typed model SpotMeta
      */
-    public SpotMeta spotMeta() {
+    public SpotMeta querySpotMeta() {
         return JSONUtil.convertValue(postInfo(payload("spotMeta")), SpotMeta.class);
     }
 
@@ -830,7 +830,7 @@ public class Info {
      * @return Cached SpotMeta
      */
     public SpotMeta loadSpotMetaCache() {
-        return spotMetaCache.get("spotMeta", key -> spotMeta());
+        return spotMetaCache.get("spotMeta", key -> querySpotMeta());
     }
 
     /**
@@ -909,7 +909,7 @@ public class Info {
      *
      * @return Typed model SpotMetaAndAssetCtxs
      */
-    public SpotMetaAndAssetCtxs spotMetaAndAssetCtxs() {
+    public SpotMetaAndAssetCtxs querySpotMetaAndAssetCtxs() {
         return JSONUtil.convertValue(postInfo(payload("spotMetaAndAssetCtxs")), SpotMetaAndAssetCtxs.class);
     }
 
@@ -925,22 +925,22 @@ public class Info {
      *                 1/2/5)
      * @return Typed model L2Book
      */
-    public L2Book l2Book(String coin, Integer nSigFigs, Integer mantissa) {
+    public L2Book queryL2Book(String coin, Integer nSigFigs, Integer mantissa) {
         return JSONUtil.convertValue(postInfo(payload("l2Book", "coin", coin, "nSigFigs", nSigFigs, "mantissa", mantissa)), L2Book.class);
     }
 
     /**
      * Retrieves an L2 order book snapshot for a specified coin with default full precision.
      * <p>
-     * This is a convenience method that calls {@link #l2Book(String, Integer, Integer)}
+     * This is a convenience method that calls {@link #queryL2Book(String, Integer, Integer)}
      * without any aggregation parameters, effectively requesting the full precision Level 2 order book.
      * </p>
      *
      * @param coin The name of the cryptocurrency for which to retrieve the order book (e.g., "BTC").
      * @return An {@link L2Book} object representing the Level 2 order book snapshot with full precision.
      */
-    public L2Book l2Book(String coin) {
-        return l2Book(coin, null, null);
+    public L2Book queryL2Book(String coin) {
+        return queryL2Book(coin, null, null);
     }
 
     /**
@@ -964,7 +964,7 @@ public class Info {
      * @return A {@link List} of {@link Candle} objects representing the candlestick data.
      * @throws HypeError If any of the input parameters are invalid (e.g., null coin name, invalid time range).
      */
-    public List<Candle> candleSnapshot(String coin, CandleInterval interval, Long startTime, Long endTime) {
+    public List<Candle> queryCandleSnapshot(String coin, CandleInterval interval, Long startTime, Long endTime) {
         // Parameter validation
         if (coin == null || coin.trim().isEmpty()) {
             throw new HypeError("Coin name cannot be null or empty");
@@ -1003,10 +1003,10 @@ public class Info {
      * @param interval Interval enum
      * @return The most recent completed candlestick; returns null if no data
      */
-    public Candle candleSnapshotLatest(String coin, CandleInterval interval) {
+    public Candle queryCandleSnapshotLatest(String coin, CandleInterval interval) {
         long endTime = System.currentTimeMillis();
         long startTime = endTime - (interval.toMillis() * 2);
-        List<Candle> candles = candleSnapshot(coin, interval, startTime, endTime);
+        List<Candle> candles = queryCandleSnapshot(coin, interval, startTime, endTime);
         return !candles.isEmpty() ? candles.getLast() : null;
     }
 
@@ -1026,7 +1026,7 @@ public class Info {
      * @throws HypeError Thrown when count is less than or equal to 0, or greater
      *                   than 5000
      */
-    public List<Candle> candleSnapshotByCount(String coin, CandleInterval interval, int count) {
+    public List<Candle> queryCandleSnapshotByCount(String coin, CandleInterval interval, int count) {
         if (count <= 0) {
             throw new HypeError("count must be greater than 0");
         }
@@ -1035,7 +1035,7 @@ public class Info {
         }
         long endTime = System.currentTimeMillis();
         long startTime = endTime - (interval.toMillis() * (count + 2));
-        List<Candle> candles = candleSnapshot(coin, interval, startTime, endTime);
+        List<Candle> candles = queryCandleSnapshot(coin, interval, startTime, endTime);
         // Truncate to requested count if necessary
         if (candles.size() > count) {
             return candles.subList(candles.size() - count, candles.size());
@@ -1058,13 +1058,13 @@ public class Info {
      * @return Candlestick list (in ascending time order)
      * @throws HypeError Thrown when days {@code <= 0}
      */
-    public List<Candle> candleSnapshotByDays(String coin, CandleInterval interval, int days) {
+    public List<Candle> queryCandleSnapshotByDays(String coin, CandleInterval interval, int days) {
         if (days <= 0) {
             throw new HypeError("days must be greater than 0");
         }
         long endTime = System.currentTimeMillis();
         long startTime = endTime - (days * 24L * 60 * 60 * 1000);
-        return candleSnapshot(coin, interval, startTime, endTime);
+        return queryCandleSnapshot(coin, interval, startTime, endTime);
     }
 
     /**
@@ -1086,7 +1086,7 @@ public class Info {
      * @return Candlestick list (in ascending time order)
      * @throws HypeError Thrown when date parameters are invalid
      */
-    public List<Candle> candleSnapshotByDate(String coin, CandleInterval interval, int year, int month, int day) {
+    public List<Candle> queryCandleSnapshotByDate(String coin, CandleInterval interval, int year, int month, int day) {
         if (year < 2000 || year > 2100) {
             throw new HypeError("Invalid year: " + year);
         }
@@ -1108,7 +1108,7 @@ public class Info {
                 .toInstant(java.time.ZoneOffset.UTC)
                 .toEpochMilli();
 
-        return candleSnapshot(coin, interval, startTime, endTime);
+        return queryCandleSnapshot(coin, interval, startTime, endTime);
     }
 
     /**
@@ -1124,10 +1124,10 @@ public class Info {
      * @param interval Interval enum
      * @return The current candlestick being generated; returns null if no data
      */
-    public Candle candleSnapshotCurrent(String coin, CandleInterval interval) {
+    public Candle queryCandleSnapshotCurrent(String coin, CandleInterval interval) {
         long endTime = System.currentTimeMillis();
         long startTime = endTime - (interval.toMillis() * 2);
-        List<Candle> candles = candleSnapshot(coin, interval, startTime, endTime);
+        List<Candle> candles = queryCandleSnapshot(coin, interval, startTime, endTime);
         return !candles.isEmpty() ? candles.getLast() : null;
     }
 
@@ -1137,8 +1137,8 @@ public class Info {
      * @param address User address
      * @return Unfilled order list
      */
-    public List<OpenOrder> openOrders(String address) {
-        return openOrders(address, null);
+    public List<OpenOrder> queryOpenOrders(String address) {
+        return queryOpenOrders(address, null);
     }
 
     /**
@@ -1148,7 +1148,7 @@ public class Info {
      * @param dex     Perp dex name (can be empty)
      * @return Unfilled order list
      */
-    public List<OpenOrder> openOrders(String address, String dex) {
+    public List<OpenOrder> queryOpenOrders(String address, String dex) {
         return JSONUtil.toList(postInfo(payload("openOrders", "user", address, "dex", dex)), OpenOrder.class);
     }
 
@@ -1164,29 +1164,29 @@ public class Info {
      * @param aggregateByTime Whether to aggregate by time (optional, pass null to omit)
      * @return Fill list
      */
-    public List<UserFill> userFillsByTime(String address, Long startTime, Long endTime, Boolean aggregateByTime) {
+    public List<UserFill> queryUserFillsByTime(String address, Long startTime, Long endTime, Boolean aggregateByTime) {
         return JSONUtil.toList(postInfo(payload("userFillsByTime", "user", address, "startTime", startTime, "endTime", endTime, "aggregateByTime", aggregateByTime)), UserFill.class);
     }
 
     /**
      * Query user fills by time range (convenience overload without endTime and aggregateByTime).
      */
-    public List<UserFill> userFillsByTime(String address, Long startTime) {
-        return userFillsByTime(address, startTime, null, null);
+    public List<UserFill> queryUserFillsByTime(String address, Long startTime) {
+        return queryUserFillsByTime(address, startTime, null, null);
     }
 
     /**
      * Query user fills by time range (convenience overload without aggregateByTime).
      */
-    public List<UserFill> userFillsByTime(String address, Long startTime, Long endTime) {
-        return userFillsByTime(address, startTime, endTime, null);
+    public List<UserFill> queryUserFillsByTime(String address, Long startTime, Long endTime) {
+        return queryUserFillsByTime(address, startTime, endTime, null);
     }
 
     /**
      * Query user fills by time range (convenience overload without endTime).
      */
-    public List<UserFill> userFillsByTime(String address, Long startTime, Boolean aggregateByTime) {
-        return userFillsByTime(address, startTime, null, aggregateByTime);
+    public List<UserFill> queryUserFillsByTime(String address, Long startTime, Boolean aggregateByTime) {
+        return queryUserFillsByTime(address, startTime, null, aggregateByTime);
     }
 
     /**
@@ -1195,7 +1195,7 @@ public class Info {
      * @param address User address
      * @return JSON response
      */
-    public UserFees userFees(String address) {
+    public UserFees queryUserFees(String address) {
         return JSONUtil.convertValue(postInfo(payload("userFees", "user", address)), UserFees.class);
     }
 
@@ -1207,8 +1207,8 @@ public class Info {
      * @param endMs   End milliseconds
      * @return {@code List<FundingHistory>} response
      */
-    public List<FundingHistory> fundingHistory(String coin, long startMs, long endMs) {
-        return fundingHistory(coin, startMs, Long.valueOf(endMs));
+    public List<FundingHistory> queryFundingHistory(String coin, long startMs, long endMs) {
+        return queryFundingHistory(coin, startMs, Long.valueOf(endMs));
     }
 
     /**
@@ -1219,7 +1219,7 @@ public class Info {
      * @param endMs   End milliseconds (optional, can be null)
      * @return {@code List<FundingHistory>} response
      */
-    public List<FundingHistory> fundingHistory(String coin, long startMs, Long endMs) {
+    public List<FundingHistory> queryFundingHistory(String coin, long startMs, Long endMs) {
         return JSONUtil.toList(postInfo(payload("fundingHistory", "coin", coin, "startTime", startMs, "endTime", endMs)), FundingHistory.class);
     }
 
@@ -1227,7 +1227,7 @@ public class Info {
      * Query user funding rate history with optional end time.
      * <p>
      * This is a convenience method that calls
-     * {@link #userFundingHistory(String, long, Long)} with a null value
+     * {@link #queryUserFundingHistory(String, long, Long)} with a null value
      * for endMs, allowing the API to use its default end time.
      * </p>
      *
@@ -1244,7 +1244,7 @@ public class Info {
      * @param endMs   End milliseconds (optional, can be null)
      * @return List of funding history entries
      */
-    public List<UserFundingEntry> userFundingHistory(String address, long startMs, Long endMs) {
+    public List<UserFundingEntry> queryUserFundingHistory(String address, long startMs, Long endMs) {
         return JSONUtil.toList(postInfo(payload("userFunding", "user", address, "startTime", startMs, "endTime", endMs)),
                 UserFundingEntry.class);
     }
@@ -1258,8 +1258,8 @@ public class Info {
      * @param endMs   End milliseconds
      * @return List of ledger update entries
      */
-    public List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, long endMs) {
-        return userNonFundingLedgerUpdates(address, startMs, Long.valueOf(endMs));
+    public List<LedgerUpdate> queryUserNonFundingLedgerUpdates(String address, long startMs, long endMs) {
+        return queryUserNonFundingLedgerUpdates(address, startMs, Long.valueOf(endMs));
     }
 
     /**
@@ -1270,7 +1270,7 @@ public class Info {
      * @param endMs   End milliseconds (optional, can be null)
      * @return List of ledger update entries
      */
-    public List<LedgerUpdate> userNonFundingLedgerUpdates(String address, long startMs, Long endMs) {
+    public List<LedgerUpdate> queryUserNonFundingLedgerUpdates(String address, long startMs, Long endMs) {
         return JSONUtil.toList(postInfo(payload("userNonFundingLedgerUpdates", "user", address, "startTime", startMs, "endTime", endMs)),
                 LedgerUpdate.class);
     }
@@ -1283,7 +1283,7 @@ public class Info {
      * @param address User address
      * @return List of HistoricalOrder
      */
-    public List<HistoricalOrder> historicalOrders(String address) {
+    public List<HistoricalOrder> queryHistoricalOrders(String address) {
         return JSONUtil.toList(postInfo(payload("historicalOrders", "user", address)), HistoricalOrder.class);
     }
 
@@ -1295,7 +1295,7 @@ public class Info {
      * @param endMs   End milliseconds
      * @return List of TWAP slice fills
      */
-    public List<TwapSliceFill> userTwapSliceFills(String address, long startMs, long endMs) {
+    public List<TwapSliceFill> queryUserTwapSliceFills(String address, long startMs, long endMs) {
         return JSONUtil.toList(postInfo(payload("userTwapSliceFills", "user", address, "startTime", startMs, "endTime", endMs)),
                 TwapSliceFill.class);
     }
@@ -1306,7 +1306,7 @@ public class Info {
      * @param address User address
      * @return List of TWAP slice fills
      */
-    public List<TwapSliceFill> userTwapSliceFills(String address) {
+    public List<TwapSliceFill> queryUserTwapSliceFills(String address) {
         return JSONUtil.toList(postInfo(payload("userTwapSliceFills", "user", address)), TwapSliceFill.class);
     }
 
@@ -1321,7 +1321,7 @@ public class Info {
      * @param address User address
      * @return List of TWAP history entries (filter by twapId yourself)
      */
-    public List<TwapHistoryEntry> twapHistory(String address) {
+    public List<TwapHistoryEntry> queryTwapHistory(String address) {
         return JSONUtil.toList(postInfo(payload("twapHistory", "user", address)), TwapHistoryEntry.class);
     }
 
@@ -1332,7 +1332,7 @@ public class Info {
      * @param dex     Perp dex name (can be empty)
      * @return Frontend unfilled order list
      */
-    public List<FrontendOpenOrder> frontendOpenOrders(String address, String dex) {
+    public List<FrontendOpenOrder> queryFrontendOpenOrders(String address, String dex) {
         return JSONUtil.toList(postInfo(payload("frontendOpenOrders", "user", address, "dex", dex)), FrontendOpenOrder.class);
     }
 
@@ -1342,8 +1342,8 @@ public class Info {
      * @param address User address
      * @return Frontend unfilled order list
      */
-    public List<FrontendOpenOrder> frontendOpenOrders(String address) {
-        return frontendOpenOrders(address, null);
+    public List<FrontendOpenOrder> queryFrontendOpenOrders(String address) {
+        return queryFrontendOpenOrders(address, null);
     }
 
     /**
@@ -1353,15 +1353,15 @@ public class Info {
      * @param aggregateByTime Whether to aggregate by time (optional, pass null to omit)
      * @return Fill list
      */
-    public List<UserFill> userFills(String address, Boolean aggregateByTime) {
+    public List<UserFill> queryUserFills(String address, Boolean aggregateByTime) {
         return JSONUtil.toList(postInfo(payload("userFills", "user", address, "aggregateByTime", aggregateByTime)), UserFill.class);
     }
 
     /**
      * User recent fills without time aggregation (convenience overload).
      */
-    public List<UserFill> userFills(String address) {
-        return userFills(address, null);
+    public List<UserFill> queryUserFills(String address) {
+        return queryUserFills(address, null);
     }
 
     /**
@@ -1369,7 +1369,7 @@ public class Info {
      *
      * @return List of PerpDex descriptors (extension fields preserved)
      */
-    public List<PerpDex> perpDexs() {
+    public List<PerpDex> queryPerpDexs() {
         return JSONUtil.toList(postInfo(payload("perpDexs")), PerpDex.class);
     }
 
@@ -1380,7 +1380,7 @@ public class Info {
      * @param dex     Optional perp dex name
      * @return Typed model ClearinghouseState
      */
-    public ClearinghouseState clearinghouseState(String address, String dex) {
+    public ClearinghouseState queryClearinghouseState(String address, String dex) {
         // Note: Only include dex when it's non-empty (API behavior)
         return JSONUtil.convertValue(postInfo(payload("clearinghouseState", "user", address, "dex", dex != null && !dex.isEmpty() ? dex : null)), ClearinghouseState.class);
     }
@@ -1391,8 +1391,8 @@ public class Info {
      * @param address User address
      * @return Typed model ClearinghouseState
      */
-    public ClearinghouseState clearinghouseState(String address) {
-        return clearinghouseState(address, null);
+    public ClearinghouseState queryClearinghouseState(String address) {
+        return queryClearinghouseState(address, null);
     }
 
 
@@ -1402,7 +1402,7 @@ public class Info {
      * @param user User address
      * @return Typed model SpotClearinghouseState
      */
-    public SpotClearinghouseState spotClearinghouseState(String user) {
+    public SpotClearinghouseState querySpotClearinghouseState(String user) {
         return JSONUtil.convertValue(postInfo(payload("spotClearinghouseState", "user", user)), SpotClearinghouseState.class);
     }
 
@@ -1413,7 +1413,7 @@ public class Info {
      * @param user         User address (optional)
      * @return Typed model VaultDetails
      */
-    public VaultDetails vaultDetails(String vaultAddress, String user) {
+    public VaultDetails queryVaultDetails(String vaultAddress, String user) {
         return JSONUtil.convertValue(postInfo(payload("vaultDetails", "vaultAddress", vaultAddress, "user", user)),
                 VaultDetails.class);
     }
@@ -1434,7 +1434,7 @@ public class Info {
         if (vaultAddress == null || vaultAddress.isBlank()) {
             throw new HypeError("Vault address cannot be null or empty.");
         }
-        return java.util.Optional.ofNullable(vaultDetails(vaultAddress, user));
+        return java.util.Optional.ofNullable(queryVaultDetails(vaultAddress, user));
     }
 
     /**
@@ -1445,7 +1445,7 @@ public class Info {
      * @return latest candle when available
      */
     public java.util.Optional<Candle> findLatestCandle(String coin, CandleInterval interval) {
-        return java.util.Optional.ofNullable(candleSnapshotLatest(coin, interval));
+        return java.util.Optional.ofNullable(queryCandleSnapshotLatest(coin, interval));
     }
 
     /**
@@ -1454,7 +1454,7 @@ public class Info {
      * @param address User address
      * @return Typed model SpotDeployState
      */
-    public SpotDeployState spotDeployState(String address) {
+    public SpotDeployState querySpotDeployState(String address) {
         return JSONUtil.convertValue(postInfo(payload("spotDeployState", "user", address)), SpotDeployState.class);
     }
 
@@ -1464,7 +1464,7 @@ public class Info {
      * @param address User address
      * @return List of portfolio entries
      */
-    public List<PortfolioEntry> portfolio(String address) {
+    public List<PortfolioEntry> queryPortfolio(String address) {
         return JSONUtil.toList(postInfo(payload("portfolio", "user", address)), PortfolioEntry.class);
     }
 
@@ -1474,7 +1474,7 @@ public class Info {
      * @param address User address
      * @return Typed model UserRole
      */
-    public UserRole userRole(String address) {
+    public UserRole queryUserRole(String address) {
         return JSONUtil.convertValue(postInfo(payload("userRole", "user", address)), UserRole.class);
     }
 
@@ -1484,7 +1484,7 @@ public class Info {
      * @param address User address
      * @return Typed model UserRateLimit
      */
-    public UserRateLimit userRateLimit(String address) {
+    public UserRateLimit queryUserRateLimit(String address) {
         return JSONUtil.convertValue(postInfo(payload("userRateLimit", "user", address)), UserRateLimit.class);
     }
 
@@ -1495,7 +1495,7 @@ public class Info {
      * @param oid     PlaceOrderResponse OID
      * @return Typed model OrderStatus
      */
-    public OrderStatus orderStatus(String address, Long oid) {
+    public OrderStatus queryOrderStatus(String address, Long oid) {
         return JSONUtil.convertValue(postInfo(payload("orderStatus", "user", address, "oid", oid)), OrderStatus.class);
     }
 
@@ -1506,7 +1506,7 @@ public class Info {
      * @param cloid   Client order ID
      * @return Typed model OrderStatus
      */
-    public OrderStatus orderStatusByCloid(String address, Cloid cloid) {
+    public OrderStatus queryOrderStatusByCloid(String address, Cloid cloid) {
         if (cloid == null) {
             throw new HypeError("cloid cannot be null");
         }
@@ -1521,8 +1521,8 @@ public class Info {
      * @return Typed model OrderStatus
      * @throws HypeError If cloid format is invalid
      */
-    public OrderStatus orderStatusByCloid(String address, String cloid) {
-        return orderStatusByCloid(address, Cloid.fromStr(cloid));
+    public OrderStatus queryOrderStatusByCloid(String address, String cloid) {
+        return queryOrderStatusByCloid(address, Cloid.fromStr(cloid));
     }
 
     /**
@@ -1531,7 +1531,7 @@ public class Info {
      * @param address User address
      * @return Referral state
      */
-    public ReferralState referral(String address) {
+    public ReferralState queryReferral(String address) {
         return JSONUtil.convertValue(postInfo(payload("referral", "user", address)), ReferralState.class);
     }
 
@@ -1541,7 +1541,7 @@ public class Info {
      * @param address User address
      * @return List of sub-accounts
      */
-    public List<SubAccount> subAccounts(String address) {
+    public List<SubAccount> querySubAccounts(String address) {
         return JSONUtil.toList(postInfo(payload("subAccounts", "user", address)), SubAccount.class);
     }
 
@@ -1551,7 +1551,7 @@ public class Info {
      * @param address Multi-signature user address
      * @return List of signer addresses
      */
-    public List<String> userToMultiSigSigners(String address) {
+    public List<String> queryUserToMultiSigSigners(String address) {
         return JSONUtil.toList(postInfo(payload("userToMultiSigSigners", "user", address)), String.class);
     }
 
@@ -1560,7 +1560,7 @@ public class Info {
      *
      * @return Deploy auction status
      */
-    public DeployAuctionStatus perpDeployAuctionStatus() {
+    public DeployAuctionStatus queryPerpDeployAuctionStatus() {
         return JSONUtil.convertValue(postInfo(payload("perpDeployAuctionStatus")), DeployAuctionStatus.class);
     }
 
@@ -1570,7 +1570,7 @@ public class Info {
      * @param dex Perp dex name; empty string represents the first perp dex
      * @return Typed model PerpDexStatus
      */
-    public PerpDexStatus perpDexStatus(String dex) {
+    public PerpDexStatus queryPerpDexStatus(String dex) {
         return JSONUtil.convertValue(postInfo(payload("perpDexStatus", "dex", dex == null ? "" : dex)),
                 PerpDexStatus.class);
     }
@@ -1582,7 +1582,7 @@ public class Info {
      * @param user User address
      * @return User abstraction state ("unifiedAccount" | "portfolioMargin" | "disabled" | "default" | "dexAbstraction")
      **/
-    public String userAbstraction(String user) {
+    public String queryUserAbstraction(String user) {
         return postInfo(payload("userAbstraction", "user", user)).asString();
     }
 
@@ -1592,7 +1592,7 @@ public class Info {
      * @param user User address
      * @return Per-token borrow/supply state with account health
      */
-    public BorrowLendUserState borrowLendUserState(String user) {
+    public BorrowLendUserState queryBorrowLendUserState(String user) {
         return JSONUtil.convertValue(postInfo(payload("borrowLendUserState", "user", user)),
                 BorrowLendUserState.class);
     }
@@ -1603,7 +1603,7 @@ public class Info {
      * @param token Token index
      * @return Reserve state of the token
      */
-    public BorrowLendReserveState borrowLendReserveState(int token) {
+    public BorrowLendReserveState queryBorrowLendReserveState(int token) {
         return JSONUtil.convertValue(postInfo(payload("borrowLendReserveState", "token", token)),
                 BorrowLendReserveState.class);
     }
@@ -1613,7 +1613,7 @@ public class Info {
      *
      * @return Per-token reserve states
      */
-    public List<BorrowLendReserveStateEntry> allBorrowLendReserveStates() {
+    public List<BorrowLendReserveStateEntry> queryAllBorrowLendReserveStates() {
         return JSONUtil.toList(postInfo(payload("allBorrowLendReserveStates")), BorrowLendReserveStateEntry.class);
     }
 
@@ -1623,7 +1623,7 @@ public class Info {
      * @param address User address
      * @return List of vault equity entries
      */
-    public List<VaultEquity> userVaultEquities(String address) {
+    public List<VaultEquity> queryUserVaultEquities(String address) {
         return JSONUtil.toList(postInfo(payload("userVaultEquities", "user", address)), VaultEquity.class);
     }
 
@@ -2070,7 +2070,7 @@ public class Info {
      * <li>nPendingWithdrawals - Number of pending withdrawals (int)</li>
      * </ul>
      */
-    public DelegatorSummary delegatorSummary(String address) {
+    public DelegatorSummary queryDelegatorSummary(String address) {
         return JSONUtil.convertValue(postInfo(payload("delegatorSummary", "user", address)), DelegatorSummary.class);
     }
 
@@ -2083,7 +2083,7 @@ public class Info {
      * @param address User address (42-character hexadecimal format)
      * @return List of delegations
      */
-    public List<Delegation> delegations(String address) {
+    public List<Delegation> queryDelegations(String address) {
         return JSONUtil.toList(postInfo(payload("delegations", "user", address)), Delegation.class);
     }
 
@@ -2098,7 +2098,7 @@ public class Info {
      * @throws HypeError Thrown when the address is not a valid 42-character
      *                   hexadecimal format
      */
-    public List<DelegatorReward> delegatorRewards(String address) {
+    public List<DelegatorReward> queryDelegatorRewards(String address) {
         return JSONUtil.toList(postInfo(payload("delegatorRewards", "user", address)), DelegatorReward.class);
     }
 
@@ -2111,7 +2111,7 @@ public class Info {
      * @param user User address (42-character hexadecimal format)
      * @return List of delegator history entries
      */
-    public List<DelegatorHistoryEntry> delegatorHistory(String user) {
+    public List<DelegatorHistoryEntry> queryDelegatorHistory(String user) {
         return JSONUtil.toList(postInfo(payload("delegatorHistory", "user", user)), DelegatorHistoryEntry.class);
     }
 
@@ -2121,14 +2121,14 @@ public class Info {
      * @param user User address (42-character hexadecimal format)
      * @return List of approved builders (strings)
      */
-    public List<String> approvedBuilders(String user) {
+    public List<String> queryApprovedBuilders(String user) {
         return JSONUtil.toList(postInfo(payload("approvedBuilders", "user", user)), String.class);
     }
 
     /**
      * Check builder fee approval
      */
-    public Long maxBuilderFee(String user, String builder) {
+    public Long queryMaxBuilderFee(String user, String builder) {
         return Long.parseLong(postInfo(payload("maxBuilderFee", "user", user, "builder", builder)).asString());
     }
 
@@ -2140,7 +2140,7 @@ public class Info {
      * @param user User address
      * @return Authentication state (including the optional SLH public key)
      */
-    public UserAuthState userAuthState(String user) {
+    public UserAuthState queryUserAuthState(String user) {
         if (user == null || user.isBlank()) {
             throw new HypeError("User address cannot be null or empty.");
         }
@@ -2154,7 +2154,7 @@ public class Info {
      * @param coin Coin name (e.g. "ETH")
      * @return Active asset data
      */
-    public ActiveAssetData activeAssetData(String user, String coin) {
+    public ActiveAssetData queryActiveAssetData(String user, String coin) {
         if (user == null || user.isBlank()) {
             throw new HypeError("User address cannot be null or empty.");
         }
@@ -2170,7 +2170,7 @@ public class Info {
      *
      * @return List of per-DEX metadata (one entry per DEX)
      */
-    public List<Meta> allPerpMetas() {
+    public List<Meta> queryAllPerpMetas() {
         return JSONUtil.toList(postInfo(payload("allPerpMetas")), Meta.class);
     }
 
@@ -2180,7 +2180,7 @@ public class Info {
      * @param coin Coin name (supports {@code dex:SYMBOL})
      * @return Annotation
      */
-    public PerpAnnotation perpAnnotation(String coin) {
+    public PerpAnnotation queryPerpAnnotation(String coin) {
         if (coin == null || coin.isBlank()) {
             throw new HypeError("Coin cannot be null or empty.");
         }
@@ -2192,7 +2192,7 @@ public class Info {
      *
      * @return List of {@code [coin, category]} entries
      */
-    public List<PerpCategory> perpCategories() {
+    public List<PerpCategory> queryPerpCategories() {
         return JSONUtil.toList(postInfo(payload("perpCategories")), PerpCategory.class);
     }
 
@@ -2201,7 +2201,7 @@ public class Info {
      *
      * @return List of {@code [coin, annotation]} entries
      */
-    public List<PerpConciseAnnotation> perpConciseAnnotations() {
+    public List<PerpConciseAnnotation> queryPerpConciseAnnotations() {
         return JSONUtil.toList(postInfo(payload("perpConciseAnnotations")), PerpConciseAnnotation.class);
     }
 
@@ -2211,7 +2211,7 @@ public class Info {
      * @param dex Perp DEX name (cannot be empty)
      * @return DEX limits
      */
-    public PerpDexLimits perpDexLimits(String dex) {
+    public PerpDexLimits queryPerpDexLimits(String dex) {
         if (dex == null || dex.isBlank()) {
             throw new HypeError("Perp DEX name cannot be null or empty.");
         }
@@ -2223,8 +2223,8 @@ public class Info {
      *
      * @return List of coin names
      */
-    public List<String> perpsAtOpenInterestCap() {
-        return perpsAtOpenInterestCap("");
+    public List<String> queryPerpsAtOpenInterestCap() {
+        return queryPerpsAtOpenInterestCap("");
     }
 
     /**
@@ -2233,7 +2233,7 @@ public class Info {
      * @param dex Perp DEX name (empty string means the default DEX)
      * @return List of coin names
      */
-    public List<String> perpsAtOpenInterestCap(String dex) {
+    public List<String> queryPerpsAtOpenInterestCap(String dex) {
         return JSONUtil.toList(postInfo(payload("perpsAtOpenInterestCap", "dex", dex == null ? "" : dex)),
                 String.class);
     }
@@ -2243,7 +2243,7 @@ public class Info {
      *
      * @return List of {@code [coin, venueRates]} entries
      */
-    public List<PredictedFunding> predictedFundings() {
+    public List<PredictedFunding> queryPredictedFundings() {
         return JSONUtil.toList(postInfo(payload("predictedFundings")), PredictedFunding.class);
     }
 
@@ -2253,7 +2253,7 @@ public class Info {
      * @param tokenId On-chain token ID (32-byte hex)
      * @return Token details
      */
-    public TokenDetails tokenDetails(String tokenId) {
+    public TokenDetails queryTokenDetails(String tokenId) {
         if (tokenId == null || tokenId.isBlank()) {
             throw new HypeError("Token ID cannot be null or empty.");
         }
@@ -2265,7 +2265,7 @@ public class Info {
      *
      * @return Auction status
      */
-    public SpotPairDeployAuctionStatus spotPairDeployAuctionStatus() {
+    public SpotPairDeployAuctionStatus querySpotPairDeployAuctionStatus() {
         return JSONUtil.convertValue(postInfo(payload("spotPairDeployAuctionStatus")),
                 SpotPairDeployAuctionStatus.class);
     }
@@ -2275,7 +2275,7 @@ public class Info {
      *
      * @return Outcome metadata
      */
-    public OutcomeMeta outcomeMeta() {
+    public OutcomeMeta queryOutcomeMeta() {
         return JSONUtil.convertValue(postInfo(payload("outcomeMeta")), OutcomeMeta.class);
     }
 
@@ -2284,7 +2284,7 @@ public class Info {
      *
      * @return List of outcome templates
      */
-    public List<OutcomeTemplate> outcomeTemplates() {
+    public List<OutcomeTemplate> queryOutcomeTemplates() {
         return JSONUtil.toList(postInfo(payload("outcomeTemplates")), OutcomeTemplate.class);
     }
 
@@ -2294,7 +2294,7 @@ public class Info {
      * @param outcome Outcome ID
      * @return Settled outcome
      */
-    public SettledOutcome settledOutcome(int outcome) {
+    public SettledOutcome querySettledOutcome(int outcome) {
         return JSONUtil.convertValue(postInfo(payload("settledOutcome", "outcome", outcome)), SettledOutcome.class);
     }
 
@@ -2304,7 +2304,7 @@ public class Info {
      * @param venue Venue name
      * @return Deployer limits
      */
-    public OutcomeDeployerLimits outcomeDeployerLimits(String venue) {
+    public OutcomeDeployerLimits queryOutcomeDeployerLimits(String venue) {
         if (venue == null || venue.isBlank()) {
             throw new HypeError("Venue cannot be null or empty.");
         }

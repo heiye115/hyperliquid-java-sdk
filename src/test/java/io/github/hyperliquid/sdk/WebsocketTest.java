@@ -46,13 +46,13 @@ public class WebsocketTest {
     }
 
     @Test
-    public void candleSnapshotByCount() throws JacksonException {
+    public void queryCandleSnapshotByCount() throws JacksonException {
         HyperliquidClient client = HyperliquidClient.builder()
                 // .testNetUrl()
                 // .addPrivateKey(TESTNET_PRIVATE_KEY)
                 .build();
         Info info = client.getInfo();
-        List<Candle> candles = info.candleSnapshotByCount("BTC", CandleInterval.MINUTE_15, 1000);
+        List<Candle> candles = info.queryCandleSnapshotByCount("BTC", CandleInterval.MINUTE_15, 1000);
         System.out.println(JSONUtil.writeValueAsString(candles));
     }
 

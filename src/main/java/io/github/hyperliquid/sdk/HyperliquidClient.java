@@ -974,7 +974,7 @@ public class HyperliquidClient implements AutoCloseable {
          * <pre>{@code
          * // Example: Preload a builder-deployed perp DEX
          * HyperliquidClient client = HyperliquidClient.builder()
-         *     .perpDexs(List.of("test"))
+         *     .queryPerpDexs(List.of("test"))
          *     .build();
          * // Now can subscribe to "test:ABC" via WebSocket
          * }</pre>
@@ -982,7 +982,7 @@ public class HyperliquidClient implements AutoCloseable {
          * @param perpDexs List of perp DEX names (null or empty means only default DEX)
          * @return Builder instance
          */
-        public Builder perpDexs(List<String> perpDexs) {
+        public Builder queryPerpDexs(List<String> perpDexs) {
             this.perpDexs = perpDexs;
             return this;
         }

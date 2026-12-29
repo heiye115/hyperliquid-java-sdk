@@ -32,7 +32,7 @@ public class CancelOpenOrdersExample {
         Exchange exchange = client.getExchange();
         String user = client.getSingleAddress();
 
-        List<OpenOrder> openOrders = info.openOrders(user);
+        List<OpenOrder> openOrders = info.queryOpenOrders(user);
         List<CancelRequest> cancelRequests = openOrders.stream()
                 .map(order -> CancelRequest.of(order.getCoin(), order.getOid()))
                 .toList();

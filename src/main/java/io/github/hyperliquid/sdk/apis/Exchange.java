@@ -700,7 +700,7 @@ public class Exchange {
             attempts++;
             OrderStatus orderStatus = null;
             try {
-                orderStatus = info.orderStatusByCloid(apiWallet.getPrimaryWalletAddress(), cloid);
+                orderStatus = info.queryOrderStatusByCloid(apiWallet.getPrimaryWalletAddress(), cloid);
                 lastError = null;
                 ModifyOrderTrackingStatus status = ModifyOrderReceipt.fromOrderStatus(orderStatus);
                 if (status != ModifyOrderTrackingStatus.PENDING) {
@@ -2199,7 +2199,7 @@ public class Exchange {
      * @throws HypeError when there are no non-zero positions to close
      */
     public BulkPlaceOrderResponse closeAllPositions() {
-        ClearinghouseState state = info.clearinghouseState(resolvePositionAccountAddress());
+        ClearinghouseState state = info.queryClearinghouseState(resolvePositionAccountAddress());
         if (state == null || state.getAssetPositions() == null || state.getAssetPositions().isEmpty()) {
             throw new HypeError("No positions to close.");
         }
@@ -2637,7 +2637,7 @@ public class Exchange {
      * @param name               Validator name (can be null)
      * @param description        Validator description (can be null)
      * @param unjailed           Whether to unjail
-     * @param disableDelegations Whether to disable delegations (can be null)
+     * @param disableDelegations Whether to disable queryDelegations(can be null)
      * @param commissionBps      Commission ratio (can be null)
      * @param signer             Signer address (can be null)
      * @return Default exchange response

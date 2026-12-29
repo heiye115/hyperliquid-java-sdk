@@ -40,7 +40,7 @@ class HttpClientLifecycleTest {
                 .skipWs(true)
                 .disableAutoWarmUpCache()
                 .build()) {
-            client.getInfo().meta();
+            client.getInfo().queryMeta();
         }
         assertEquals("hyperliquid-java-sdk/0.3.0", userAgent.get());
     }

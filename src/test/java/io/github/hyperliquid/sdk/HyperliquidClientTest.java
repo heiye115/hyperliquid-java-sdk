@@ -109,7 +109,7 @@ public class HyperliquidClientTest {
     void testGetAccountInfo() {
         resetLogs();
         Info info = client.getInfo();
-        ClearinghouseState state = info.clearinghouseState(address);
+        ClearinghouseState state = info.queryClearinghouseState(address);
         assertNotNull(state);
         assertNotNull(state.getAssetPositions());
         assertHttpLogsPresent();
@@ -126,7 +126,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        Meta meta = info.meta();
+        Meta meta = info.queryMeta();
         assertNotNull(meta);
         assertNotNull(meta.getUniverse());
         assertFalse(meta.getUniverse().isEmpty());
@@ -138,13 +138,13 @@ public class HyperliquidClientTest {
         assertHttpLogsPresent();
 
         resetLogs();
-        L2Book book = info.l2Book("BTC");
+        L2Book book = info.queryL2Book("BTC");
         assertNotNull(book);
         assertNotNull(book.getLevels());
         assertHttpLogsPresent();
 
         resetLogs();
-        Candle latest = info.candleSnapshotLatest("BTC", CandleInterval.MINUTE_1);
+        Candle latest = info.queryCandleSnapshotLatest("BTC", CandleInterval.MINUTE_1);
         // Latest candle may be null when there is no data
         if (latest != null) {
             assertNotNull(latest.getStartTimestamp());
@@ -162,12 +162,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        List<OpenOrder> orders = info.openOrders(address);
+        List<OpenOrder> orders = info.queryOpenOrders(address);
         assertNotNull(orders);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<FrontendOpenOrder> feOrders = info.frontendOpenOrders(address);
+        List<FrontendOpenOrder> feOrders = info.queryFrontendOpenOrders(address);
         assertNotNull(feOrders);
         assertHttpLogsPresent();
     }
@@ -181,7 +181,7 @@ public class HyperliquidClientTest {
     void testGetPositions() {
         Info info = client.getInfo();
         resetLogs();
-        ClearinghouseState state = info.clearinghouseState(address);
+        ClearinghouseState state = info.queryClearinghouseState(address);
         assertNotNull(state);
         assertNotNull(state.getAssetPositions());
         if (!state.getAssetPositions().isEmpty()) {
@@ -193,14 +193,14 @@ public class HyperliquidClientTest {
     }
 
     /**
-     * Metadata and cache: meta(String), loadMetaCache
+     * Metadata and cache: queryMeta(String), loadMetaCache
      */
     @Test
-    @DisplayName("Metadata: meta(dex)/loadMetaCache cache effectiveness")
+    @DisplayName("Metadata: queryMeta(dex)/loadMetaCache cache effectiveness")
     void testMetaAndCache() {
         Info info = client.getInfo();
         resetLogs();
-        Meta m1 = info.meta("");
+        Meta m1 = info.queryMeta("");
         assertNotNull(m1);
         assertHttpLogsPresent();
 
@@ -219,7 +219,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        MetaAndAssetCtxs node = info.metaAndAssetCtxs();
+        MetaAndAssetCtxs node = info.queryMetaAndAssetCtxs();
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -233,12 +233,12 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        SpotMeta sm = info.spotMeta();
+        SpotMeta sm = info.querySpotMeta();
         assertNotNull(sm);
         assertHttpLogsPresent();
 
         resetLogs();
-        SpotMetaAndAssetCtxs node = info.spotMetaAndAssetCtxs();
+        SpotMetaAndAssetCtxs node = info.querySpotMetaAndAssetCtxs();
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -274,7 +274,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        List<PerpDex> node = info.perpDexs();
+        List<PerpDex> node = info.queryPerpDexs();
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -288,7 +288,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        PerpDexStatus status = info.perpDexStatus("");
+        PerpDexStatus status = info.queryPerpDexStatus("");
         assertNotNull(status);
         assertHttpLogsPresent();
     }
@@ -297,11 +297,11 @@ public class HyperliquidClientTest {
      * openOrders: dex variant
      */
     @Test
-    @DisplayName("Open orders: openOrders(dex)")
+    @DisplayName("Open orders: queryOpenOrders(dex)")
     void testOpenOrdersWithDex() {
         Info info = client.getInfo();
         resetLogs();
-        List<OpenOrder> o = info.openOrders(address, "");
+        List<OpenOrder> o = info.queryOpenOrders(address, "");
         assertNotNull(o);
         assertHttpLogsPresent();
     }
@@ -334,13 +334,13 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
         resetLogs();
         try {
-            L2Book b1 = info.l2Book("BTC", 5, 1);
+            L2Book b1 = info.queryL2Book("BTC", 5, 1);
             assertNotNull(b1);
             assertNotNull(b1.getLevels());
             assertHttpLogsPresent();
         } catch (HypeError e) {
             resetLogs();
-            L2Book fallback = info.l2Book("BTC");
+            L2Book fallback = info.queryL2Book("BTC");
             assertNotNull(fallback);
             assertNotNull(fallback.getLevels());
             assertHttpLogsPresent();
@@ -358,12 +358,12 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.MINUTE_1.toMillis() * 30;
 
         resetLogs();
-        List<Candle> cs = info.candleSnapshot("BTC", CandleInterval.MINUTE_1, start, end);
+        List<Candle> cs = info.queryCandleSnapshot("BTC", CandleInterval.MINUTE_1, start, end);
         assertNotNull(cs);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<Candle> last10 = info.candleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 10);
+        List<Candle> last10 = info.queryCandleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 10);
         assertNotNull(last10);
         assertTrue(last10.size() <= 10);
         assertHttpLogsPresent();
@@ -376,7 +376,7 @@ public class HyperliquidClientTest {
     @DisplayName("Candle error: count<=0 throws HypeError")
     void testCandleSnapshotByCountInvalid() {
         Info info = client.getInfo();
-        assertThrows(HypeError.class, () -> info.candleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 0));
+        assertThrows(HypeError.class, () -> info.queryCandleSnapshotByCount("BTC", CandleInterval.MINUTE_1, 0));
     }
 
     /**
@@ -394,7 +394,7 @@ public class HyperliquidClientTest {
      * Funding rate history: by asset ID and name
      */
     @Test
-    @DisplayName("Funding rates: fundingHistory(id/name)")
+    @DisplayName("Funding rates: queryFundingHistory(id/name)")
     void testFundingHistory() {
         Info info = client.getInfo();
         long start = 1763136000000L;
@@ -402,7 +402,7 @@ public class HyperliquidClientTest {
 
         resetLogs();
         try {
-            List<FundingHistory> list = info.fundingHistory("BTC", start, end);
+            List<FundingHistory> list = info.queryFundingHistory("BTC", start, end);
             assertNotNull(list);
             assertHttpLogsPresent();
         } catch (HypeError.ServerHypeError e) {
@@ -421,7 +421,7 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        List<UserFundingEntry> a1 = info.userFundingHistory(address, start, end);
+        List<UserFundingEntry> a1 = info.queryUserFundingHistory(address, start, end);
         assertNotNull(a1);
         assertHttpLogsPresent();
     }
@@ -437,7 +437,7 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        List<LedgerUpdate> node = info.userNonFundingLedgerUpdates(address, start, end);
+        List<LedgerUpdate> node = info.queryUserNonFundingLedgerUpdates(address, start, end);
         assertNotNull(node);
         assertHttpLogsPresent();
     }
@@ -453,12 +453,12 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        List<HistoricalOrder> h = info.historicalOrders(address);
+        List<HistoricalOrder> h = info.queryHistoricalOrders(address);
         assertNotNull(h);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<TwapSliceFill> twap = info.userTwapSliceFills(address, start, end);
+        List<TwapSliceFill> twap = info.queryUserTwapSliceFills(address, start, end);
         assertNotNull(twap);
         assertHttpLogsPresent();
     }
@@ -470,18 +470,18 @@ public class HyperliquidClientTest {
     @DisplayName("PlaceOrderResponse status error: invalid OID throws HypeError.ClientHypeError")
     void testOrderStatusInvalidOid() {
         Info info = client.getInfo();
-        assertThrows(HypeError.ClientHypeError.class, () -> info.orderStatus(address, -1L));
+        assertThrows(HypeError.ClientHypeError.class, () -> info.queryOrderStatus(address, -1L));
     }
 
     /**
      * Frontend open orders (with dex)
      */
     @Test
-    @DisplayName("Open orders: frontendOpenOrders(dex)")
+    @DisplayName("Open orders: queryFrontendOpenOrders(dex)")
     void testFrontendOpenOrdersWithDex() {
         Info info = client.getInfo();
         resetLogs();
-        List<FrontendOpenOrder> fe = info.frontendOpenOrders(address, "");
+        List<FrontendOpenOrder> fe = info.queryFrontendOpenOrders(address, "");
         assertNotNull(fe);
         assertHttpLogsPresent();
     }
@@ -497,22 +497,22 @@ public class HyperliquidClientTest {
         long start = end - CandleInterval.HOUR_1.toMillis() * 24;
 
         resetLogs();
-        List<UserFill> u1 = info.userFills(address);
+        List<UserFill> u1 = info.queryUserFills(address);
         assertNotNull(u1);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<UserFill> u2 = info.userFillsByTime(address, start);
+        List<UserFill> u2 = info.queryUserFillsByTime(address, start);
         assertNotNull(u2);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<UserFill> u3 = info.userFillsByTime(address, start, end);
+        List<UserFill> u3 = info.queryUserFillsByTime(address, start, end);
         assertNotNull(u3);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<UserFill> u4 = info.userFills(address, true);
+        List<UserFill> u4 = info.queryUserFills(address, true);
         assertNotNull(u4);
         assertHttpLogsPresent();
     }
@@ -525,7 +525,7 @@ public class HyperliquidClientTest {
     void testUserFees() {
         Info info = client.getInfo();
         resetLogs();
-        UserFees fees = info.userFees(address);
+        UserFees fees = info.queryUserFees(address);
         assertNotNull(fees);
         assertHttpLogsPresent();
     }
@@ -534,11 +534,11 @@ public class HyperliquidClientTest {
      * clearinghouseState: dex variant
      */
     @Test
-    @DisplayName("Account state: clearinghouseState(dex)")
+    @DisplayName("Account state: queryClearinghouseState(dex)")
     void testClearinghouseStateWithDex() {
         Info info = client.getInfo();
         resetLogs();
-        ClearinghouseState st = info.clearinghouseState(address, "");
+        ClearinghouseState st = info.queryClearinghouseState(address, "");
         assertNotNull(st);
         assertHttpLogsPresent();
     }
@@ -550,7 +550,7 @@ public class HyperliquidClientTest {
     @DisplayName("Vault details: missing vault returns null")
     void testVaultDetailsInvalid() {
         Info info = client.getInfo();
-        assertNull(info.vaultDetails("0x0000000000000000000000000000000000000000", address));
+        assertNull(info.queryVaultDetails("0x0000000000000000000000000000000000000000", address));
     }
 
     /**
@@ -562,22 +562,22 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        SpotDeployState s = info.spotDeployState(address);
+        SpotDeployState s = info.querySpotDeployState(address);
         assertNotNull(s);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<PortfolioEntry> p = info.portfolio(address);
+        List<PortfolioEntry> p = info.queryPortfolio(address);
         assertNotNull(p);
         assertHttpLogsPresent();
 
         resetLogs();
-        UserRole r = info.userRole(address);
+        UserRole r = info.queryUserRole(address);
         assertNotNull(r);
         assertHttpLogsPresent();
 
         resetLogs();
-        UserRateLimit rl = info.userRateLimit(address);
+        UserRateLimit rl = info.queryUserRateLimit(address);
         assertNotNull(rl);
         assertHttpLogsPresent();
     }
@@ -591,17 +591,17 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        ReferralState a = info.referral(address);
+        ReferralState a = info.queryReferral(address);
         assertNotNull(a);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<SubAccount> b = info.subAccounts(address);
+        List<SubAccount> b = info.querySubAccounts(address);
         assertNotNull(b);
         assertHttpLogsPresent();
 
         resetLogs();
-        List<String> c = info.userToMultiSigSigners(address);
+        List<String> c = info.queryUserToMultiSigSigners(address);
         assertNotNull(c);
         assertHttpLogsPresent();
     }
@@ -615,17 +615,17 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        DeployAuctionStatus p = info.perpDeployAuctionStatus();
+        DeployAuctionStatus p = info.queryPerpDeployAuctionStatus();
         assertNotNull(p);
         assertHttpLogsPresent();
 
         resetLogs();
-        SpotDeployState s = info.spotDeployState(address);
+        SpotDeployState s = info.querySpotDeployState(address);
         assertNotNull(s);
         assertHttpLogsPresent();
 
         resetLogs();
-        String abstraction = info.userAbstraction(address);
+        String abstraction = info.queryUserAbstraction(address);
         assertNotNull(abstraction);
         assertHttpLogsPresent();
     }
@@ -639,7 +639,7 @@ public class HyperliquidClientTest {
         Info info = client.getInfo();
 
         resetLogs();
-        List<VaultEquity> e1 = info.userVaultEquities(address);
+        List<VaultEquity> e1 = info.queryUserVaultEquities(address);
         assertNotNull(e1);
         assertHttpLogsPresent();
     }

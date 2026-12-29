@@ -38,7 +38,7 @@ public class UserAbstractionAndMultiSigExample {
         // Enable dex abstraction and set the preferred abstraction mode.
         System.out.println(exchange.userDexAbstraction(user, true));
         System.out.println(exchange.userSetAbstraction(user, UserAbstractionMode.UNIFIED_ACCOUNT, null));
-        System.out.println(info.userAbstraction(user));
+        System.out.println(info.queryUserAbstraction(user));
 
         // Build a minimal inner action and send a multi-sig envelope.
         Map<String, Object> innerAction = new LinkedHashMap<>();

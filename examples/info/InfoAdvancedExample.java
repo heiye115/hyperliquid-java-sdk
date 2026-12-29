@@ -14,12 +14,12 @@ public class InfoAdvancedExample {
         HyperliquidClient client = HyperliquidClient.builder().testNetUrl().build();
         Info info = client.getInfo();
 
-        SpotMetaAndAssetCtxs spotMetaAndAssetCtxs = info.spotMetaAndAssetCtxs();
+        SpotMetaAndAssetCtxs spotMetaAndAssetCtxs = info.querySpotMetaAndAssetCtxs();
         System.out.println(spotMetaAndAssetCtxs.getSpotMeta().getUniverse().size());
-        System.out.println(info.fundingHistory("ETH", System.currentTimeMillis() - 3_600_000L, (Long) null));
-        System.out.println(info.userNonFundingLedgerUpdates(user, System.currentTimeMillis() - 3_600_000L, (Long) null));
-        System.out.println(info.historicalOrders(user));
-        System.out.println(info.userTwapSliceFills(user));
-        System.out.println(info.spotDeployState(user));
+        System.out.println(info.queryFundingHistory("ETH", System.currentTimeMillis() - 3_600_000L, (Long) null));
+        System.out.println(info.queryUserNonFundingLedgerUpdates(user, System.currentTimeMillis() - 3_600_000L, (Long) null));
+        System.out.println(info.queryHistoricalOrders(user));
+        System.out.println(info.queryUserTwapSliceFills(user));
+        System.out.println(info.querySpotDeployState(user));
     }
 }
