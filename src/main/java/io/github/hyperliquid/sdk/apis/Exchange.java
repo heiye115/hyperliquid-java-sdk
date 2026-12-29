@@ -637,6 +637,9 @@ public class Exchange {
         action.put("type", "modify");
         action.put("oid", wireRequest.getOid());
         action.put("order", wireAction);
+        if (Boolean.TRUE.equals(wireRequest.getAlwaysPlace())) {
+            action.put("a", true);
+        }
         JsonNode jsonNode = postAction(action, expiresAfter);
         return convertDefaultOrReject(jsonNode, ModifyOrderResponse.class);
     }
@@ -698,6 +701,7 @@ public class Exchange {
                 ? trackedRequest.getCloid()
                 : Cloid.auto();
         trackedRequest.setCloid(replacementCloid);
+        trackedRequest.setAlwaysPlace(request.getAlwaysPlace());
 
         ModifyOrderResponse exchangeResponse = modifyOrder(trackedRequest, expiresAfter);
         return pollModifyByCloid(request.getOid(), replacementCloid, exchangeResponse, options);
@@ -741,6 +745,7 @@ public class Exchange {
         copy.setSz(source.getSz());
         copy.setLimitPx(source.getLimitPx());
         copy.setReduceOnly(source.getReduceOnly());
+        copy.setAlwaysPlace(source.getAlwaysPlace());
         copy.setCloid(source.getCloid());
         OrderType orderType = source.getOrderType();
         if (orderType != null) {
@@ -794,6 +799,9 @@ public class Exchange {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "batchModify");
         action.put("modifies", actions);
+        if (requests.stream().anyMatch(request -> Boolean.TRUE.equals(request.getAlwaysPlace()))) {
+            action.put("a", true);
+        }
         JsonNode jsonNode = postAction(action, expiresAfter);
         ModifyOrderResponse response = JSONUtil.convertValue(jsonNode, ModifyOrderResponse.class);
         response.requireSuccess();

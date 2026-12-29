@@ -71,6 +71,15 @@ long position, use `SELL + TP` above the entry price and `SELL + SL` below it.
 For a short position, use `BUY + TP` below and `BUY + SL` above. A standalone
 stop-buy above market is therefore `BUY + SL`, not `BUY + TP`.
 
+### Modify semantics
+
+`ModifyOrderRequest.alwaysPlace` maps to the official action key `a`. Set it to
+`true` to place the replacement even when cancelling the old order fails. When
+it is omitted or `false`, the SDK omits `a`, as the protocol requires.
+
+With `always_place=false`, a non-trigger replacement must be ALO, or a
+non-executable GTC order; the server overrides that GTC order's TIF to ALO.
+
 ## Leverage, margin, and vaults
 
 | Method | Description |

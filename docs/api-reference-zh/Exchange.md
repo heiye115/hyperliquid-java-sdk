@@ -71,6 +71,14 @@ TP/SL 方向遵循 Hyperliquid 的 side 语义。保护多仓时，用 `SELL + T
 `BUY + SL` 放在开仓价上方。因此，市场上方的独立 stop-buy 应写成
 `BUY + SL`，不是 `BUY + TP`。
 
+### Modify 语义
+
+`ModifyOrderRequest.alwaysPlace` 对应官方 action 键 `a`。设置为 `true` 时，即使
+旧单取消失败也会放置替换单。省略或设置为 `false` 时，SDK 按协议要求不发送 `a`。
+
+在 `always_place=false` 时，非 trigger 替换单必须是 ALO，或是一个不会立即成交的
+GTC 单；服务端会将该 GTC 单的 TIF 覆写为 ALO。
+
 ## 杠杆、保证金与 Vault
 
 | 方法 | 说明 |

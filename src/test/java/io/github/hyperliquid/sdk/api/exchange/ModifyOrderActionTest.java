@@ -256,4 +256,54 @@ public class ModifyOrderActionTest {
         var wire = io.github.hyperliquid.sdk.utils.Signing.orderRequestToOrderActionWire(1, request);
         assertEquals(Boolean.FALSE, wire.get("r"));
     }
+
+    @Test
+    void modifyAlwaysPlaceUsesOfficialWireKeyOnlyWhenTrue() {
+        RoutingInterceptor trueInterceptor = new RoutingInterceptor();
+        ModifyOrderRequest alwaysPlace = request().withAlwaysPlace(true);
+        exchange(trueInterceptor).modifyOrder(alwaysPlace);
+
+        JsonNode trueAction = lastBody(trueInterceptor).path("action");
+        assertTrue(trueAction.has("a"), "always_place must use official key a");
+        assertTrue(trueAction.path("a").asBoolean());
+
+        RoutingInterceptor falseInterceptor = new RoutingInterceptor();
+        ModifyOrderRequest neverPlace = request().withAlwaysPlace(false);
+        exchange(falseInterceptor).modifyOrder(neverPlace);
+
+        JsonNode falseAction = lastBody(falseInterceptor).path("action");
+        assertFalse(falseAction.has("a"), "false must be omitted from modify action");
+    }
+
+    @Test
+    void batchModifyAlwaysPlaceUsesOfficialWireKeyOnlyWhenTrue() {
+        RoutingInterceptor trueInterceptor = new RoutingInterceptor();
+        ModifyOrderRequest alwaysPlace = request().withAlwaysPlace(true);
+        exchange(trueInterceptor).modifyOrders(List.of(alwaysPlace));
+
+        JsonNode trueAction = lastBody(trueInterceptor).path("action");
+        assertTrue(trueAction.has("a"), "batch always_place must use official key a");
+        assertTrue(trueAction.path("a").asBoolean());
+
+        RoutingInterceptor falseInterceptor = new RoutingInterceptor();
+        ModifyOrderRequest neverPlace = request().withAlwaysPlace(false);
+        exchange(falseInterceptor).modifyOrders(List.of(neverPlace));
+
+        JsonNode falseAction = lastBody(falseInterceptor).path("action");
+        assertFalse(falseAction.has("a"), "batch false must be omitted from action");
+    }
+
+    @Test
+    void trackedModifyPreservesAlwaysPlace() {
+        RoutingInterceptor interceptor = new RoutingInterceptor();
+        ModifyOrderRequest request = request().withAlwaysPlace(true);
+
+        exchange(interceptor).modifyOrderTracked(request, null,
+                new ModifyOrderTrackingOptions(Duration.ofMillis(1), Duration.ofMillis(10)));
+
+        JsonNode action = JSONUtil.readTree(interceptor.bodies.stream()
+                .filter(body -> body.contains("\"type\":\"modify\""))
+                .findFirst().orElseThrow()).path("action");
+        assertTrue(action.path("a").asBoolean());
+    }
 }

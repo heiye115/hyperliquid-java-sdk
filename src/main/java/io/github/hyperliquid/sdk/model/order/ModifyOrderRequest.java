@@ -69,6 +69,13 @@ public class ModifyOrderRequest {
      */
     private Cloid cloid;
 
+    /**
+     * Official optional {@code always_place} flag. Use {@code true} to place the
+     * replacement even when cancelling the old order fails. The wire key {@code a}
+     * is omitted when false, matching the protocol.
+     */
+    private Boolean alwaysPlace;
+
     public ModifyOrderRequest() {
     }
 
@@ -151,6 +158,19 @@ public class ModifyOrderRequest {
 
     public Cloid getCloid() {
         return cloid;
+    }
+
+    public Boolean getAlwaysPlace() {
+        return alwaysPlace;
+    }
+
+    public void setAlwaysPlace(Boolean alwaysPlace) {
+        this.alwaysPlace = alwaysPlace;
+    }
+
+    public ModifyOrderRequest withAlwaysPlace(boolean alwaysPlace) {
+        setAlwaysPlace(alwaysPlace);
+        return this;
     }
 
     public void setCloid(Cloid cloid) {
