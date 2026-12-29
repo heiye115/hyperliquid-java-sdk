@@ -158,6 +158,35 @@ CVE chain. OSV reports no known vulnerabilities for any artifact shipped in the
 and does match, confirming the check works).
 
 
+### Dependency audit (bytecode-level)
+
+A `jdeps -verbose:class` audit cross-checks every shipped jar against the
+bytecode the SDK actually loads, plus `mvn dependency:analyze` (direct deps) and
+OSV (known CVEs). Findings for the 0.3.0 graph:
+
+| Artifact | Verdict | Evidence |
+|---|---|---|
+| `org.web3j:crypto` | keep | SDK loads `Credentials`, `ECKeyPair`, `Keys`, `Sign`, `StructuredDataEncoder` |
+| `org.web3j:utils` | keep | SDK loads `Numeric`, `Hash` |
+| `org.web3j:abi` | keep | `StructuredDataEncoder` (EIP-712) references it at runtime |
+| `org.web3j:rlp` | keep | `Sign` and `StructuredDataEncoder` reference it at runtime |
+| `io.consensys.tuweni:tuweni-bytes` / `-units` | keep | back `RawTransaction` / `TransactionDecoder` on the transitive API surface; pure Java, no CVEs |
+| `io.consensys.protocols:jc-kzg-4844` | **excluded** | only `BlobUtils` (EIP-4844 blob flow) uses it; ships 5 platform native libs (`.so`/`.dll`/`.dylib`) a trading SDK never loads |
+| `org.bouncycastle:bcutil-jdk18on` | **excluded** | orphan: 0 references from `crypto`, `utils`, and `bcprov`; carries OER/ITS/large ASN.1 modules |
+| `org.connid:framework(-internal)` | **excluded** | tuweni junk transitives, unused |
+| `io.vertx:vertx-core` | **excluded** | tuweni POM declares it; no code path uses it |
+| Jackson 2.x parser jars | **excluded** | CVE-carrying; SDK uses tools.jackson 3.x |
+
+Runtime requirement discovered by the audit (and confirmed by test failures when
+removed): `rlp` and `abi` are required by classes the SDK loads, so they are
+kept despite being unused by SDK bytecode directly. Consumers who need EIP-4844
+blob transactions should declare `io.consensys.protocols:jc-kzg-4844` themselves.
+
+Result: `web3j:crypto` / `web3j:utils` now resolve with **zero transitive
+dependencies** except `tuweni` (runtime); the shipped graph contains no native
+libraries. The enforcer `bannedDependencies` rule guards the exclusions above.
+
+
 ### Migration notes
 
 - **Info names:** remove `query` prefixes and use the official type name.
