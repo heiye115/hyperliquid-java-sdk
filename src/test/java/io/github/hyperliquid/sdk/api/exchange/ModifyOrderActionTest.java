@@ -243,4 +243,17 @@ public class ModifyOrderActionTest {
         assertEquals("0x1234567890abcdef1234567890abcdef",
                 action.path("cancels").path(0).path("cloid").asString());
     }
+
+    @Test
+    void modifyWireDefaultsMissingReduceOnlyToFalse() {
+        ModifyOrderRequest request = ModifyOrderRequest.byOid("ETH", 42L);
+        request.setBuy(true);
+        request.setSz("0.01");
+        request.setLimitPx("1080.5");
+        request.setOrderType(LimitOrderType.gtc());
+        assertNull(request.getReduceOnly());
+
+        var wire = io.github.hyperliquid.sdk.utils.Signing.orderRequestToOrderActionWire(1, request);
+        assertEquals(Boolean.FALSE, wire.get("r"));
+    }
 }

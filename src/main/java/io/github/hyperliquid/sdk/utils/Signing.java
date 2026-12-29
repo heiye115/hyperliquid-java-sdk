@@ -1134,7 +1134,7 @@ public final class Signing {
             wire.put("p", limitPx);
         }
         wire.put("s", sz);
-        wire.put("r", reduceOnly);
+        wire.put("r", Boolean.TRUE.equals(reduceOnly));
         if (orderTypeWire != null) {
             wire.put("t", orderTypeWire);
         }
