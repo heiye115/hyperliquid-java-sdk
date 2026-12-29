@@ -17,7 +17,7 @@ import io.github.hyperliquid.sdk.model.order.Tif;
  * <p>Set BUILDER_ADDRESS to a funded builder address. The user must first
  * approve the builder with {@code approveBuilderFee}; this action is signed by
  * the main wallet, not an agent/API wallet. The order fee is expressed in
- * tenths of basis points: {@code 10} means one basis point.</p>
+ * tenths of basis points: {@code 1} means 0.1 basis point (0.001%).</p>
  */
 public final class BuilderFeeOrderExample {
     private BuilderFeeOrderExample() {
@@ -41,7 +41,7 @@ public final class BuilderFeeOrderExample {
             String user = client.getSingleAddress();
 
             // Approve up to 0.1%. Exchange rejects the call if the builder is not eligible.
-            exchange.approveBuilderFee(builderAddress, "0.001");
+            exchange.approveBuilderFee(builderAddress, "0.001%");
 
             // Optional: verify the approved maximum before placing the order.
             Long approvedMaxFee = info.queryMaxBuilderFee(user, builderAddress);
@@ -50,10 +50,10 @@ public final class BuilderFeeOrderExample {
             PlaceOrderRequest request = PlaceOrderRequest.limit(
                     InstrumentType.PERP, "ETH", Side.BUY, "0.01", "1800.0", Tif.GTC
             );
-            // f=10 is one basis point (0.01%).
+            // f=1 is 0.1 basis point (0.001%), matching the approval above.
             PlaceOrderResponse response = exchange.placeOrder(
                     request,
-                    PlaceOrderOptions.of(new BuilderFee(builderAddress, 10))
+                    PlaceOrderOptions.of(new BuilderFee(builderAddress, 1))
             );
             System.out.println(response);
         }

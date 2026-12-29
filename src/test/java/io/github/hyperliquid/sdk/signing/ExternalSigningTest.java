@@ -218,10 +218,10 @@ public class ExternalSigningTest {
     public void testApproveBuilderFeeTwoStepMatchesInProcess() {
         CaptureInterceptor interceptor = new CaptureInterceptor();
 
-        inProcessClient(interceptor).getExchange().approveBuilderFee(AGENT_ADDRESS, "0.0001");
+        inProcessClient(interceptor).getExchange().approveBuilderFee(AGENT_ADDRESS, "0.0001%");
 
         HyperliquidClient client = externalClient(interceptor);
-        SignRequest req = client.buildApproveBuilderFeeSignRequest(AGENT_ADDRESS, "0.0001");
+        SignRequest req = client.buildApproveBuilderFeeSignRequest(AGENT_ADDRESS, "0.0001%");
 
         Map<String, Object> signature = signExternally(req.getTypedDataJson());
         assertEquals(MASTER_ADDRESS, Signing.recoverFromTypedData(req.getTypedDataJson(), signature));

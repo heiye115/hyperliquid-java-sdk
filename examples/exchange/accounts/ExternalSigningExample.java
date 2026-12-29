@@ -87,7 +87,7 @@ public class ExternalSigningExample {
         }
 
         // ---- 3. approveBuilderFee: cap a builder's fee rate ----
-        SignRequest feeReq = client.buildApproveBuilderFeeSignRequest("0xBuilderAddress", "0.0001");
+        SignRequest feeReq = client.buildApproveBuilderFeeSignRequest("0xBuilderAddress", "0.0001%");
         System.out.println("==== 3. approveBuilderFee ====");
         submit(client, feeReq, simulateFrontend(feeReq, master, execute), execute);
 

@@ -31,6 +31,6 @@ public class ScheduleCancelAndReferrerExample {
 
         // Bind a referral code and approve builder fee policy.
         System.out.println(exchange.setReferrer("JAVA_DEMO_REF"));
-        System.out.println(exchange.approveBuilderFee("0x0000000000000000000000000000000000000000", "0.0001"));
+        System.out.println(exchange.approveBuilderFee("0x0000000000000000000000000000000000000000", "0.0001%"));
     }
 }

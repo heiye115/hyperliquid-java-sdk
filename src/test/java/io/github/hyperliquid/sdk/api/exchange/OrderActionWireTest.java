@@ -23,8 +23,10 @@ import tools.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Offline wire tests for builder-code fields on order actions. */
@@ -98,6 +100,15 @@ class OrderActionWireTest {
         assertEquals("order", action.path("type").asString());
         assertEquals(BUILDER, action.path("builder").path("b").asString());
         assertEquals(10, action.path("builder").path("f").asInt());
+    }
+
+    @Test
+    void builderWirePreservesProtocolKeyOrder() {
+        Map<String, Object> wire = new BuilderFee(BUILDER, 1).toWireMap();
+
+        assertEquals(List.of("b", "f"), List.copyOf(wire.keySet()));
+        assertTrue(JSONUtil.writeValueAsString(wire).startsWith("{\"b\":"),
+                "builder key order must match the official action wire order");
     }
 
     @Test

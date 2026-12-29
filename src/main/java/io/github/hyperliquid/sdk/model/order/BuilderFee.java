@@ -3,6 +3,7 @@ package io.github.hyperliquid.sdk.model.order;
 import io.github.hyperliquid.sdk.error.HypeError;
 
 import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.Map;
 
 /**
@@ -31,6 +32,6 @@ public record BuilderFee(String builder, long fee) {
         Map<String, Object> wire = new LinkedHashMap<>();
         wire.put("b", builder.toLowerCase());
         wire.put("f", fee);
-        return Map.copyOf(wire);
+        return Collections.unmodifiableMap(wire);
     }
 }

@@ -127,22 +127,23 @@ JsonNode rawActionWithExpiry = exchange.postAction(action, expiresAfterMs);
 Builder fee 是 action 级配置，不是全局配置。订单携带 builder fee 前，用户必须先授权：
 
 ```java
-exchange.approveBuilderFee(builderAddress, "0.001");
+exchange.approveBuilderFee(builderAddress, "0.001%");
 ```
 
 然后附加 fee：
 
 ```java
-PlaceOrderOptions options = PlaceOrderOptions.of(new BuilderFee(builderAddress, 10));
+PlaceOrderOptions options = PlaceOrderOptions.of(new BuilderFee(builderAddress, 1));
 PlaceOrderResponse response = exchange.placeOrder(request, options);
 
 BulkPlaceOrderRequest bulk = BulkPlaceOrderRequest.of(orders)
-        .withBuilderFee(new BuilderFee(builderAddress, 10));
+        .withBuilderFee(new BuilderFee(builderAddress, 1));
 BulkPlaceOrderResponse bulkResponse = exchange.placeOrders(bulk);
 ```
 
-`BuilderFee.fee` 的单位是 tenths of basis points：`10` 表示 `1 bp`。
-`approveBuilderFee(..., maxFeeRate)` 则使用小数字符串，例如 `0.001`。
+`BuilderFee.fee` 的单位是 tenths of basis points：`1` 表示 `0.1 bp`
+（即 `0.001%`），`10` 表示 `1 bp`（即 `0.01%`）。
+`approveBuilderFee(..., maxFeeRate)` 使用百分数字符串，例如 `0.001%`。
 授权 action 必须由主钱包签名。
 
 ## 完整方法索引

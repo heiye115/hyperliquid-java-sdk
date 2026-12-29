@@ -1257,7 +1257,8 @@ public class Exchange {
      * Approve a maximum fee rate for a builder (requires user signature).
      *
      *  builder    Builder wallet address (0x prefix)
-     *  maxFeeRate allowed maximum fee rate as a decimal string; signed by the main wallet
+     *  maxFeeRate allowed maximum fee rate as a percent string (for example,
+     *                {@code "0.001%"}); signed by the main wallet
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
@@ -1658,7 +1659,8 @@ public class Exchange {
      * <p>
      * Note: When name is null, the agentName field is not included in the action.
      *
-     * @param name Optional Agent name (for display purposes), can be null
+     * @param name Optional Agent name (for display purposes), can be null;
+     *             when present the exchange requires 1-16 characters
      * @return Server response and generated Agent private key/address
      */
     public ApproveAgentResponse approveAgent(String name) {

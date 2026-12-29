@@ -129,22 +129,23 @@ Builder fees are set per action, not globally. Before an order can carry a
 builder fee, the user must approve the builder:
 
 ```java
-exchange.approveBuilderFee(builderAddress, "0.001");
+exchange.approveBuilderFee(builderAddress, "0.001%");
 ```
 
 Then attach the fee:
 
 ```java
-PlaceOrderOptions options = PlaceOrderOptions.of(new BuilderFee(builderAddress, 10));
+PlaceOrderOptions options = PlaceOrderOptions.of(new BuilderFee(builderAddress, 1));
 PlaceOrderResponse response = exchange.placeOrder(request, options);
 
 BulkPlaceOrderRequest bulk = BulkPlaceOrderRequest.of(orders)
-        .withBuilderFee(new BuilderFee(builderAddress, 10));
+        .withBuilderFee(new BuilderFee(builderAddress, 1));
 BulkPlaceOrderResponse bulkResponse = exchange.placeOrders(bulk);
 ```
 
-`BuilderFee.fee` is in tenths of basis points: `10` is `1 bp`. By contrast,
-`approveBuilderFee(..., maxFeeRate)` takes a decimal string such as `0.001`.
+`BuilderFee.fee` is in tenths of basis points: `1` is `0.1 bp` (`0.001%`) and
+`10` is `1 bp` (`0.01%`). `approveBuilderFee(..., maxFeeRate)` takes a percent
+string such as `0.001%`.
 The approve action must be signed by the main wallet.
 
 ## Complete method index

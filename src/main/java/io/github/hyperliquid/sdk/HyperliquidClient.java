@@ -342,7 +342,7 @@ public class HyperliquidClient implements AutoCloseable {
      * {@link Exchange#approveBuilderFee(String, String)}).
      *
      * @param builder    Builder address (0x prefix)
-     * @param maxFeeRate Maximum fee rate as a string decimal
+     * @param maxFeeRate Maximum fee rate as a percent string (for example, {@code "0.001%"})
      * @return Sign request ready for external signing
      */
     public SignRequest buildApproveBuilderFeeSignRequest(String builder, String maxFeeRate) {
