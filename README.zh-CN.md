@@ -402,8 +402,8 @@ mvn test
 ### 安全扫描
 
 ```bash
-# 需要 NVD API key 才能稳定下载漏洞库：
-mvn -P security verify -Dnvd.api.key=YOUR_NVD_KEY
+# 需要 NVD API key 才能稳定下载漏洞库（或 export NVD_API_KEY）：
+mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 ```
 
 `security` profile 运行 OWASP dependency-check，CVSS >= 7 时失败。普通构建不会触发漏洞扫描。

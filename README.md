@@ -411,8 +411,8 @@ long-running subscriptions or submit orders.
 ### Security scanning
 
 ```bash
-# Requires an NVD API key for reliable downloads:
-mvn -P security verify -Dnvd.api.key=YOUR_NVD_KEY
+# Requires an NVD API key for reliable downloads (or export NVD_API_KEY):
+mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 ```
 
 The `security` profile runs OWASP dependency-check and fails on CVSS >= 7. The
