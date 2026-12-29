@@ -81,10 +81,10 @@ Most actions return `ExchangeActionResponse`.
 
 | Method | Description |
 |---|---|
-| `createSubAccount`, `setReferrer`, `tokenDelegate`, `convertToMultiSigUser`, `multiSig` | Account, staking, multisig |
+| `createSubAccount`, `setReferrer`, `tokenDelegate(TokenDelegateRequest)`, `convertToMultiSigUser`, `multiSig` | Account, staking, multisig |
 | `cDeposit`, `cDeposit2`, `cWithdraw` | C-staking |
 | `hip3LiquidatorTransfer` | HIP-3 backstop liquidator transfer |
-| `spotDeploy*` | Spot deployment actions |
+| `spotDeployRegisterToken(SpotDeployRegisterTokenRequest)`, `spotDeployUserGenesis(SpotDeployUserGenesisRequest)`, and other spot-deploy actions | Spot deployment actions |
 | `perpDeployRegisterAsset(PerpDeployRegisterAssetRequest)`, `perpDeploySetOracle(PerpDeploySetOracleRequest)` | Perp deployment/oracle |
 | `useBigBlocks`, `noop`, `claimRewards`, `reserveRequestWeight` | EVM/misc |
 | `splitOutcome`, `mergeOutcome`, `mergeQuestion`, `negateOutcome` | Outcome actions |

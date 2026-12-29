@@ -81,10 +81,10 @@ trigger、TP/SL 和 reduce-only 字段。
 
 | 方法 | 说明 |
 |---|---|
-| `createSubAccount`、`setReferrer`、`tokenDelegate`、`convertToMultiSigUser`、`multiSig` | 账户、质押、多签 |
+| `createSubAccount`、`setReferrer`、`tokenDelegate(TokenDelegateRequest)`、`convertToMultiSigUser`、`multiSig` | 账户、质押、多签 |
 | `cDeposit`、`cDeposit2`、`cWithdraw` | C-staking |
 | `hip3LiquidatorTransfer` | HIP-3 backstop liquidator 转账 |
-| `spotDeploy*` | 现货部署 |
+| `spotDeployRegisterToken(SpotDeployRegisterTokenRequest)`、`spotDeployUserGenesis(SpotDeployUserGenesisRequest)` 等 | 现货部署 |
 | `perpDeployRegisterAsset(PerpDeployRegisterAssetRequest)`、`perpDeploySetOracle(PerpDeploySetOracleRequest)` | 永续部署/Oracle |
 | `useBigBlocks`、`noop`、`claimRewards`、`reserveRequestWeight` | EVM/杂项 |
 | `splitOutcome`、`mergeOutcome`、`mergeQuestion`、`negateOutcome` | Outcome actions |

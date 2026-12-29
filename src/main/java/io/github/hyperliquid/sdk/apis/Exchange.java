@@ -7,11 +7,15 @@ import io.github.hyperliquid.sdk.model.info.OrderStatusResponse;
 import io.github.hyperliquid.sdk.model.info.SpotMetaResponse;
 import io.github.hyperliquid.sdk.model.info.UpdateLeverageResponse;
 import io.github.hyperliquid.sdk.model.order.*;
+import io.github.hyperliquid.sdk.model.deploy.SpotDeployRegisterTokenRequest;
+import io.github.hyperliquid.sdk.model.deploy.SpotDeployUserGenesisRequest;
 import io.github.hyperliquid.sdk.model.deploy.PerpDeployRegisterAssetRequest;
 import io.github.hyperliquid.sdk.model.deploy.PerpDeploySetOracleRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendAssetRequest;
+import io.github.hyperliquid.sdk.model.transfer.VaultTransferRequest;
 import io.github.hyperliquid.sdk.model.transfer.SendToEvmRequest;
 import io.github.hyperliquid.sdk.model.validator.CValidatorChangeProfileRequest;
+import io.github.hyperliquid.sdk.model.staking.TokenDelegateRequest;
 import io.github.hyperliquid.sdk.model.validator.CValidatorRegisterRequest;
 import io.github.hyperliquid.sdk.model.userabstraction.AgentSetAbstractionResponse;
 import io.github.hyperliquid.sdk.model.userabstraction.UserAbstractionMode;
@@ -1288,13 +1292,13 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If signing or the request fails
      */
-    public ExchangeActionResponse tokenDelegate(String validator, long wei, boolean isUndelegate) {
+    public ExchangeActionResponse tokenDelegate(TokenDelegateRequest request) {
         long nonce = Signing.getTimestampMs();
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "tokenDelegate");
-        action.put("validator", safeLower(validator));
-        action.put("wei", wei);
-        action.put("isUndelegate", isUndelegate);
+        action.put("validator", safeLower(request.validator()));
+        action.put("wei", request.wei());
+        action.put("isUndelegate", request.undelegate());
         action.put("nonce", nonce);
 
         Map<String, Object> signature = Signing.signKnownUserSignedAction(
@@ -1360,11 +1364,11 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public ExchangeActionResponse vaultTransfer(String vaultAddress, boolean isDeposit, long usd) {
+    public ExchangeActionResponse vaultTransfer(VaultTransferRequest request) {
         return postDefaultActionWithNullVault(action("vaultTransfer",
-                "vaultAddress", safeLower(vaultAddress),
-                "isDeposit", isDeposit,
-                "usd", usd));
+                "vaultAddress", safeLower(request.vaultAddress()),
+                "isDeposit", request.deposit(),
+                "usd", request.usdMicro()));
     }
 
     /**
@@ -1450,16 +1454,16 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public ExchangeActionResponse spotDeployRegisterToken(String tokenName, int szDecimals, int weiDecimals, int maxGas, String fullName) {
+    public ExchangeActionResponse spotDeployRegisterToken(SpotDeployRegisterTokenRequest request) {
         Map<String, Object> action = new LinkedHashMap<>();
         Map<String, Object> spec = new LinkedHashMap<>();
-        spec.put("name", tokenName);
-        spec.put("szDecimals", szDecimals);
-        spec.put("weiDecimals", weiDecimals);
+        spec.put("name", request.tokenName());
+        spec.put("szDecimals", request.szDecimals());
+        spec.put("weiDecimals", request.weiDecimals());
         Map<String, Object> registerToken2 = new LinkedHashMap<>();
         registerToken2.put("spec", spec);
-        registerToken2.put("maxGas", maxGas);
-        registerToken2.put("fullName", fullName);
+        registerToken2.put("maxGas", request.maxGas());
+        registerToken2.put("fullName", request.fullName());
         action.put("type", "spotDeploy");
         action.put("registerToken2", registerToken2);
         return postDefaultActionWithNullVault(action);
@@ -1476,32 +1480,18 @@ public class Exchange {
      * @return Default exchange response from the exchange
      * @throws HypeError If the request fails
      */
-    public ExchangeActionResponse spotDeployUserGenesis(int token, List<String[]> userAndWei, List<Object[]> existingTokenAndWei) {
+    public ExchangeActionResponse spotDeployUserGenesis(SpotDeployUserGenesisRequest request) {
         List<List<Object>> userAndWeiWire = new ArrayList<>();
-        if (userAndWei != null) {
-            for (String[] pair : userAndWei) {
-                String user = safeLower(pair[0]);
-                String wei = pair[1];
-                List<Object> entry = new ArrayList<>();
-                entry.add(user);
-                entry.add(wei);
-                userAndWeiWire.add(entry);
-            }
+        for (var allocation : request.userAllocations()) {
+            userAndWeiWire.add(List.of(safeLower(allocation.user()), allocation.wei()));
         }
         List<List<Object>> existingWire = new ArrayList<>();
-        if (existingTokenAndWei != null) {
-            for (Object[] pair : existingTokenAndWei) {
-                Integer t = (Integer) pair[0];
-                String wei = (String) pair[1];
-                List<Object> entry = new ArrayList<>();
-                entry.add(t);
-                entry.add(wei);
-                existingWire.add(entry);
-            }
+        for (var allocation : request.existingTokenAllocations()) {
+            existingWire.add(List.of(allocation.token(), allocation.wei()));
         }
 
         Map<String, Object> userGenesis = new LinkedHashMap<>();
-        userGenesis.put("token", token);
+        userGenesis.put("token", request.token());
         userGenesis.put("userAndWei", userAndWeiWire);
         userGenesis.put("existingTokenAndWei", existingWire);
         Map<String, Object> action = new LinkedHashMap<>();

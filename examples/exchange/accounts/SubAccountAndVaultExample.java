@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk.examples.exchange.accounts;
 
+import io.github.hyperliquid.sdk.model.transfer.VaultTransferRequest;
+
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 
@@ -29,6 +31,6 @@ public class SubAccountAndVaultExample {
         System.out.println(exchange.createSubAccount("java-sub-account"));
         System.out.println(exchange.subAccountTransfer(subAccountUser, true, 1L));
         System.out.println(exchange.subAccountSpotTransfer(subAccountUser, true, "USDC", "1"));
-        System.out.println(exchange.vaultTransfer(vaultAddress, true, 1L));
+        System.out.println(exchange.vaultTransfer(new VaultTransferRequest(vaultAddress, true, 1L)));
     }
 }

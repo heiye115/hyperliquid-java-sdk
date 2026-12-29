@@ -1,6 +1,8 @@
 
 package io.github.hyperliquid.sdk.examples.protocols;
 
+import io.github.hyperliquid.sdk.model.deploy.SpotDeployRegisterTokenRequest;
+
 import io.github.hyperliquid.sdk.model.deploy.PerpDeployRegisterAssetRequest;
 import io.github.hyperliquid.sdk.model.deploy.PerpDeployAssetSchema;
 
@@ -41,7 +43,7 @@ public class PerpAndSpotDeployExample {
                     new PerpDeployAssetSchema("Demo Perp", null, null)
             )));
 
-            System.out.println(exchange.spotDeployRegisterToken("DEMOSPOT", 2, 6, 1_000_000, null));
+            System.out.println(exchange.spotDeployRegisterToken(new SpotDeployRegisterTokenRequest("DEMOSPOT", 2, 6, 1_000_000, null)));
             System.out.println(exchange.spotDeployRegisterSpot(0, 1));
 
             PlaceOrderRequest request = PlaceOrderRequest.limit(

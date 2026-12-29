@@ -1,5 +1,7 @@
 package io.github.hyperliquid.sdk.examples.exchange.accounts;
 
+import io.github.hyperliquid.sdk.model.staking.TokenDelegateRequest;
+
 import io.github.hyperliquid.sdk.HyperliquidClient;
 import io.github.hyperliquid.sdk.apis.Exchange;
 
@@ -25,7 +27,7 @@ public class StakingAndDelegationExample {
 
         // Delegate and then undelegate a sample amount.
         Exchange exchange = client.getExchange();
-        System.out.println(exchange.tokenDelegate(validator, 1_000_000L, false));
-        System.out.println(exchange.tokenDelegate(validator, 1_000_000L, true));
+        System.out.println(exchange.tokenDelegate(new TokenDelegateRequest(validator, 1_000_000L, false)));
+        System.out.println(exchange.tokenDelegate(new TokenDelegateRequest(validator, 1_000_000L, true)));
     }
 }
