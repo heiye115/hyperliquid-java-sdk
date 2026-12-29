@@ -4,7 +4,8 @@ import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
 import io.github.hyperliquid.sdk.model.order.Cloid;
 import io.github.hyperliquid.sdk.model.order.ModifyOrderRequest;
-import io.github.hyperliquid.sdk.model.order.OrderRequest;
+import io.github.hyperliquid.sdk.model.order.BulkPlaceOrderRequest;
+import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.HypeHttpClient;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
@@ -52,11 +53,12 @@ public class CoreValidationTest {
                 new Info("https://api.hyperliquid-testnet.xyz",
                         new HypeHttpClient("https://api.hyperliquid-testnet.xyz", new OkHttpClient()), true));
 
-        HypeError nullOrder = assertThrows(HypeError.NotSentHypeError.class, () -> exchange.order(null));
-        assertTrue(nullOrder.getMessage().contains("OrderRequest cannot be null"));
+        HypeError nullRequest = assertThrows(HypeError.class, () -> exchange.placeOrder(null));
+        assertTrue(nullRequest.getMessage().contains("PlaceOrderRequest cannot be null"));
 
-        assertThrows(HypeError.class, () -> exchange.bulkOrders((List<OrderRequest>) null));
-        assertThrows(HypeError.class, () -> exchange.bulkOrders(java.util.Arrays.asList((OrderRequest) null)));
+        assertThrows(HypeError.class, () -> exchange.placeOrders(null));
+        assertThrows(HypeError.class, () -> exchange.placeOrders(new BulkPlaceOrderRequest(
+                java.util.Arrays.asList((PlaceOrderRequest) null), null, null, null)));
         assertThrows(HypeError.class, () -> exchange.modifyOrder(null));
         assertThrows(HypeError.class, () -> exchange.modifyOrders(null));
     }

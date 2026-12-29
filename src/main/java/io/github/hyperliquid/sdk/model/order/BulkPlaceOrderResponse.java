@@ -9,7 +9,7 @@ import io.github.hyperliquid.sdk.utils.HypeError;
 /**
  * Represents a bulk order response.
  */
-public class BulkOrderResponse {
+public class BulkPlaceOrderResponse {
 
     /**
      * The status of the bulk order. (ok)
@@ -51,7 +51,7 @@ public class BulkOrderResponse {
         if (statuses.isEmpty()) {
             return false;
         }
-        return statuses.stream().noneMatch(BulkOrderResponse::isErrorStatus);
+        return statuses.stream().noneMatch(BulkPlaceOrderResponse::isErrorStatus);
     }
 
     /**
@@ -169,7 +169,7 @@ public class BulkOrderResponse {
 
     @Override
     public String toString() {
-        return "BulkOrderResponse{" +
+        return "BulkPlaceOrderResponse{" +
                 "status='" + status + '\'' +
                 ", response=" + response +
                 '}';

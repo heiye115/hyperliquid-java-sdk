@@ -20,7 +20,7 @@ import java.util.*;
  * - Enforce strict 20-byte address validation in addressToBytes; no truncation or padding fallback;
  * - Supplement key methods with detailed documentation, including @return and @throws annotations for IDE-friendly hints and secondary development.
  * <p>
- * Order placement / cancellation / all Exchange trading behaviors: must use sign_l1_action (i.e., L1 action signing process — msgpack(action) → actionHash → construct phantom agent → sign phantom agent with EIP-712).
+ * PlaceOrderResponse placement / cancellation / all Exchange trading behaviors: must use sign_l1_action (i.e., L1 action signing process — msgpack(action) → actionHash → construct phantom agent → sign phantom agent with EIP-712).
  * <p>
  * Fund/management operations (USD/USDT transfers, approve agent, withdraw/deposit, etc., requiring explicit user asset authorization): must use sign_user_signed_action (i.e., directly sign action with EIP-712, chainId = 0x66eee, no phantom agent).
  */
@@ -329,7 +329,7 @@ public final class Signing {
     /**
      * Convert order type to wire structure (Map).
      *
-     * @param orderType Order type
+     * @param orderType PlaceOrderResponse type
      * @return Map structure for serialization
      */
     public static Object orderTypeToWire(OrderType orderType) {
@@ -360,19 +360,19 @@ public final class Signing {
      * Note: sz and limitPx are string types, but must be converted to floatToWire standard format when signing.
      *
      * @param coinId Integer asset ID
-     * @param req    Order request
+     * @param req    PlaceOrderResponse request
      * @return OrderWire
      */
-    public static OrderWire orderRequestToOrderWire(int coinId, OrderRequest req) {
-        return orderRequestToOrderWire(coinId, req.getIsBuy(), req.getSz(), req.getLimitPx(), req.getOrderType(), req.getReduceOnly(), req.getCloid());
+    public static OrderWire orderRequestToOrderWire(int coinId, PlaceOrderRequest req) {
+        return orderRequestToOrderWire(coinId, req.isBuy(), req.size(), req.limitPx(), req.orderType(), req.reduceOnly(), req.cloid());
     }
 
     public static OrderWire orderRequestToOrderWire(int coinId, ModifyOrderRequest req) {
         return orderRequestToOrderWire(coinId, req.isBuy(), req.getSz(), req.getLimitPx(), req.getOrderType(), req.getReduceOnly(), req.getCloid());
     }
 
-    public static Map<String, Object> orderRequestToOrderActionWire(int coinId, OrderRequest req) {
-        return orderRequestToOrderActionWire(coinId, req.getIsBuy(), req.getSz(), req.getLimitPx(), req.getOrderType(), req.getReduceOnly(), req.getCloid());
+    public static Map<String, Object> orderRequestToOrderActionWire(int coinId, PlaceOrderRequest req) {
+        return orderRequestToOrderActionWire(coinId, req.isBuy(), req.size(), req.limitPx(), req.orderType(), req.reduceOnly(), req.cloid());
     }
 
     public static Map<String, Object> orderRequestToOrderActionWire(int coinId, ModifyOrderRequest req) {
@@ -1076,7 +1076,7 @@ public final class Signing {
      * ]
      * }
      *
-     * @param orders Order wire list
+     * @param orders PlaceOrderResponse wire list
      * @return Map action object {"type": "order", "orders": [...]}
      */
     public static Map<String, Object> orderWiresToOrderAction(List<OrderWire> orders) {
@@ -1094,7 +1094,7 @@ public final class Signing {
      * The generated structure looks like:
      * {"a": "BTC", "b": true, "p": "60000", "s": "0.1", "r": false, "t": "limit", "c": "..." }
      *
-     * @param orderWire Order wire object
+     * @param orderWire PlaceOrderResponse wire object
      * @return Map action object {"a": "BTC", "b": true, ...}
      */
     public static Map<String, Object> orderWiresToOrderAction(OrderWire orderWire) {

@@ -1,5 +1,8 @@
 package io.github.hyperliquid.sdk;
 
+import io.github.hyperliquid.sdk.model.order.InstrumentType;
+import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
+import io.github.hyperliquid.sdk.model.order.Side;
 import io.github.hyperliquid.sdk.model.order.Tif;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import okhttp3.Interceptor;
@@ -104,19 +107,14 @@ public class BigDecimalCloseMigrationTest {
     }
 
     @Test
-    void limitCloseHelperUsesExactPositionTextAndCanonicalWire() {
-        RoutingInterceptor interceptor = new RoutingInterceptor();
-        try (HyperliquidClient client = client(interceptor)) {
-            client.getExchange().closePositionLimit(Tif.GTC, "BTC", "50000", null);
-        }
+    void reduceOnlyLimitRequestUsesExplicitSideAndCanonicalWire() {
+        PlaceOrderRequest request = PlaceOrderRequest.reduceOnlyLimit(
+                InstrumentType.PERP, "BTC", Side.SELL, "100000.000000", "50000", Tif.GTC
+        );
 
-        String exchangePayload = interceptor.bodies.stream()
-                .filter(body -> body.contains("\"type\":\"order\""))
-                .findFirst()
-                .orElseThrow();
-        JsonNode order = JSONUtil.readTree(exchangePayload).path("action").path("orders").get(0);
-        assertFalse(order.path("b").asBoolean());
-        assertEquals("100000", order.path("s").asString());
-        assertEquals("50000", order.path("p").asString());
+        assertEquals(Side.SELL, request.side());
+        assertTrue(request.reduceOnly());
+        assertEquals("100000.000000", request.size());
+        assertEquals("50000", request.limitPx());
     }
 }

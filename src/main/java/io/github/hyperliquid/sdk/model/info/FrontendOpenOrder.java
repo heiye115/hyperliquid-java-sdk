@@ -12,9 +12,9 @@ public class FrontendOpenOrder {
     private Boolean isTrigger;
     /** Limit price (string) */
     private String limitPx;
-    /** Order ID */
+    /** PlaceOrderResponse ID */
     private Long oid;
-    /** Order type description */
+    /** PlaceOrderResponse type description */
     private String orderType;
     /** Original order quantity (string) */
     private String origSz;

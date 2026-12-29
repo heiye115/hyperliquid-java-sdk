@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * Order wire (wire) internal representation, used to construct the final action payload sent to the server.
+ * PlaceOrderResponse wire (wire) internal representation, used to construct the final action payload sent to the server.
  * Note:
  * - This class uses semantic field names (coin/isBuy/sz/limitPx/orderType/reduceOnly/cloid) to carry order data internally in Java;
  * - When actually serialized to L1 action, it will be converted to official wire key names:
@@ -22,7 +22,7 @@ public class OrderWire {
      */
     public final Boolean isBuy;
     /**
-     * Order quantity (string form, obtained from float after normalization)
+     * PlaceOrderResponse quantity (string form, obtained from float after normalization)
      */
     public final String sz; // Converted to string representation
     /**

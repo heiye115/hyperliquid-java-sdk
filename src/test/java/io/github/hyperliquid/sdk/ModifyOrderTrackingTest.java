@@ -175,8 +175,8 @@ public class ModifyOrderTrackingTest {
 
     @Test
     void receiptMapsServerOrderStates() {
-        OrderStatus.Order order = new OrderStatus.Order();
-        OrderStatus.Order.OrderDetail detail = new OrderStatus.Order.OrderDetail();
+        OrderStatus.PlaceOrderResponse order = new OrderStatus.PlaceOrderResponse();
+        OrderStatus.PlaceOrderResponse.OrderDetail detail = new OrderStatus.PlaceOrderResponse.OrderDetail();
         detail.setOid(99L);
         order.setOrder(detail);
         order.setStatus("resting");

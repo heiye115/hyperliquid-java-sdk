@@ -1,7 +1,7 @@
 package io.github.hyperliquid.sdk.model.order;
 
 /**
- * Order modification request wrapper.
+ * PlaceOrderResponse modification request wrapper.
  * <p>
  * Used for batch order modification, supports locating orders via OID or Cloid.
  * </p>
@@ -9,7 +9,7 @@ package io.github.hyperliquid.sdk.model.order;
 public class ModifyOrderRequest {
 
     /**
-     * Order ID (OID)
+     * PlaceOrderResponse ID (OID)
      */
     private Long oid;
 
@@ -27,7 +27,7 @@ public class ModifyOrderRequest {
     private Boolean isBuy;
 
     /**
-     * Order quantity (string).
+     * PlaceOrderResponse quantity (string).
      * <p>
      * Use string representation to avoid floating-point precision issues.
      * Examples: "0.1", "0.123456789"
@@ -46,7 +46,7 @@ public class ModifyOrderRequest {
     private String limitPx;
 
     /**
-     * Order type: limit (TIF) or trigger (triggerPx/isMarket/tpsl).
+     * PlaceOrderResponse type: limit (TIF) or trigger (triggerPx/isMarket/tpsl).
      * <p>
      * Can be empty to represent default limit/market behavior.
      * </p>

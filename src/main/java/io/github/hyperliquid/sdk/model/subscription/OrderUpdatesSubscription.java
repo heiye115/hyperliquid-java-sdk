@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.subscription;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * Order Updates Subscription
+ * PlaceOrderResponse Updates Subscription
  */
 public class OrderUpdatesSubscription extends Subscription {
 

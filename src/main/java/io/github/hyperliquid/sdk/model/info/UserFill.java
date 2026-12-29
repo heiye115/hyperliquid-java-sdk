@@ -24,7 +24,7 @@ public class UserFill {
     private String closedPnl;
     /** Execution hash */
     private String hash;
-    /** Order ID */
+    /** PlaceOrderResponse ID */
     private Long oid;
     /** Whether it is a crossed execution */
     private Boolean crossed;

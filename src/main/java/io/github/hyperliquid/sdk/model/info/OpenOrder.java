@@ -17,7 +17,7 @@ public class OpenOrder {
      */
     private String limitPx;
     /**
-     * Order ID
+     * PlaceOrderResponse ID
      */
     private Long oid;
     /**
@@ -25,7 +25,7 @@ public class OpenOrder {
      */
     private String side;
     /**
-     * Order quantity, string format
+     * PlaceOrderResponse quantity, string format
      */
     private String sz;
     /**

@@ -329,7 +329,7 @@ public class HyperliquidClientTest {
      * L2 order book: aggregation parameters
      */
     @Test
-    @DisplayName("Order book: l2Book aggregation parameters validity")
+    @DisplayName("PlaceOrderResponse book: l2Book aggregation parameters validity")
     void testL2BookAggregations() {
         Info info = client.getInfo();
         resetLogs();
@@ -446,7 +446,7 @@ public class HyperliquidClientTest {
      * Historical orders and TWAP slice fills
      */
     @Test
-    @DisplayName("Order history: historicalOrders/userTwapSliceFills")
+    @DisplayName("PlaceOrderResponse history: historicalOrders/userTwapSliceFills")
     void testHistoricalAndTwap() {
         Info info = client.getInfo();
         long end = Instant.now().toEpochMilli();
@@ -464,10 +464,10 @@ public class HyperliquidClientTest {
     }
 
     /**
-     * Order status: invalid OID triggers error handling
+     * PlaceOrderResponse status: invalid OID triggers error handling
      */
     @Test
-    @DisplayName("Order status error: invalid OID throws HypeError.ClientHypeError")
+    @DisplayName("PlaceOrderResponse status error: invalid OID throws HypeError.ClientHypeError")
     void testOrderStatusInvalidOid() {
         Info info = client.getInfo();
         assertThrows(HypeError.ClientHypeError.class, () -> info.orderStatus(address, -1L));

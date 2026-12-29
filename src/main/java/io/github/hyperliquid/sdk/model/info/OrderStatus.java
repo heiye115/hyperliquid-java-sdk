@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 /**
- * Order status return wrapper
+ * PlaceOrderResponse status return wrapper
  */
 public class OrderStatus {
 
@@ -15,18 +15,18 @@ public class OrderStatus {
     private String status;
 
     /**
-     * Order details and status timestamp
+     * PlaceOrderResponse details and status timestamp
      */
-    private Order order;
+    private PlaceOrderResponse order;
 
-    public static class Order {
+    public static class PlaceOrderResponse {
         /**
-         * Order status description (filled)
+         * PlaceOrderResponse status description (filled)
          */
         private String status;
 
         /**
-         * Order details
+         * PlaceOrderResponse details
          */
         private OrderDetail order;
         /**
@@ -48,11 +48,11 @@ public class OrderStatus {
              */
             private String limitPx;
             /**
-             * Order quantity (string)
+             * PlaceOrderResponse quantity (string)
              */
             private String sz;
             /**
-             * Order ID
+             * PlaceOrderResponse ID
              */
             private Long oid;
             /**
@@ -84,7 +84,7 @@ public class OrderStatus {
              */
             private Boolean reduceOnly;
             /**
-             * Order type description
+             * PlaceOrderResponse type description
              */
             private String orderType;
             /**
@@ -279,7 +279,7 @@ public class OrderStatus {
 
         @Override
         public String toString() {
-            return "Order{" +
+            return "PlaceOrderResponse{" +
                     "status='" + status + '\'' +
                     ", order=" + order +
                     ", statusTimestamp=" + statusTimestamp +
@@ -295,11 +295,11 @@ public class OrderStatus {
         this.status = status;
     }
 
-    public Order getOrder() {
+    public PlaceOrderResponse getOrder() {
         return order;
     }
 
-    public void setOrder(Order order) {
+    public void setOrder(PlaceOrderResponse order) {
         this.order = order;
     }
 

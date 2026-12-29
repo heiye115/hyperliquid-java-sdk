@@ -1,7 +1,7 @@
 package io.github.hyperliquid.sdk.model.order;
 
 /**
- * Order type wrapper: limit (TIF) and trigger (TPSL) can be chosen alternatively;
+ * PlaceOrderResponse type wrapper: limit (TIF) and trigger (TPSL) can be chosen alternatively;
  * If both exist, only the parsing behavior defined by the backend takes effect (generally not set at the same time).
  */
 public class OrderType {

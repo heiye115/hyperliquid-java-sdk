@@ -1,7 +1,7 @@
 package io.github.hyperliquid.sdk.model.order;
 
 /**
- * Order grouping type enum.
+ * PlaceOrderResponse grouping type enum.
  * <p>
  * Used to specify the grouping type of orders, mainly applied to take-profit/stop-loss (TP/SL) orders.
  * </p>

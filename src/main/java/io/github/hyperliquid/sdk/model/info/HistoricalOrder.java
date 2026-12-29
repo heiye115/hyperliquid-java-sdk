@@ -10,15 +10,15 @@ import java.util.List;
  **/
 public class HistoricalOrder {
 
-    private Order order;
+    private PlaceOrderResponse order;
     private String status;
     private Long statusTimestamp;
 
-    public Order getOrder() {
+    public PlaceOrderResponse getOrder() {
         return order;
     }
 
-    public void setOrder(Order order) {
+    public void setOrder(PlaceOrderResponse order) {
         this.order = order;
     }
 
@@ -38,7 +38,7 @@ public class HistoricalOrder {
         this.statusTimestamp = statusTimestamp;
     }
 
-    public static class Order {
+    public static class PlaceOrderResponse {
         private String coin;
         private String side;
         private String limitPx;
@@ -49,7 +49,7 @@ public class HistoricalOrder {
         @JsonProperty("isTrigger")
         private Boolean isTrigger;
         private String triggerPx;
-        private List<Order> children;
+        private List<PlaceOrderResponse> children;
         @JsonProperty("isPositionTpsl")
         private Boolean isPositionTpsl;
         private Boolean reduceOnly;
@@ -130,11 +130,11 @@ public class HistoricalOrder {
             this.triggerPx = triggerPx;
         }
 
-        public List<Order> getChildren() {
+        public List<PlaceOrderResponse> getChildren() {
             return children;
         }
 
-        public void setChildren(List<Order> children) {
+        public void setChildren(List<PlaceOrderResponse> children) {
             this.children = children;
         }
 

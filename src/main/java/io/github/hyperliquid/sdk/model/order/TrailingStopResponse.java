@@ -4,7 +4,7 @@ package io.github.hyperliquid.sdk.model.order;
  * Trailing stop order response
  * ({@code {"status":"ok","response":{"type":"trailingStop","data":{"oid":...}}}}).
  */
-public class TrailingStopResult {
+public class TrailingStopResponse {
 
     /**
      * Top-level status (e.g. "ok").
@@ -34,7 +34,7 @@ public class TrailingStopResult {
 
     @Override
     public String toString() {
-        return "TrailingStopResult{status='" + status + "', response=" + response + '}';
+        return "TrailingStopResponse{status='" + status + "', response=" + response + '}';
     }
 
     /**

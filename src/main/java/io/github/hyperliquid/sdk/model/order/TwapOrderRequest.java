@@ -3,7 +3,7 @@ package io.github.hyperliquid.sdk.model.order;
 /**
  * Request to place a TWAP order via the {@code twapOrder} L1 action.
  * <p>
- * Unlike {@link OrderRequest}, there is no {@code cloid} slot on the wire for
+ * Unlike {@link PlaceOrderRequest}, there is no {@code cloid} slot on the wire for
  * TWAP orders -- the exchange assigns a {@code twapId} on acceptance, and
  * that id (not a client-supplied one) is the only handle for cancel/status.
  * </p>

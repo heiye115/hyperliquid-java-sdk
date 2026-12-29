@@ -24,7 +24,7 @@ public class CancelRequest {
 
     /**
      * @param coin Symbol or asset id string
-     * @param oid  Order id (OID)
+     * @param oid  PlaceOrderResponse id (OID)
      */
     public CancelRequest(String coin, Long oid) {
         this.coin = coin;
@@ -33,7 +33,7 @@ public class CancelRequest {
 
     /**
      * @param coin Symbol or asset id string
-     * @param oid  Order id (OID)
+     * @param oid  PlaceOrderResponse id (OID)
      * @return New cancel request
      */
     public static CancelRequest of(String coin, Long oid) {

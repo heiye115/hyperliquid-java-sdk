@@ -35,7 +35,7 @@ import static io.github.hyperliquid.sdk.utils.Signing.MAINNET_MULTISIG_CHAIN_ID;
  * including:
  * </p>
  * <ul>
- * <li>Order management (placement, cancellation, modification)</li>
+ * <li>PlaceOrderResponse management (placement, cancellation, modification)</li>
  * <li>Batch order operations with grouping support</li>
  * <li>Position management (opening, closing, TP/SL)</li>
  * <li>Asset transfers (USD, spot tokens, vault operations)</li>
@@ -157,581 +157,205 @@ public class Exchange {
     }
 
     /**
-     * Single order placement (normal order scenario)
+     * Place one protocol-level order.
      *
-     * @param req Order request
-     * @return Trading interface response JSON
+     * @param request fully specified order request
+     * @return typed order response
      */
-    public Order order(OrderRequest req) {
-        return order(req, null);
+    public PlaceOrderResponse placeOrder(PlaceOrderRequest request) {
+        return placeOrder(request, null);
     }
 
     /**
-     * Place order (single).
+     * Place one protocol-level order with optional builder fee and expiration.
      *
-     * @param req     Order request
-     * @param builder Optional builder parameters (can be null)
-     *                - "b": Builder address (0x prefix string)
-     *                - "f": Builder fee (non-negative integer)
-     *                For example: When the user wants to utilize a specific
-     *                Builder's customized liquidity, specific trading strategies,
-     *                or pay Builder fees, then the builder parameter needs to be
-     *                set.
+     * @param request fully specified order request
+     * @param options optional action options
+     * @return typed order response
      */
-    public Order order(OrderRequest req, Map<String, Object> builder) {
+    public PlaceOrderResponse placeOrder(PlaceOrderRequest request, PlaceOrderOptions options) {
+        Map<String, Object> action;
+        Long expiresAfter;
+        try {
+            OrderContext ctx = resolveOrderContext(request);
+            Map<String, Object> wire = Signing.orderRequestToOrderActionWire(ctx.assetId(), ctx.request());
+            action = buildOrderAction(List.of(wire), options == null ? null : options.builderFee());
+            expiresAfter = resolveEffectiveExpiresAfter(options == null ? null : options.expiresAfter());
+        } catch (RuntimeException e) {
+            throw new HypeError.NotSentHypeError(
+                    "Place order not sent, preparation failed: " + e.getMessage(), e);
+        }
+        JsonNode node = postAction(action, expiresAfter);
+        rejectIfActionFailed(node);
+        return JSONUtil.convertValue(node, PlaceOrderResponse.class);
+    }
+
+    /**
+     * Place a fully specified bulk-order action.
+     *
+     * @param request bulk order request
+     * @return typed bulk order response
+     */
+    public BulkPlaceOrderResponse placeOrders(BulkPlaceOrderRequest request) {
         Map<String, Object> action;
         try {
-            OrderContext ctx = resolveOrderContext(req);
-            Map<String, Object> wire = Signing.orderRequestToOrderActionWire(ctx.assetId(), ctx.request());
-            action = buildOrderAction(List.of(wire), builder);
+            if (request == null) {
+                throw new HypeError("BulkPlaceOrderRequest cannot be null.");
+            }
+            List<Map<String, Object>> wires = new ArrayList<>(request.orders().size());
+            for (PlaceOrderRequest order : request.orders()) {
+                PlaceOrderRequest processed = preprocessOrder(order);
+                wires.add(Signing.orderRequestToOrderActionWire(resolveOrderAssetId(processed), processed));
+            }
+            action = buildOrderAction(wires, request.builderFee());
+            if (request.priorityGrouping() != null) {
+                action.put("grouping", request.priorityGrouping().toWireMap());
+            } else if (request.grouping() != null) {
+                action.put("grouping", request.grouping().getValue());
+            }
         } catch (RuntimeException e) {
-            // Preparation (asset lookup, slippage price from /info mids, wire encoding)
-            // can fail with a network error of its own; /exchange has not been called
-            // yet, so tell callers the order provably never left — unlike a failure of
-            // the POST below.
-            throw new HypeError.NotSentHypeError("Order not sent, preparation failed: " + e.getMessage(), e);
+            throw new HypeError.NotSentHypeError(
+                    "Bulk order not sent, preparation failed: " + e.getMessage(), e);
         }
-        JsonNode node = postAction(action, req.getExpiresAfter());
-        if (node != null && "err".equalsIgnoreCase(node.path("status").asString())) {
-            // Request-level failure: `response` is a bare string, which Order's typed
-            // `response` cannot hold — converting used to throw an opaque Jackson error
-            // and lose the exchange's message.
-            JsonNode resp = node.get("response");
-            throw new HypeError.ActionRejectedHypeError(
-                    resp == null || resp.isNull() ? "" : (resp.isTextual() ? resp.asString() : resp.toString()));
-        }
-        return JSONUtil.convertValue(node, Order.class);
+        JsonNode node = postAction(action);
+        rejectIfActionFailed(node);
+        return JSONUtil.convertValue(node, BulkPlaceOrderResponse.class);
     }
 
     /**
-     * Order context
+     * Resolve a request into an asset id plus normalized protocol request.
      */
-    private OrderContext resolveOrderContext(OrderRequest req) {
-        requireOrderRequest(req);
-        return switch (req.getInstrumentType()) {
-            case PERP -> {
-                OrderRequest processed = preprocessOrder(req);
-                int assetId = ensureAssetId(processed.getCoin());
-                yield new OrderContext(assetId, processed);
-            }
-            case SPOT -> {
-                OrderRequest processed = preprocessOrder(req);
-                int assetId = resolveSpotAssetId(processed.getCoin());
-                yield new OrderContext(assetId, processed);
-            }
-            default -> throw new HypeError("Unsupported instrument type: " + req.getInstrumentType());
+    private OrderContext resolveOrderContext(PlaceOrderRequest req) {
+        if (req == null) {
+            throw new HypeError("PlaceOrderRequest cannot be null.");
+        }
+        int assetId = switch (req.instrumentType()) {
+            case PERP -> ensureAssetId(req.coin());
+            case SPOT -> resolveSpotAssetId(req.coin());
+        };
+        return new OrderContext(assetId, preprocessOrder(req));
+    }
+
+    /**
+     * Resolve an order request to its Hyperliquid global asset id.
+     */
+    private int resolveOrderAssetId(PlaceOrderRequest req) {
+        if (req == null) {
+            throw new HypeError("PlaceOrderRequest cannot be null.");
+        }
+        return switch (req.instrumentType()) {
+            case PERP -> ensureAssetId(req.coin());
+            case SPOT -> resolveSpotAssetId(req.coin());
         };
     }
 
     /**
-     * Validate fields that must be present before an order can be prepared.
-     *
-     * @param req Order request
-     * @throws HypeError If a required field is missing
-     */
-    private void requireOrderRequest(OrderRequest req) {
-        if (req == null) {
-            throw new HypeError("OrderRequest cannot be null");
-        }
-        if (req.getInstrumentType() == null) {
-            throw new HypeError("OrderRequest.instrumentType cannot be null");
-        }
-        if (req.getCoin() == null || req.getCoin().isBlank()) {
-            throw new HypeError("OrderRequest.coin cannot be null or empty");
-        }
-        if (req.getIsBuy() == null) {
-            throw new HypeError("OrderRequest.isBuy cannot be null before signing");
-        }
-        if (req.getSz() == null || req.getSz().isBlank()) {
-            throw new HypeError("OrderRequest.sz cannot be null or empty");
-        }
-    }
-
-    /**
-     * Spot asset ID
-     */
-    private int parseSpotAssetId(String coin) {
-        if (!NumberUtils.isPositiveInt(coin)) {
-            throw new HypeError("Invalid asset number: " + coin);
-        }
-        return Integer.parseInt(coin);
-    }
-
-    /**
-     * Resolve spot coin input to canonical spot asset ID.
-     * <p>
-     * Supports two input forms:
-     * </p>
-     * <ul>
-     * <li>Numeric spot asset ID string (e.g. "10042")</li>
-     * <li>Spot symbol/name (e.g. "PURR", "WETH/USDC"), resolved via
-     * {@link Info#nameToAsset(String)}</li>
-     * </ul>
-     *
-     * @param coin Spot coin input
-     * @return Spot asset ID (must be &gt;= 10000)
-     * @throws HypeError If the input cannot be resolved to a valid spot asset
-     */
-    private int resolveSpotAssetId(String coin) {
-        if (NumberUtils.isPositiveInt(coin)) {
-            return parseSpotAssetId(coin);
-        }
-        Integer assetId = info.nameToAsset(coin);
-        if (assetId == null || assetId < 10000) {
-            throw new HypeError("Invalid spot coin: " + coin);
-        }
-        return assetId;
-    }
-
-    /**
      * Format order quantity based on asset precision.
-     *
-     * @param req Order request
-     * @throws HypeError If order size format is invalid
      */
-    private void formatOrderSize(OrderRequest req) {
-        if (req == null || req.getSz() == null || req.getSz().isEmpty())
-            return;
-        // Optimization: fetch szDecimals directly from cache to avoid retrieving the
-        // full Universe every time
-        Integer szDecimals = info.getSzDecimals(req.getCoin());
-        if (szDecimals == null)
-            return;
+    private PlaceOrderRequest formatOrderSize(PlaceOrderRequest req) {
+        Integer szDecimals = info.getSzDecimals(req.coin());
+        if (szDecimals == null) {
+            return req;
+        }
         try {
-            // Use BigDecimal to round according to precision; flooring is safer
-            BigDecimal bd = new BigDecimal(req.getSz()).setScale(szDecimals, RoundingMode.DOWN);
-            req.setSz(bd.toPlainString());
+            BigDecimal formatted = new BigDecimal(req.size())
+                    .setScale(szDecimals, RoundingMode.DOWN);
+            return req.withSize(formatted.toPlainString());
         } catch (NumberFormatException e) {
-            throw new HypeError("Invalid order size format: " + req.getSz() + ". Must be a valid number.");
+            throw new HypeError("Invalid order size format: " + req.size()
+                    + ". Must be a valid number.", e);
         }
     }
 
     /**
-     * Format order price (limit and trigger price) based on asset precision.
-     * <p>
-     * Formatting rules:
-     * 1. First round to 5 significant digits
-     * 2. Then round to decimal places (perpetual: 6-szDecimals; spot: 8-szDecimals)
-     * </p>
-     *
-     * @param req Order request
-     * @throws HypeError If order price format is invalid
+     * Format limit and trigger prices based on asset precision.
      */
-    private void formatOrderPrice(OrderRequest req) {
-        if (req == null)
-            return;
-        // Optimization: fetch szDecimals directly from cache to avoid retrieving the
-        // full Universe every time
-        Integer szDecimals = info.getSzDecimals(req.getCoin());
-        if (szDecimals == null)
-            return;
-        boolean isSpot = req.getInstrumentType() == InstrumentType.SPOT;
-
-        // Compute decimal places: spot = 8 - szDecimals; perp = 6 - szDecimals
-        int decimals = (isSpot ? 8 : 6) - szDecimals;
-        if (decimals < 0) {
-            decimals = 0;
+    private PlaceOrderRequest formatOrderPrice(PlaceOrderRequest req) {
+        Integer szDecimals = info.getSzDecimals(req.coin());
+        if (szDecimals == null) {
+            return req;
         }
+        boolean isSpot = req.instrumentType() == InstrumentType.SPOT;
+        int decimals = Math.max(0, (isSpot ? 8 : 6) - szDecimals);
+        PlaceOrderRequest normalized = req;
 
-        // 1. Format limit price (limitPx)
-        if (req.getLimitPx() != null && !req.getLimitPx().isEmpty()) {
+        if (normalized.limitPx() != null && !normalized.limitPx().isEmpty()) {
             try {
-                BigDecimal bd = new BigDecimal(req.getLimitPx()).round(new MathContext(5, RoundingMode.HALF_UP))
+                BigDecimal formatted = new BigDecimal(normalized.limitPx())
+                        .round(new MathContext(5, RoundingMode.HALF_UP))
                         .setScale(decimals, RoundingMode.HALF_UP);
-                req.setLimitPx(bd.stripTrailingZeros().toPlainString());
+                normalized = normalized.withLimitPx(formatted.stripTrailingZeros().toPlainString());
             } catch (NumberFormatException e) {
-                throw new HypeError("Invalid limit price format: " + req.getLimitPx() + ". Must be a valid number.");
+                throw new HypeError("Invalid limit price format: " + normalized.limitPx()
+                        + ". Must be a valid number.", e);
             }
         }
 
-        // 2. Format trigger price (triggerPx)
-        if (req.getOrderType() != null && req.getOrderType().getTrigger() != null) {
-            String triggerPx = req.getOrderType().getTrigger().getTriggerPx();
+        OrderType type = normalized.orderType();
+        if (type != null && type.getTrigger() != null) {
+            String triggerPx = type.getTrigger().getTriggerPx();
             if (triggerPx != null && !triggerPx.isEmpty()) {
                 try {
-                    BigDecimal bd = new BigDecimal(triggerPx).round(new MathContext(5, RoundingMode.HALF_UP))
+                    BigDecimal formatted = new BigDecimal(triggerPx)
+                            .round(new MathContext(5, RoundingMode.HALF_UP))
                             .setScale(decimals, RoundingMode.HALF_UP);
-                    String newPx = bd.stripTrailingZeros().toPlainString();
-                    TriggerOrderType oldTrig = req.getOrderType().getTrigger();
-                    TriggerOrderType newTrig = new TriggerOrderType(newPx, oldTrig.isMarket(), oldTrig.getTpslEnum());
-                    LimitOrderType oldLimit = req.getOrderType().getLimit();
-                    req.setOrderType(new OrderType(oldLimit, newTrig));
+                    TriggerOrderType oldTrigger = type.getTrigger();
+                    TriggerOrderType newTrigger = new TriggerOrderType(
+                            formatted.stripTrailingZeros().toPlainString(),
+                            oldTrigger.isMarket(),
+                            oldTrigger.getTpslEnum());
+                    normalized = normalized.withOrderType(new OrderType(type.getLimit(), newTrigger));
                 } catch (NumberFormatException e) {
-                    throw new HypeError("Invalid trigger price format: " + triggerPx + ". Must be a valid number.");
+                    throw new HypeError("Invalid trigger price format: " + triggerPx
+                            + ". Must be a valid number.", e);
                 }
             }
         }
+        return normalized;
     }
 
     /**
-     * Preprocess a single order request before signing and submission.
-     * <p>
-     * This helper centralizes the common preparation pipeline shared by
-     * {@link #order(OrderRequest, java.util.Map)} and
-     * {@link #bulkOrders(java.util.List, java.util.Map, String)}:
-     * </p>
-     * <ol>
-     * <li>Invoke {@link #prepareRequest(OrderRequest)} to infer direction,
-     * size, market placeholder prices and trigger defaults when necessary.</li>
-     * <li>Normalize order size precision via
-     * {@link #formatOrderSize(OrderRequest)}.</li>
-     * <li>Normalize limit and trigger price precision via
-     * {@link #formatOrderPrice(OrderRequest)}.</li>
-     * </ol>
-     *
-     * @param req Original order request (must not be null)
-     * @return Prepared order request used for signing and posting
+     * Normalize a protocol-level order before signing.
      */
-    private OrderRequest preprocessOrder(OrderRequest req) {
-        OrderRequest effective = prepareRequest(req);
-        formatOrderSize(effective);
-        formatOrderPrice(effective);
-        return effective;
-    }
-
-    /**
-     * Prepare order request before serialization and submission.
-     * <p>
-     * Centralizes pre-processing logic for the single {@link #order(OrderRequest)}
-     * flow, including:
-     * <ol>
-     * <li>Market-open placeholder handling: for non-reduce-only IOC orders,
-     * calculate a slippage-based limit price via
-     * {@link #applyMarketOpenSlippage(OrderRequest)}.</li>
-     * <li>Market close-position inference: for close-position "market
-     * placeholders" (reduce-only IOC without price), automatically infer
-     * closing direction and size via
-     * {@link #prepareMarketCloseRequest(OrderRequest)}.</li>
-     * <li>Limit close-position inference: for close-position "limit
-     * placeholders" (reduce-only GTC with price but without direction),
-     * infer closing direction via
-     * {@link #prepareLimitCloseRequest(OrderRequest)}.</li>
-     * <li>Trigger order normalization: for trigger orders without explicit
-     * limit price, fetch current mid price and use it as default via
-     * {@link #prepareTriggerOrderRequest(OrderRequest)}.</li>
-     * </ol>
-     * This method does not perform size/price precision formatting; those are
-     * handled separately by {@link #formatOrderSize(OrderRequest)} and
-     * {@link #formatOrderPrice(OrderRequest)} after this step.
-     * </p>
-     *
-     * @param req Original order request (must not be null)
-     * @return Prepared order request with inferred fields filled when needed
-     * @throws HypeError If the request is null or required account information
-     *                   (e.g. position or mid price) is missing
-     */
-    private OrderRequest prepareRequest(OrderRequest req) {
+    private PlaceOrderRequest preprocessOrder(PlaceOrderRequest req) {
         if (req == null) {
-            throw new HypeError("OrderRequest cannot be null");
+            throw new HypeError("PlaceOrderRequest cannot be null.");
         }
-        if (req.getSz() != null) {
-            BigDecimal sz = new BigDecimal(req.getSz());
-            if (sz.compareTo(BigDecimal.ZERO) < 0) {
-                req.setSz(sz.abs().toPlainString());
-            }
-        }
-        // Infer market order price with slippage
-        if (applyMarketOpenSlippage(req)) {
-            return req;
-        }
-        // Market close position inference
-        if (isClosePositionMarket(req)) {
-            return prepareMarketCloseRequest(req);
-        }
-        // Limit close position inference
-        if (isClosePositionLimit(req)) {
-            return prepareLimitCloseRequest(req);
-        }
-        // Conditional order inference
-        if (isTriggerOrder(req)) {
-            return prepareTriggerOrderRequest(req);
-        }
-        return req;
+        PlaceOrderRequest normalized = formatOrderSize(req);
+        return formatOrderPrice(normalized);
     }
 
     /**
-     * Apply market-open slippage placeholder price for IOC market orders.
-     * <p>
-     * This method is used by both the single order() flow and the bulkOrders
-     * flow to convert "market" semantics into an IOC limit order with a
-     * slippage-derived price.
-     * </p>
-     *
-     * @param req Order request
-     * @return true if slippage price was applied, false otherwise
+     * Build the official order action.
      */
-    private boolean applyMarketOpenSlippage(OrderRequest req) {
-        if (req == null) {
-            return false;
+    private Map<String, Object> buildOrderAction(
+            List<Map<String, Object>> wires,
+            BuilderFee builderFee
+    ) {
+        Map<String, Object> action = new LinkedHashMap<>();
+        action.put("type", "order");
+        action.put("orders", wires);
+        action.put("grouping", "na");
+        if (builderFee != null) {
+            action.put("builder", builderFee.toWireMap());
         }
-        if (req.getLimitPx() == null &&
-                req.getOrderType() != null &&
-                req.getOrderType().getLimit() != null &&
-                req.getOrderType().getLimit().getTif() == Tif.IOC &&
-                Boolean.FALSE.equals(req.getReduceOnly())) {
-            String slip = resolveSlippage(req);
-            String slipPx = computeSlippagePrice(req.getCoin(), Boolean.TRUE.equals(req.getIsBuy()), slip);
-            req.setLimitPx(slipPx);
-            return true;
-        }
-        return false;
+        return action;
     }
 
     /**
-     * Prepare market close position request by inferring position direction and
-     * size.
-     * <p>
-     * If isBuy or sz is not specified, automatically infer:
-     * 1. Query user's current position for the coin
-     * 2. Determine closing direction (opposite to current position)
-     * 3. Calculate closing size (absolute value of position size)
-     * </p>
-     * <p>
-     * Note: This automatic inference is applied in the single
-     * {@link #order(OrderRequest)}
-     * flow only. When using
-     * {@link #bulkOrders(java.util.List, java.util.Map, String)}
-     * or other batch submission APIs, callers are expected to fully specify
-     * direction and size in each close-position order.
-     * </p>
-     *
-     * @param req Original order request
-     * @return Processed order request with inferred parameters
-     * @throws HypeError If no position exists for the specified coin
+     * Throw a typed rejection when the exchange returns a request-level error.
      */
-    private OrderRequest prepareMarketCloseRequest(OrderRequest req) {
-        if (req.getIsBuy() != null && req.getSz() != null && req.getLimitPx() != null) {
-            return req;
-        }
-        BigDecimal szi = inferSignedPosition(req.getCoin());
-        if (szi.compareTo(BigDecimal.ZERO) == 0) {
-            throw new HypeError("No position to close for coin " + req.getCoin());
-        }
-        boolean isBuy = szi.signum() < 0;
-        if (req.getIsBuy() == null) {
-            req.setIsBuy(isBuy);
-        }
-        String sz = (req.getSz() != null && !req.getSz().isEmpty()) ? req.getSz() : szi.abs().toPlainString();
-        if (req.getSz() == null) {
-            req.setSz(sz);
-        }
-        if (req.getLimitPx() == null) {
-            String slip = resolveSlippage(req);
-            String slipPx = computeSlippagePrice(req.getCoin(), Boolean.TRUE.equals(req.getIsBuy()), slip);
-            req.setLimitPx(slipPx);
-        }
-        return req;
-    }
-
-    /**
-     * Prepare limit close position request by inferring position direction.
-     * <p>
-     * Automatically determines the closing direction based on current position:
-     * - If holding a short position (negative size), set isBuy=true to close
-     * - If holding a long position (positive size), set isBuy=false to close
-     * </p>
-     * <p>
-     * Note: This inference is only used in the single {@link #order(OrderRequest)}
-     * flow. Batch APIs such as
-     * {@link #bulkOrders(java.util.List, java.util.Map, String)}
-     * require callers to explicitly provide the closing direction.
-     * </p>
-     *
-     * @param req Original order request
-     * @return Processed order request with inferred direction
-     * @throws HypeError If no position exists for the specified coin
-     */
-    private OrderRequest prepareLimitCloseRequest(OrderRequest req) {
-        BigDecimal signedPosition = inferSignedPosition(req.getCoin());
-        if (signedPosition.compareTo(BigDecimal.ZERO) == 0) {
-            throw new HypeError("No position to close for coin " + req.getCoin());
-        }
-        boolean isBuy = signedPosition.signum() < 0;
-        req.setIsBuy(isBuy);
-        return req;
-    }
-
-    /**
-     * Prepare trigger order request by setting limit price to current market mid
-     * price if not specified.
-     * <p>
-     * For trigger orders, if limit price is not provided:
-     * 1. Fetch current market mid price for the coin
-     * 2. Set the limit price to the mid price as default
-     * </p>
-     *
-     * @param req Original order request
-     * @return Processed order request with limit price set if needed
-     * @throws HypeError If no market mid price is available for the specified coin
-     */
-    private OrderRequest prepareTriggerOrderRequest(OrderRequest req) {
-        if (req.getLimitPx() == null) {
-            Map<String, String> mids = info.allMids();
-            String midStr = resolveMidPrice(req.getCoin(), mids);
-            if (midStr == null) {
-                throw new HypeError("No mid for coin " + req.getCoin());
-            }
-            req.setLimitPx(midStr);
-        }
-        return req;
-    }
-
-    /**
-     * Determine if it's a "market close position placeholder" request.
-     *
-     * @param req Order request
-     * @return Returns true if yes, false otherwise
-     */
-    private boolean isClosePositionMarket(OrderRequest req) {
-        return req != null
-                && req.getInstrumentType() == InstrumentType.PERP
-                && req.getOrderType() != null
-                && req.getOrderType().getLimit() != null
-                && req.getOrderType().getLimit().getTif() == Tif.IOC
-                && Boolean.TRUE.equals(req.getReduceOnly())
-                && req.getLimitPx() == null;
-    }
-
-    /**
-     * Determine if it's a "limit close position placeholder" request.
-     *
-     * @param req Order request
-     * @return Returns true if yes, false otherwise
-     */
-    private boolean isClosePositionLimit(OrderRequest req) {
-        return req != null
-                && req.getInstrumentType() == InstrumentType.PERP
-                && req.getOrderType() != null
-                && req.getOrderType().getLimit() != null
-                && req.getOrderType().getLimit().getTif() == Tif.GTC
-                && Boolean.TRUE.equals(req.getReduceOnly())
-                && req.getLimitPx() != null
-                && req.getIsBuy() == null;
-    }
-
-    /**
-     * Determine if it's a "conditional order" request.
-     * <p>
-     * Currently only supports perpetual (PERP) trigger orders. If spot trigger
-     * orders are introduced in the future, this method should be updated to
-     * relax the instrument type constraint accordingly.
-     * </p>
-     *
-     * @param req Order request
-     * @return Returns true if yes, false otherwise
-     */
-    private boolean isTriggerOrder(OrderRequest req) {
-        return req != null
-                && req.getInstrumentType() == InstrumentType.PERP
-                && req.getOrderType() != null
-                && req.getOrderType().getTrigger() != null;
-    }
-
-    /**
-     * Infer the current account's "signed position size" for the specified coin.
-     * <p>
-     * Positive numbers indicate long positions, negative numbers indicate short
-     * positions; returns 0.0 when there is no position.
-     * </p>
-     *
-     * @param coin Coin name (e.g., "ETH")
-     * @return Signed size; zero when there is no position
-     * @throws HypeError If the user state cannot be retrieved or parsed
-     */
-    private BigDecimal inferSignedPosition(String coin) {
-        ClearinghouseState state = info.clearinghouseState(resolvePositionAccountAddress(), extractDex(coin));
-        if (state == null || state.getAssetPositions() == null)
-            return BigDecimal.ZERO;
-        for (ClearinghouseState.AssetPositions ap : state.getAssetPositions()) {
-            ClearinghouseState.Position pos = ap.getPosition();
-            if (pos != null && coin.equalsIgnoreCase(pos.getCoin())) {
-                try {
-                    return new BigDecimal(pos.getSzi()).stripTrailingZeros();
-                } catch (NumberFormatException e) {
-                    throw new HypeError("Failed to parse position size: " + pos.getSzi(), e);
-                }
-            }
-        }
-        return BigDecimal.ZERO;
-    }
-
-    /**
-     * Resolve the account address whose positions the close helpers query.
-     * <p>
-     * Priority mirrors the official Python SDK's {@code market_close}: the vault
-     * address when one is set, otherwise the wallet's primary address.
-     * </p>
-     *
-     * @return Lowercase account address
-     */
-    private String resolvePositionAccountAddress() {
-        if (vaultAddress != null && !vaultAddress.isEmpty()) {
-            return vaultAddress.toLowerCase();
-        }
-        return apiWallet.getPrimaryWalletAddress().toLowerCase();
-    }
-
-    /**
-     * Automatically infer and fill position direction and quantity for positionTpsl
-     * order groups.
-     * <p>
-     * When isBuy or sz in the order is null:
-     * - Automatically query account positions
-     * - Infer direction and quantity based on szi (signed position size)
-     * - Fill direction and quantity for all orders
-     * </p>
-     *
-     * @param orders positionTpsl order list (same coin)
-     * @throws HypeError Thrown when there is no position
-     */
-    private void inferAndFillPositionTpslOrders(List<OrderRequest> orders) {
-        // Get the coin of the first order (positionTpsl all orders should be the same
-        // coin)
-        OrderRequest firstOrder = orders.getFirst();
-        String coin = firstOrder.getCoin();
-
-        // Check if auto-inference is needed (isBuy or sz is null)
-        boolean needsInference = firstOrder.getIsBuy() == null || firstOrder.getSz() == null;
-
-        if (!needsInference) {
-            return;
-        }
-
-        // Automatically query position and infer
-        BigDecimal szi = inferSignedPosition(coin);
-        if (szi.compareTo(BigDecimal.ZERO) == 0) {
-            throw new HypeError(
-                    "No position found for " + coin + ". Cannot auto-infer direction and size for positionTpsl.");
-        }
-
-        // Infer direction and quantity
-        boolean isBuy = szi.signum() > 0; // Long position needs to sell to close, so isBuy=true means long position
-        String sz = szi.abs().toPlainString();
-
-        // Fill direction and quantity for all orders
-        for (OrderRequest order : orders) {
-            if (order.getIsBuy() == null) {
-                // For take-profit/stop-loss orders, need to reverse direction
-                if (order.getReduceOnly() != null && order.getReduceOnly()) {
-                    order.setIsBuy(!isBuy); // Reverse direction to close position
-                } else {
-                    order.setIsBuy(isBuy);
-                }
-            }
-            if (order.getSz() == null) {
-                order.setSz(sz);
-            }
+    private void rejectIfActionFailed(JsonNode node) {
+        if (node != null && "err".equalsIgnoreCase(node.path("status").asString())) {
+            JsonNode response = node.get("response");
+            throw new HypeError.ActionRejectedHypeError(response == null || response.isNull()
+                    ? ""
+                    : (response.isTextual() ? response.asString() : response.toString()));
         }
     }
 
-
     /**
-     * Update isolated margin using coin-first parameters.
-     *
-     * @param coinName Name of the coin/asset (e.g., "ETH")
-     * @param amount   Amount in USD to add or remove; a negative amount removes margin
-     * @return Default exchange response
-     * @throws HypeError If coin or amount is invalid, or the amount has more than six decimals
+     * Adjust isolated margin for a coin.
      */
     public DefaultResponse updateIsolatedMargin(String coinName, java.math.BigDecimal amount) {
         if (coinName == null || coinName.isBlank()) {
@@ -762,12 +386,7 @@ public class Exchange {
     }
 
     /**
-     * Target a specific leverage instead of a USDC value of margin change
-     * (topUpIsolatedOnlyMargin action).
-     *
-     * @param coin     Name of the coin/asset (e.g., "ETH")
-     * @param leverage Target leverage as a float string
-     * @return Default exchange response
+     * Target a specific isolated margin leverage.
      */
     public DefaultResponse topUpIsolatedOnlyMargin(String coin, String leverage) {
         return postDefaultAction(action("topUpIsolatedOnlyMargin",
@@ -775,175 +394,6 @@ public class Exchange {
                 "leverage", leverage));
     }
 
-    /**
-     * Batch order placement (with grouping support).
-     *
-     * @param requests Order request list
-     * @param builder  Optional builder parameters (can be null)
-     * @param grouping Grouping type: "na" | "normalTpsl" | "positionTpsl"
-     *                 1. "na" - Normal orders (default)
-     *                 Usage scenarios:
-     *                 ✅ Single normal orders (open, close, limit, market, etc.)
-     *                 ✅ Batch orders with no correlation between orders
-     *                 ✅ Any orders that don't need TP/SL
-     *                 2. "normalTpsl" - Normal take-profit/stop-loss group
-     *                 Usage scenarios:
-     *                 ✅ Open position and set TP/SL simultaneously
-     *                 ✅ Batch orders: 1 opening order + 1 or 2 TP/SL orders
-     *                 3. "positionTpsl" - Position take-profit/stop-loss group
-     *                 Usage scenarios:
-     *                 ✅ Set or modify TP/SL for existing positions
-     *                 ✅ Don't open new positions, only set protection for existing
-     *                 positions
-     * @return BulkOrderResponse response object
-     * @throws HypeError If any order validation fails
-     */
-    public BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, String grouping) {
-        return bulkOrdersInternal(requests, builder, grouping);
-    }
-
-    /**
-     * Batch order placement with priority grouping.
-     * <p>
-     * Sends {@code grouping} as the wire object {@code {"p": <priorityBidId>}} so the
-     * orders carry a gossip priority fee, mirroring the Python SDK's
-     * {@code bulk_orders(..., grouping={"p": 12345})}. Typically combined with
-     * {@link #gossipPriorityBid(int, String, int)} to bid for a gossip slot first.
-     * </p>
-     *
-     * @param requests Order request list
-     * @param builder  Optional builder parameters (can be null)
-     * @param grouping Priority grouping (can be null)
-     * @return BulkOrderResponse response object
-     * @throws HypeError If any order validation fails
-     */
-    public BulkOrderResponse bulkOrders(List<OrderRequest> requests, Map<String, Object> builder, PriorityGrouping grouping) {
-        return bulkOrdersInternal(requests, builder, grouping == null ? null : grouping.toWireMap());
-    }
-
-    /**
-     * Shared batch order pipeline: preprocess requests, resolve asset IDs, build the
-     * order action and submit it with the given grouping value.
-     *
-     * @param requests Order request list
-     * @param builder  Optional builder parameters (can be null)
-     * @param grouping Grouping value: a String ("na"/"normalTpsl"/"positionTpsl") or
-     *                 a wire Map (e.g. {"p": 12345}); null/empty means no override
-     * @return BulkOrderResponse response object
-     * @throws HypeError If any order validation fails
-     */
-    private BulkOrderResponse bulkOrdersInternal(List<OrderRequest> requests, Map<String, Object> builder, Object grouping) {
-        if (requests == null || requests.isEmpty()) {
-            throw new HypeError("Order request list cannot be null or empty.");
-        }
-        List<OrderRequest> effectiveRequests = new ArrayList<>(requests.size());
-        for (OrderRequest order : requests) {
-            if (order == null) {
-                throw new HypeError("Order request list cannot contain null entries.");
-            }
-            effectiveRequests.add(preprocessOrder(order));
-        }
-        List<Map<String, Object>> wires = new ArrayList<>();
-        for (OrderRequest order : effectiveRequests) {
-            int assetId = resolveOrderAssetId(order);
-            wires.add(Signing.orderRequestToOrderActionWire(assetId, order));
-        }
-        Map<String, Object> action = buildOrderAction(wires, builder);
-        if (grouping != null && !(grouping instanceof String s && s.isEmpty())) {
-            action.put("grouping", grouping);
-        }
-        return convertDefaultOrReject(postAction(action), BulkOrderResponse.class);
-    }
-
-    /**
-     * Batch order placement with automatic grouping inference.
-     * <p>
-     * Automatically identifies the grouping type (na, normalTpsl, or
-     * positionTpsl) based on the provided {@link OrderGroup}.
-     * </p>
-     *
-     * @param orderGroup Order group containing orders and grouping type
-     * @return BulkOrderResponse response object
-     * @throws HypeError If any order validation fails
-     */
-    public BulkOrderResponse bulkOrders(OrderGroup orderGroup) {
-        return bulkOrders(orderGroup, null);
-    }
-
-    /**
-     * Batch order placement with OrderGroup and optional builder.
-     * <p>
-     * For positionTpsl order groups, if direction or size is missing,
-     * they will be automatically inferred from current positions.
-     * </p>
-     *
-     * @param orderGroup Order group containing orders and grouping type
-     * @param builder    Optional builder parameters (can be null)
-     * @return BulkOrderResponse response object
-     * @throws HypeError If any order validation fails
-     */
-    public BulkOrderResponse bulkOrders(OrderGroup orderGroup, Map<String, Object> builder) {
-        List<OrderRequest> orders = orderGroup.getOrders();
-        if (orders == null || orders.isEmpty()) {
-            throw new HypeError("No orders found in OrderGroup.");
-        }
-        // For positionTpsl, check if automatic position inference is needed
-        if (GroupingType.POSITION_TPSL == orderGroup.getGroupingType()) {
-            inferAndFillPositionTpslOrders(orders);
-        }
-        return bulkOrders(orders, builder, orderGroup.getGroupingType().getValue());
-    }
-
-    /**
-     * Batch order placement for multiple normal orders.
-     * <p>
-     * Submits a list of orders with the default "na" grouping.
-     * </p>
-     *
-     * @param requests List of order requests
-     * @return BulkOrderResponse response object
-     * @throws HypeError If any order validation fails
-     */
-    public BulkOrderResponse bulkOrders(List<OrderRequest> requests) {
-        return bulkOrders(requests, null, (String) null);
-    }
-
-
-
-    /**
-     * Submit a spot market buy and return a normalized partial-fill view.
-     * <p>
-     * A spot market order is submitted as an IOC limit order and may be
-     * partially filled or rejected.
-     * </p>
-     *
-     * @param coin Spot pair (e.g. "PURR/USDC")
-     * @param sz   Base-asset quantity
-     * @return normalized execution result
-     */
-    public MarketOrderResult spotMarketBuyWithResult(String coin, String sz) {
-        return marketOrderWithResult(OrderRequest.Open.spotMarketBuy(coin, sz));
-    }
-
-    /**
-     * Submit a spot market sell and return a normalized partial-fill view.
-     *
-     * @param coin Spot pair (e.g. "PURR/USDC")
-     * @param sz   Base-asset quantity
-     * @return normalized execution result
-     */
-    public MarketOrderResult spotMarketSellWithResult(String coin, String sz) {
-        return marketOrderWithResult(OrderRequest.Open.spotMarketSell(coin, sz));
-    }
-
-    private MarketOrderResult marketOrderWithResult(OrderRequest request) {
-        try {
-            Order order = order(request);
-            return MarketOrderResult.from(order, request.getSz());
-        } catch (HypeError.ActionRejectedHypeError e) {
-            return new MarketOrderResult(request.getSz(), null, null, null, null, e.getErrorText(), false);
-        }
-    }
 
     /**
      * CancelResponse an open order by its order ID (OID).
@@ -1103,7 +553,7 @@ public class Exchange {
      * @return Trailing stop order response
      * @throws HypeError If the retracement arguments are not exactly one of pct/px
      */
-    public TrailingStopResult trailingStop(String coin, boolean isBuy, String sz, boolean reduceOnly,
+    public TrailingStopResponse trailingStop(String coin, boolean isBuy, String sz, boolean reduceOnly,
                                            String retracementPct, String retracementPx, String activationPx) {
         if ((retracementPct == null) == (retracementPx == null)) {
             throw new HypeError("Exactly one of retracementPct / retracementPx must be provided");
@@ -1125,12 +575,12 @@ public class Exchange {
         action.put("retracement", retracement);
         action.put("activationPx", activationPx);
         JsonNode node = postAction(action);
-        return convertDefaultOrReject(node, TrailingStopResult.class);
+        return convertDefaultOrReject(node, TrailingStopResponse.class);
     }
 
     /**
      * Rounds a TWAP order's size to the asset's size precision, using the same
-     * rule {@link #formatOrderSize(OrderRequest)} applies to regular orders
+     * rule {@link #formatOrderSize(PlaceOrderRequest)} applies to regular orders
      * (flooring, since flooring never risks exceeding the requested notional),
      * then strips trailing zeros so the signed hash matches the backend's
      * canonical form.
@@ -1447,7 +897,7 @@ public class Exchange {
     /**
      * Build order action (includes grouping:"na" and optional builder).
      *
-     * @param wires   Order wire list
+     * @param wires   PlaceOrderResponse wire list
      * @param builder Optional builder parameters (can be null)
      * @return L1 action Map containing order information and builder data
      */
@@ -2347,7 +1797,7 @@ public class Exchange {
      * - Use Signing.signL1Action to complete TypedData construction and signing.
      *
      * @param action       L1 action (Map)
-     * @param expiresAfter Order expiration time (milliseconds), null means no expiration
+     * @param expiresAfter PlaceOrderResponse expiration time (milliseconds), null means no expiration
      * @return Default exchange response
      */
     public JsonNode postAction(Map<String, Object> action, Long expiresAfter) {
@@ -2462,21 +1912,20 @@ public class Exchange {
     }
 
     /**
-     * Resolve the effective asset ID for an order request.
-     * <p>
-     * SPOT orders are resolved by spot-aware rules, while PERP orders are resolved
-     * by standard coin-to-asset mapping.
-     * </p>
-     *
-     * @param order Order request
-     * @return Effective asset ID used in wire payloads
+     * Resolve spot coin input to canonical spot asset ID.
      */
-    private int resolveOrderAssetId(OrderRequest order) {
-        if (order.getInstrumentType() == InstrumentType.SPOT) {
-            return resolveSpotAssetId(order.getCoin());
+    private int resolveSpotAssetId(String coin) {
+        if (NumberUtils.isPositiveInt(coin)) {
+            return Integer.parseInt(coin);
         }
-        return ensureAssetId(order.getCoin());
+        Integer assetId = info.nameToAsset(coin);
+        if (assetId == null || assetId < 10000) {
+            throw new HypeError("Invalid spot coin: " + coin);
+        }
+        return assetId;
     }
+
+    /**
 
     /**
      * Resolve mid price for a coin key with spot fallback aliases.
@@ -2741,167 +2190,76 @@ public class Exchange {
         if (coin != null)
             this.defaultSlippageByCoin.put(coin, slippage);
     }
-
     /**
-     * Market close all positions for specified coin (automatically infer direction
-     * and quantity based on current account position).
+     * Close every non-zero perp position with one bulk IOC action.
      *
-     * @param coin Coin name
-     * @return Server order response
-     * @throws HypeError Thrown when there is no position to close
+     * <p>This is the only position-management convenience retained by the SDK.</p>
+     *
+     * @return bulk order response
+     * @throws HypeError when there are no non-zero positions to close
      */
-    public Order closePositionMarket(String coin) {
-        return order(OrderRequest.Close.marketAll(coin));
-    }
-
-    /**
-     * Market close position for specified coin (supports partial closing and custom
-     * slippage).
-     * <p>
-     * Automatically queries account position, infers closing direction (sell
-     * long/buy short), and closes at market price.
-     * <p>
-     * Usage examples:
-     *
-     * <pre>
-     * // Complete closing
-     * Order result = exchange.closePositionMarket("ETH", null, null, null);
-     *
-     * // Partial closing
-     * Order result = exchange.closePositionMarket("ETH", 0.5, null, null);
-     *
-     * // Custom slippage
-     * Order result = exchange.closePositionMarket("ETH", null, 0.1, null);
-     * </pre>
-     *
-     * @param coin     Coin name
-     * @param sz       Closing quantity (can be null, defaults to full closing)
-     * @param slippage Slippage ratio (can be null, defaults to 0.05)
-     * @param cloid    Client order ID (can be null)
-     * @return Order response
-     * @throws HypeError Thrown when there is no position to close
-     */
-    public Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid) {
-        return closePositionMarket(coin, sz, slippage, cloid, null);
-    }
-
-    /**
-     * Market close position for specified coin (with builder support).
-     *
-     * @param coin     Coin name
-     * @param sz       Closing quantity (can be null)
-     * @param slippage Slippage ratio (can be null)
-     * @param cloid    Client order ID (can be null)
-     * @param builder  Builder information (can be null)
-     * @return Order response
-     */
-    public Order closePositionMarket(String coin, String sz, String slippage, Cloid cloid,
-                                     Map<String, Object> builder) {
-        BigDecimal szi = inferSignedPosition(coin);
-        if (szi.compareTo(BigDecimal.ZERO) == 0) {
-            throw new HypeError("No position to close for coin " + coin);
-        }
-
-        boolean isBuy = szi.signum() < 0;
-        String closeSz = (sz != null && !sz.isEmpty()) ? sz : szi.abs().toPlainString();
-        OrderRequest req = OrderRequest.Close.market(coin, isBuy, closeSz, cloid);
-
-        if (slippage != null && !slippage.isEmpty()) {
-            req.setSlippage(slippage);
-        }
-
-        return order(req, builder);
-    }
-
-    /**
-     * Limit close all positions for specified coin (automatically infer direction
-     * and quantity based on current account position).
-     *
-     * @param tif     TIF strategy
-     * @param coin    Coin name
-     * @param limitPx Limit price
-     * @param cloid   Client order ID (can be null)
-     * @return Server order response
-     * @throws HypeError Thrown when there is no position to close
-     */
-    public Order closePositionLimit(Tif tif, String coin, String limitPx, Cloid cloid) {
-        BigDecimal szi = inferSignedPosition(coin);
-        if (szi.compareTo(BigDecimal.ZERO) == 0) {
-            throw new HypeError("No position to close for coin " + coin);
-        }
-        boolean isBuy = szi.signum() < 0;
-        OrderRequest req = OrderRequest.Close.limit(tif, coin, isBuy, szi.abs().toPlainString(), limitPx, cloid);
-        return order(req);
-    }
-
-    /**
-     * Market close all positions for all coins (automatically infer long/short
-     * directions).
-     * <p>
-     * Query all account positions, automatically infer closing direction and
-     * quantity for each coin, batch order to close all at once.
-     * Supports closing multiple long and short positions across different coins
-     * simultaneously.
-     * </p>
-     * <p>
-     * Usage example:
-     *
-     * <pre>
-     * // One-click close all positions
-     * JsonNode result = exchange.closeAllPositions();
-     * System.out.println("Closing result: " + result);
-     * </pre>
-     *
-     * @return Batch order response JSON
-     * @throws HypeError Thrown when there are no positions to close
-     */
-    public BulkOrderResponse closeAllPositions() {
-        // Query all positions for the current account
+    public BulkPlaceOrderResponse closeAllPositions() {
         ClearinghouseState state = info.clearinghouseState(resolvePositionAccountAddress());
         if (state == null || state.getAssetPositions() == null || state.getAssetPositions().isEmpty()) {
-            throw new HypeError("No positions to close");
+            throw new HypeError("No positions to close.");
         }
 
-        // Build all closing orders
-        List<OrderRequest> closeOrders = new ArrayList<>();
-        for (ClearinghouseState.AssetPositions ap : state.getAssetPositions()) {
-            ClearinghouseState.Position pos = ap.getPosition();
-            if (pos == null || pos.getCoin() == null || pos.getSzi() == null) {
+        List<PlaceOrderRequest> closeOrders = new ArrayList<>();
+        for (ClearinghouseState.AssetPositions assetPosition : state.getAssetPositions()) {
+            ClearinghouseState.Position position = assetPosition.getPosition();
+            if (position == null || position.getCoin() == null || position.getSzi() == null) {
                 continue;
             }
-
-            BigDecimal szi;
+            BigDecimal signedSize;
             try {
-                szi = new BigDecimal(pos.getSzi()).stripTrailingZeros();
+                signedSize = new BigDecimal(position.getSzi()).stripTrailingZeros();
             } catch (NumberFormatException e) {
-                continue;
-                // Skip if parsing fails
+                throw new HypeError("Failed to parse position size for "
+                        + position.getCoin() + ": " + position.getSzi(), e);
             }
-
-            // Skip coins without positions
-            if (szi.compareTo(BigDecimal.ZERO) == 0) {
+            if (signedSize.compareTo(BigDecimal.ZERO) == 0) {
                 continue;
             }
 
-            // Infer closing direction: sell if long; buy if short
-            boolean isBuy = szi.signum() < 0;
-
-            // Build market close request
-            OrderRequest req = OrderRequest.Close.market(pos.getCoin(), isBuy, szi.abs().toPlainString(), null);
-            String slip = resolveSlippage(req);
-            String slipPx = computeSlippagePrice(req.getCoin(), Boolean.TRUE.equals(req.getIsBuy()), slip);
-            req.setLimitPx(slipPx);
-            closeOrders.add(req);
+            Side closeSide = signedSize.signum() > 0 ? Side.SELL : Side.BUY;
+            String slippagePrice = computeSlippagePrice(
+                    position.getCoin(),
+                    closeSide.isBuy(),
+                    resolveSlippage(position.getCoin())
+            );
+            closeOrders.add(PlaceOrderRequest.reduceOnlyLimit(
+                    InstrumentType.PERP,
+                    position.getCoin(),
+                    closeSide,
+                    signedSize.abs().toPlainString(),
+                    slippagePrice,
+                    Tif.IOC
+            ));
         }
 
-        // Check whether there are orders that need closing
         if (closeOrders.isEmpty()) {
-            throw new HypeError("No positions to close (all positions are zero)");
+            throw new HypeError("No positions to close (all positions are zero).");
         }
-
-        // Place batch close orders
-        return bulkOrders(closeOrders);
+        return placeOrders(BulkPlaceOrderRequest.of(closeOrders));
     }
+
+    /**
+     * Resolve the account address used for position helpers.
+     */
+    private String resolvePositionAccountAddress() {
+        if (vaultAddress != null && !vaultAddress.isEmpty()) {
+            return vaultAddress.toLowerCase();
+        }
+        return apiWallet.getPrimaryWalletAddress().toLowerCase();
+    }
+
+    /**
+     * Resolve configured slippage for a coin.
+     */
+    private String resolveSlippage(String coin) {
+        return defaultSlippageByCoin.getOrDefault(coin, defaultSlippage);
+    }
+
 
     /**
      * Determine if current network is mainnet.
@@ -2920,20 +2278,6 @@ public class Exchange {
      */
     private String safeLower(String address) {
         return address == null ? null : address.toLowerCase();
-    }
-
-    /**
-     * Resolve effective slippage for an order request.
-     * <p>
-     * Priority: request slippage &gt; coin-specific default &gt; global default
-     * </p>
-     *
-     * @param req Order request
-     * @return Effective slippage value
-     */
-    private String resolveSlippage(OrderRequest req) {
-        return req.getSlippage() != null ? req.getSlippage()
-                : defaultSlippageByCoin.getOrDefault(req.getCoin(), defaultSlippage);
     }
 
     /**

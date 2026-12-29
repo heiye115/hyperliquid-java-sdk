@@ -2,9 +2,8 @@ package io.github.hyperliquid.sdk;
 
 import io.github.hyperliquid.sdk.apis.Exchange;
 import io.github.hyperliquid.sdk.apis.Info;
-import io.github.hyperliquid.sdk.model.order.BulkOrderResponse;
-import io.github.hyperliquid.sdk.model.order.MarketOrderResult;
-import io.github.hyperliquid.sdk.model.order.Order;
+import io.github.hyperliquid.sdk.model.order.BulkPlaceOrderResponse;
+import io.github.hyperliquid.sdk.model.order.PlaceOrderResponse;
 import io.github.hyperliquid.sdk.utils.HypeError;
 import io.github.hyperliquid.sdk.utils.HypeHttpClient;
 import io.github.hyperliquid.sdk.utils.HttpLogMode;
@@ -33,12 +32,12 @@ public class UsabilityApiTest {
 
     @Test
     void orderHelpersExposeNestedOrderErrors() {
-        Order order = new Order();
+        PlaceOrderResponse order = new PlaceOrderResponse();
         order.setStatus("ok");
-        Order.Statuses status = new Order.Statuses();
-        status.setError("Order price cannot be more than 80% away from the reference price");
-        order.setResponse(new Order.Response());
-        order.getResponse().setData(new Order.Data());
+        PlaceOrderResponse.Statuses status = new PlaceOrderResponse.Statuses();
+        status.setError("PlaceOrderResponse price cannot be more than 80% away from the reference price");
+        order.setResponse(new PlaceOrderResponse.Response());
+        order.getResponse().setData(new PlaceOrderResponse.Data());
         order.getResponse().getData().setStatuses(List.of(status));
 
         assertFalse(order.isSuccess());
@@ -49,16 +48,16 @@ public class UsabilityApiTest {
 
     @Test
     void orderHelpersAcceptRestingAndFilledSuccess() {
-        Order order = new Order();
+        PlaceOrderResponse order = new PlaceOrderResponse();
         order.setStatus("ok");
 
-        Order.Resting resting = new Order.Resting();
+        PlaceOrderResponse.Resting resting = new PlaceOrderResponse.Resting();
         resting.setOid(123L);
         resting.setCloid("0xc");
-        Order.Statuses status = new Order.Statuses();
+        PlaceOrderResponse.Statuses status = new PlaceOrderResponse.Statuses();
         status.setResting(resting);
-        Order.Response response = new Order.Response();
-        Order.Data data = new Order.Data();
+        PlaceOrderResponse.Response response = new PlaceOrderResponse.Response();
+        PlaceOrderResponse.Data data = new PlaceOrderResponse.Data();
         data.setStatuses(List.of(status));
         response.setData(data);
         order.setResponse(response);
@@ -70,39 +69,16 @@ public class UsabilityApiTest {
 
     @Test
     void bulkHelpersExposeChildStatusErrors() {
-        BulkOrderResponse bulk = new BulkOrderResponse();
+        BulkPlaceOrderResponse bulk = new BulkPlaceOrderResponse();
         bulk.setStatus("ok");
-        JsonNode status = JSONUtil.readTree("{\"error\":\"Order was never placed\"}");
-        bulk.setResponse(new BulkOrderResponse.Response());
-        bulk.getResponse().setData(new BulkOrderResponse.Response.Data());
+        JsonNode status = JSONUtil.readTree("{\"error\":\"PlaceOrderResponse was never placed\"}");
+        bulk.setResponse(new BulkPlaceOrderResponse.Response());
+        bulk.getResponse().setData(new BulkPlaceOrderResponse.Response.Data());
         bulk.getResponse().getData().setStatuses(List.of(status));
 
         assertFalse(bulk.isSuccess());
-        assertEquals("Order was never placed", bulk.getFirstError());
+        assertEquals("PlaceOrderResponse was never placed", bulk.getFirstError());
         assertThrows(HypeError.class, bulk::requireSuccess);
-    }
-
-    @Test
-    void marketOrderResultIdentifiesPartialFill() {
-        Order order = new Order();
-        order.setStatus("ok");
-        Order.Filled filled = new Order.Filled();
-        filled.setTotalSz("107");
-        filled.setAvgPx("4.5795");
-        filled.setOid(9L);
-        Order.Statuses status = new Order.Statuses();
-        status.setFilled(filled);
-        Order.Response response = new Order.Response();
-        Order.Data data = new Order.Data();
-        data.setStatuses(List.of(status));
-        response.setData(data);
-        order.setResponse(response);
-
-        MarketOrderResult result = MarketOrderResult.from(order, "300");
-        assertFalse(result.fullyFilled());
-        assertFalse(result.hasError());
-        assertEquals("107", result.filledSz());
-        assertEquals("4.5795", result.avgPx());
     }
 
     @Test

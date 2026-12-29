@@ -39,7 +39,7 @@ public record ModifyOrderReceipt(
     /**
      * @return the replacement order detail from the latest order-status query, or null
      */
-    public OrderStatus.Order.OrderDetail orderDetail() {
+    public OrderStatus.PlaceOrderResponse.OrderDetail orderDetail() {
         return orderStatus == null || orderStatus.getOrder() == null
                 ? null : orderStatus.getOrder().getOrder();
     }

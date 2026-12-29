@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Order response encapsulation (contains resting/filled/error status)
+ * PlaceOrderResponse response encapsulation (contains resting/filled/error status)
  */
-public class Order {
+public class PlaceOrderResponse {
 
     /**
      * Top-level status (e.g., "ok"/"error")
@@ -83,7 +83,7 @@ public class Order {
         }
         String error = getFirstError();
         if (error != null) {
-            throw new HypeError("Order rejected: " + error);
+            throw new HypeError("PlaceOrderResponse rejected: " + error);
         }
         if (statuses().isEmpty()) {
             throw new HypeError("Exchange returned no order status.");
@@ -103,7 +103,7 @@ public class Order {
 
     @Override
     public String toString() {
-        return "Order{" +
+        return "PlaceOrderResponse{" +
                 "status='" + status + '\'' +
                 ", response=" + response +
                 '}';
@@ -204,7 +204,7 @@ public class Order {
          */
         private String avgPx;
         /**
-         * Order ID
+         * PlaceOrderResponse ID
          */
         private Long oid;
         /**
@@ -283,7 +283,7 @@ public class Order {
          */
         private String type;
         /**
-         * Order status data
+         * PlaceOrderResponse status data
          */
         private Data data;
 

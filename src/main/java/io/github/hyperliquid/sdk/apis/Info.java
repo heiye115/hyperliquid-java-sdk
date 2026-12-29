@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  * </p>
  * <ul>
  * <li>Market data (allMids, meta, spotMeta)</li>
- * <li>Order book snapshots (L2 order book)</li>
+ * <li>PlaceOrderResponse book snapshots (L2 order book)</li>
  * <li>Candlestick data with various intervals</li>
  * <li>User-specific information (open orders, fills, account state)</li>
  * <li>Staking and delegation details</li>
@@ -1489,10 +1489,10 @@ public class Info {
     }
 
     /**
-     * Order status query (by OID).
+     * PlaceOrderResponse status query (by OID).
      *
      * @param address User address
-     * @param oid     Order OID
+     * @param oid     PlaceOrderResponse OID
      * @return Typed model OrderStatus
      */
     public OrderStatus orderStatus(String address, Long oid) {
@@ -1500,7 +1500,7 @@ public class Info {
     }
 
     /**
-     * Order status query by client order ID (Cloid).
+     * PlaceOrderResponse status query by client order ID (Cloid).
      *
      * @param address User address
      * @param cloid   Client order ID
@@ -1514,7 +1514,7 @@ public class Info {
     }
 
     /**
-     * Order status query by client order ID string.
+     * PlaceOrderResponse status query by client order ID string.
      *
      * @param address User address
      * @param cloid   Client order ID string

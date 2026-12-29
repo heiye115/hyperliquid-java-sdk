@@ -38,12 +38,12 @@ public record MarketOrderResult(
      * @return normalized market-order result
      * @throws HypeError if the request size or response size is not numeric
      */
-    public static MarketOrderResult from(Order order, String requestedSz) {
+    public static MarketOrderResult from(PlaceOrderResponse order, String requestedSz) {
         if (order == null) {
-            throw new HypeError("Order response cannot be null.");
+            throw new HypeError("PlaceOrderResponse response cannot be null.");
         }
         BigDecimal requested = parseSize("requestedSz", requestedSz);
-        Order.Statuses status = firstStatus(order);
+        PlaceOrderResponse.Statuses status = firstStatus(order);
         if (status == null) {
             return new MarketOrderResult(requested.toPlainString(), null, null, null, null,
                     "Exchange returned no order status", false);
@@ -53,7 +53,7 @@ public record MarketOrderResult(
                     status.getError(), false);
         }
 
-        Order.Filled filled = status.getFilled();
+        PlaceOrderResponse.Filled filled = status.getFilled();
         if (filled != null) {
             BigDecimal executed = parseSize("filled totalSz", filled.getTotalSz());
             return new MarketOrderResult(
@@ -66,7 +66,7 @@ public record MarketOrderResult(
                     executed.compareTo(requested) == 0);
         }
 
-        Order.Resting resting = status.getResting();
+        PlaceOrderResponse.Resting resting = status.getResting();
         if (resting != null) {
             return new MarketOrderResult(requested.toPlainString(), null, null,
                     resting.getOid(), resting.getCloid(), null, false);
@@ -83,8 +83,8 @@ public record MarketOrderResult(
         return error != null && !error.isBlank();
     }
 
-    private static Order.Statuses firstStatus(Order order) {
-        Order.Response response = order.getResponse();
+    private static PlaceOrderResponse.Statuses firstStatus(PlaceOrderResponse order) {
+        PlaceOrderResponse.Response response = order.getResponse();
         if (response == null || response.getData() == null
                 || response.getData().getStatuses() == null || response.getData().getStatuses().isEmpty()) {
             return null;

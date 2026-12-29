@@ -3,28 +3,28 @@ package io.github.hyperliquid.sdk.model.order;
 import java.util.List;
 
 /**
- * Order group, containing order list and grouping type information.
+ * PlaceOrderResponse group, containing order list and grouping type information.
  * <p>
  * Used to automatically infer the grouping parameter of bulkOrders, simplifying API calls.
  * </p>
  */
 public class OrderGroup {
     /**
-     * Order list
+     * PlaceOrderResponse list
      */
-    private final List<OrderRequest> orders;
+    private final List<PlaceOrderRequest> orders;
 
     /**
      * Grouping type
      */
     private final GroupingType groupingType;
 
-    public OrderGroup(List<OrderRequest> orders, GroupingType groupingType) {
+    public OrderGroup(List<PlaceOrderRequest> orders, GroupingType groupingType) {
         this.orders = orders;
         this.groupingType = groupingType;
     }
 
-    public List<OrderRequest> getOrders() {
+    public List<PlaceOrderRequest> getOrders() {
         return orders;
     }
 
