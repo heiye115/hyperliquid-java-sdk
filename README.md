@@ -16,11 +16,23 @@ This SDK is a pure Java client for the Hyperliquid decentralized exchange, makin
 
 ### ✨ Feature Highlights
 
-- **Protocol-level trading:** fully specified orders without hidden strategy logic.
-- **Type-safe models:** typed requests/responses and a single raw escape hatch.
-- **Secure signing:** EIP-712 and API-wallet support with no private-key logging.
-- **Reliable WebSocket:** reconnect/backoff and typed subscriptions.
-- **Minimal dependency surface:** dependency bans and runtime exclusions prevent vulnerable transitive pull-ins.
+- **🧑‍💻 Java-native developer experience:** a pure-Java client with a fluent
+  `HyperliquidClient.builder()`, explicit mainnet/testnet selection, runnable
+  examples, and read-only market queries that require no private key.
+- **🛡️ Type-safe protocol APIs:** strongly typed requests and responses, stable
+  `queryXxx` reads, and one raw escape hatch for official actions not yet modeled.
+- **⚙️ Explicit trading primitives:** limit, IOC, trigger, TP/SL, batch, TWAP,
+  trailing stop, and modify actions without hidden strategy logic; the only
+  retained position shortcut is `closeAllPositions()`.
+- **🔐 Secure multi-account signing:** EIP-712 signing, main wallet/API wallet
+  flows, external-signing support, alias-based account switching, and no
+  private-key logging.
+- **🌐 Production-ready WebSocket:** automatic reconnect, exponential backoff,
+  dedicated user connections, compression support, and typed subscriptions.
+- **⚡ Low-latency market access:** cacheable metadata and mids, optional cache
+  warm-up, customizable OkHttp settings, and typed real-time subscriptions.
+- **📦 Supply-chain-friendly dependency graph:** curated runtime dependencies,
+  dependency bans, and runtime exclusions to keep consumer classpaths clean.
 
 ## 🆕 What's New in 0.3.0
 

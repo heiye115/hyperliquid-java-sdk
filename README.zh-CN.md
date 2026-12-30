@@ -16,11 +16,21 @@
 
 ### ✨ 功能亮点
 
-- **协议级交易能力**：订单完全显式，不隐藏策略逻辑。
-- **强类型模型**：typed request/response，只保留 raw escape hatch。
-- **安全签名**：支持 EIP-712 与 API Wallet，不打印私钥。
-- **稳定 WebSocket**：自动重连、退避和 typed subscription。
-- **更小依赖面**：依赖封禁和 runtime exclusion 防止高危传递依赖。
+- **🧑‍💻 原生 Java 开发体验**：纯 Java 客户端，提供流式
+  `HyperliquidClient.builder()`、显式主网/测试网切换、可运行示例；只读行情
+  无需配置私钥。
+- **🛡️ 强类型协议 API**：typed request/response，统一 `queryXxx` 查询风格；
+  未建模的官方能力只保留一个 raw escape hatch。
+- **⚙️ 显式交易原语**：覆盖 limit、IOC、trigger、TP/SL、批量、TWAP、trailing
+  stop 和 modify，不隐藏策略逻辑；仅保留 `closeAllPositions()` 仓位快捷方法。
+- **🔐 安全的多账户签名**：支持 EIP-712、主钱包/API Wallet、外部签名、基于
+  alias 的多账户切换，不打印私钥。
+- **🌐 生产级 WebSocket**：自动重连、指数退避、用户专用连接、压缩数据处理和
+  typed subscription。
+- **⚡ 低延迟行情访问**：元数据与 mids 可缓存，支持启动预热，OkHttp 可定制，
+  实时数据使用 typed subscription。
+- **📦 对供应链友好的依赖图**：精选运行时依赖，启用依赖封禁和 runtime
+  exclusion，减少调用方的传递依赖风险。
 
 ## 🆕 0.3.0 新特性
 
