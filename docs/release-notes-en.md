@@ -15,6 +15,8 @@
   responses use `XxxResponse`.
 - **Typed action names:** `ExchangeActionResponse`, `CancelOrdersResponse`,
   `BulkPlaceOrderResponse`, and `TrailingStopResponse`.
+- **Concurrency-safe nonces:** internal Exchange actions use signer-scoped
+  monotonic nonces within the JVM; use separate API wallets across processes.
 - **Official coverage:** new Info endpoints, Exchange actions, and WebSocket
   subscriptions from Hyperliquid 0.3.0.
 

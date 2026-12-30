@@ -13,6 +13,8 @@
   `XxxResponse`。
 - **统一 Action 命名**：`ExchangeActionResponse`、`CancelOrdersResponse`、
   `BulkPlaceOrderResponse`、`TrailingStopResponse`。
+- **并发安全 nonce**：内部 Exchange action 在 JVM 内按签名地址分配单调
+  递增 nonce；跨进程仍建议使用独立 API wallet。
 - **官方覆盖**：覆盖 Hyperliquid 新增 Info 端点、Exchange action 和 WS 订阅。
 
 ### 升级要点

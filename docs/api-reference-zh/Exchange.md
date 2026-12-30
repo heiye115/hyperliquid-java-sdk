@@ -13,6 +13,8 @@
 - `closeAllPositions()` 是唯一保留的仓位便捷方法。
 - `postAction(...)` 是 raw escape hatch。
 - typed action API 不返回 `JsonNode`。
+- 内部 action 会按签名地址分配 JVM 内单调递增 nonce；显式 `noop`、
+  multi-signature nonce 和外部签名流程仍由调用方控制。
 
 ## 请求级配置
 

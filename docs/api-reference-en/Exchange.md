@@ -13,6 +13,9 @@ Maps to Hyperliquid `POST /exchange`. Obtain the instance with
 - `closeAllPositions()` is the one retained position convenience.
 - `postAction(...)` is the raw escape hatch.
 - Typed action APIs do not return `JsonNode`.
+- Internal actions allocate a process-local monotonic nonce per signing
+  address; explicit `noop`/multi-signature nonces and external signing remain
+  caller-controlled.
 
 ## Request-level settings
 

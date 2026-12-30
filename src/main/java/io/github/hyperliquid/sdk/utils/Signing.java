@@ -2,6 +2,7 @@ package io.github.hyperliquid.sdk.utils;
 
 import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.model.wallet.GeneratedWallet;
+import io.github.hyperliquid.sdk.model.wallet.ApiWallet;
 
 import io.github.hyperliquid.sdk.model.order.*;
 import io.github.hyperliquid.sdk.model.sign.SignRequest;
@@ -15,6 +16,8 @@ import org.web3j.utils.Numeric;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Signature and conversion utilities (covering core functions: floating-point conversion, order wire conversion, action hashing, EIP-712 signing).
@@ -28,6 +31,14 @@ import java.util.*;
  * Fund/management operations (USD/USDT transfers, approve agent, withdraw/deposit, etc., requiring explicit user asset authorization): must use sign_user_signed_action (i.e., directly sign action with EIP-712, chainId = 0x66eee, no phantom agent).
  */
 public final class Signing {
+
+    /**
+     * Process-local last nonce by signer address. Hyperliquid tracks nonces per
+     * signer (the private key address, not the primary/vault/subaccount address),
+     * so the allocator is intentionally keyed by signer rather than wallet object.
+     */
+    private static final ConcurrentHashMap<String, AtomicLong> LAST_NONCE_BY_SIGNER =
+            new ConcurrentHashMap<>();
 
     /**
      * Default signature chain ID for user-signed actions.
@@ -306,6 +317,48 @@ public final class Signing {
      */
     public static long getTimestampMs() {
         return System.currentTimeMillis();
+    }
+
+    /**
+     * Allocate the next exchange nonce for the supplied API wallet's signer.
+     * <p>
+     * The returned value is monotonic within this JVM and unique for the signer,
+     * even when multiple threads submit actions concurrently. It fast-forwards to
+     * the current timestamp when the system clock moves forward and increments
+     * from the last allocated nonce otherwise.
+     * </p>
+     * <p>
+     * This allocator does not coordinate across processes. Follow Hyperliquid's
+     * guidance and use a separate API wallet for each trading process.
+     * </p>
+     *
+     * @param wallet wallet whose signing credentials allocate the nonce
+     * @return signer-scoped monotonic nonce in milliseconds
+     * @throws HypeError if wallet credentials or signer address are missing
+     */
+    public static long nextNonce(ApiWallet wallet) {
+        if (wallet == null || wallet.getCredentials() == null) {
+            throw new HypeError("Wallet credentials are required to allocate a nonce.");
+        }
+        return nextNonce(wallet.getCredentials().getAddress());
+    }
+
+    /**
+     * Allocate the next exchange nonce for a signer address.
+     *
+     * @param signerAddress address of the private key that will sign the action
+     * @return signer-scoped monotonic nonce in milliseconds
+     * @throws HypeError if signer address is null or blank
+     */
+    public static long nextNonce(String signerAddress) {
+        if (signerAddress == null || signerAddress.trim().isEmpty()) {
+            throw new HypeError("Signer address cannot be null or empty.");
+        }
+        String signer = signerAddress.trim().toLowerCase(Locale.ROOT);
+        long now = getTimestampMs();
+        return LAST_NONCE_BY_SIGNER
+                .computeIfAbsent(signer, key -> new AtomicLong(now - 1))
+                .updateAndGet(last -> Math.max(last + 1, now));
     }
 
 

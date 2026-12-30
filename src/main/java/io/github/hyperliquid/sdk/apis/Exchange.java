@@ -1013,7 +1013,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse userDexAbstraction(String user, boolean enabled) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "userDexAbstraction");
         action.put("user", safeLower(user));
@@ -1139,7 +1139,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse usdClassTransfer(boolean toPerp, String amount) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "usdClassTransfer");
         String strAmount = amount;
@@ -1166,7 +1166,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse sendAsset(SendAssetRequest request) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "sendAsset");
         action.put("destination", request.destination());
@@ -1201,7 +1201,7 @@ public class Exchange {
      * @throws HypeError If validation, signing or the request fails
      */
     public ExchangeActionResponse agentSendAsset(SendAssetRequest request) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "agentSendAsset");
         action.put("destination", request.destination());
@@ -1237,7 +1237,7 @@ public class Exchange {
      * @throws HypeError If validation, signing or the request fails
      */
     public ExchangeActionResponse sendToEvmWithData(SendToEvmRequest request) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "sendToEvmWithData");
         action.put("token", request.token());
@@ -1265,7 +1265,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public ApproveBuilderFeeResponse approveBuilderFee(String builder, String maxFeeRate) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveBuilderFee");
         action.put("builder", safeLower(builder));
@@ -1299,7 +1299,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse tokenDelegate(TokenDelegateRequest request) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "tokenDelegate");
         action.put("validator", safeLower(request.validator()));
@@ -1322,7 +1322,7 @@ public class Exchange {
      * @throws HypeError If signing or the request fails
      */
     public ExchangeActionResponse convertToMultiSigUser(String signersJson) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "convertToMultiSigUser");
         action.put("signers", signersJson);
@@ -1387,7 +1387,7 @@ public class Exchange {
         if (wei <= 0) {
             throw new HypeError("cDeposit wei must be positive.");
         }
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "cDeposit");
         action.put("wei", wei);
@@ -1410,7 +1410,7 @@ public class Exchange {
         if (wei <= 0) {
             throw new HypeError("cWithdraw wei must be positive.");
         }
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "cWithdraw");
         action.put("wei", wei);
@@ -1671,7 +1671,7 @@ public class Exchange {
         String agentPrivateKey = agent.privateKey();
         String agentAddress = agent.address();
 
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveAgent");
         action.put("agentAddress", agentAddress);
@@ -1695,7 +1695,7 @@ public class Exchange {
     }
 
     public ApproveAgentResponse approveAgent(String name, String agentAddress) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "approveAgent");
         action.put("agentAddress", agentAddress);
@@ -1747,7 +1747,7 @@ public class Exchange {
      * @return Default exchange response
      */
     public JsonNode postAction(Map<String, Object> action, Long expiresAfter) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Long effectiveExpiresAfter = resolveEffectiveExpiresAfter(expiresAfter);
         String type = String.valueOf(action.getOrDefault("type", ""));
         String effectiveVault = calculateEffectiveVaultAddress(type);
@@ -1817,7 +1817,7 @@ public class Exchange {
      * @return Default exchange response
      */
     private JsonNode postActionWithNullVault(Map<String, Object> action) {
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         Long effectiveExpiresAfter = resolveEffectiveExpiresAfter(null);
         Map<String, Object> signature = Signing.signL1Action(
                 apiWallet.getCredentials(),
@@ -2864,7 +2864,7 @@ public class Exchange {
      */
     public UserSetAbstractionResponse userSetAbstraction(String user, UserAbstractionMode userAbstractionMode, String signatureChainId) {
         Map<String, Object> action = new LinkedHashMap<>();
-        long nonce = Signing.getTimestampMs();
+        long nonce = Signing.nextNonce(apiWallet);
         action.put("type", "userSetAbstraction");
         action.put("user", safeLower(user));
         action.put("abstraction", userAbstractionMode.getValue());
