@@ -329,6 +329,17 @@ PlaceOrderResponse response = exchange.placeOrder(
 `10` 表示 `1 bp`）。
 完整流程见 `BuilderFeeOrderExample`。
 
+### HTTP 日志
+
+```java
+HyperliquidClient client = HyperliquidClient.builder()
+    .httpLogMode(HttpLogMode.BASIC) // OFF、BASIC、SUMMARY、FULL
+    .build();
+```
+
+`BASIC` 是默认模式，只输出 endpoint、状态和耗时；`FULL` 可选启用，DEBUG
+级别输出完整请求/响应。任何模式都不会输出私钥。
+
 ### 实时数据 (WebSocket)
 
 订阅实时数据流。`WebsocketManager` 会自动处理连接稳定性。
@@ -388,7 +399,8 @@ mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 ```
 
 `security` profile 运行 OWASP dependency-check，CVSS >= 7 时失败。普通构建不会触发漏洞扫描，
-但若依赖图中出现 `io.vertx:*`、Jackson 2.x 解析器 jar（`jackson-core`/`jackson-databind`）
+但若依赖图中出现 `io.vertx:*`、Jackson 2.x 解析器 jar
+（`com.fasterxml.jackson.core:jackson-core`/`com.fasterxml.jackson.core:jackson-databind`）
 或 `org.connid:*` 会直接构建失败（enforcer `bannedDependencies` 守卫）。
 
 ### 发布产物

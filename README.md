@@ -339,6 +339,14 @@ PlaceOrderResponse response = exchange.placeOrder(
 `1 bp`). See
 `BuilderFeeOrderExample` for the complete flow.
 
+### HTTP Logging
+
+```java
+HyperliquidClient client = HyperliquidClient.builder()
+    .httpLogMode(HttpLogMode.BASIC) // OFF, BASIC, SUMMARY, or FULL
+    .build();
+```
+
 
 `BASIC` is the default and logs endpoint/status/duration only. `FULL` is opt-in
 and logs complete bodies at DEBUG level. Private keys are never logged in any mode.
@@ -403,8 +411,8 @@ mvn -P security verify -DnvdApiKey=YOUR_NVD_KEY
 The `security` profile runs OWASP dependency-check and fails on CVSS >= 7. The
 normal build has no vulnerability-scanning side effects. Every normal build also
 fails if the resolved graph ever contains `io.vertx:*`, Jackson 2.x parser jars
-(`com.fasterxml.jackson.core:jackson-core`/`jackson-databind`), or `org.connid:*`
-(enforcer `bannedDependencies` guard)..
+(`com.fasterxml.jackson.core:jackson-core`/`com.fasterxml.jackson.core:jackson-databind`),
+or `org.connid:*` (enforcer `bannedDependencies` guard).
 
 ### Release artifacts
 
