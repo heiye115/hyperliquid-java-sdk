@@ -34,33 +34,6 @@ This SDK is a pure Java client for the Hyperliquid decentralized exchange, makin
 - **📦 Supply-chain-friendly dependency graph:** curated runtime dependencies,
   dependency bans, and runtime exclusions to keep consumer classpaths clean.
 
-## 🆕 What's New in 0.3.0
-
-- **No compatibility layer:** deprecated aliases, strategy builders, and legacy
-  method names are removed.
-- **Protocol order API:** `placeOrder`, `placeOrders`, `PlaceOrderRequest`, and
-  `BulkPlaceOrderRequest`; the only retained position convenience is
-  `closeAllPositions()`.
-- **Uniform query API:** `Info` read methods use `queryXxx`; core query
-  responses use `XxxResponse`.
-- **Typed action names:** `ExchangeActionResponse`, `CancelOrdersResponse`,
-  `BulkPlaceOrderResponse`, and `TrailingStopResponse`.
-- **Official coverage:** new Info endpoints, Exchange actions, and WebSocket
-  subscriptions from Hyperliquid 0.3.0.
-
-### Migration highlights
-
-- Replace `order(OrderRequest)` with `placeOrder(PlaceOrderRequest)`.
-- Replace `bulkOrders(...)` with `placeOrders(BulkPlaceOrderRequest)`.
-- Replace `OrderRequest.Open/Close`, `OrderBuilder`, and
-  `OrderWithTpSlBuilder` with immutable protocol requests.
-- Market-like execution is explicit: IOC limit + caller-selected slippage
-  price (`computeSlippagePrice`).
-- Info: use `queryClearinghouseState` instead of `userState`; all public
-  Info reads now follow `queryXxx`.
-- Use `postInfo` and `postAction` only when the typed API has not exposed an
-  endpoint yet.
-
 ## 🛠️ Installation
 
 - **Requirements**: JDK `21+`, Maven or Gradle.
@@ -153,6 +126,7 @@ public class QuickStartTrade {
 ## 📚 Documentation & Examples
 
 - **API reference:** [English](docs/api-reference-en/README.md) · [中文](docs/api-reference-zh/README.md)
+- **Release notes:** [English](docs/release-notes-en.md) · [中文](docs/release-notes.zh-CN.md)
 - **Runnable scenarios:** [`examples/`](examples/)
 
 ## 📚 Core Features Guide

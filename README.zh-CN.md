@@ -32,29 +32,6 @@
 - **📦 对供应链友好的依赖图**：精选运行时依赖，启用依赖封禁和 runtime
   exclusion，减少调用方的传递依赖风险。
 
-## 🆕 0.3.0 新特性
-
-- **无兼容层**：删除 deprecated alias、策略 Builder 和旧方法名。
-- **协议订单 API**：`placeOrder`、`placeOrders`、`PlaceOrderRequest`、
-  `BulkPlaceOrderRequest`；仅保留 `closeAllPositions()` 高层便捷方法。
-- **统一查询 API**：`Info` 读方法统一为 `queryXxx`，核心查询响应为
-  `XxxResponse`。
-- **统一 Action 命名**：`ExchangeActionResponse`、`CancelOrdersResponse`、
-  `BulkPlaceOrderResponse`、`TrailingStopResponse`。
-- **官方覆盖**：覆盖 Hyperliquid 新增 Info 端点、Exchange action 和 WS 订阅。
-
-### 升级要点
-
-- 用 `placeOrder(PlaceOrderRequest)` 替代 `order(OrderRequest)`。
-- 用 `placeOrders(BulkPlaceOrderRequest)` 替代 `bulkOrders(...)`。
-- 用不可变协议请求替代 `OrderRequest.Open/Close`、`OrderBuilder` 和
-  `OrderWithTpSlBuilder`。
-- 市价执行是显式的：IOC limit + 调用方选择滑点价格
-  （`computeSlippagePrice`）。
-- Info：用 `queryClearinghouseState` 替代 `userState`；公开读方法统一
-  `queryXxx`。
-- typed API 未覆盖时才使用 `postInfo` / `postAction`。
-
 ## 🛠️ 安装部署
 
 - **环境要求**: JDK `21+`，Maven 或 Gradle。
@@ -147,6 +124,7 @@ public class QuickStartTrade {
 ## 📚 文档与示例
 
 - **API 文档：** [English](docs/api-reference-en/README.md) · [中文](docs/api-reference-zh/README.md)
+- **发布说明：** [English](docs/release-notes-en.md) · [中文](docs/release-notes.zh-CN.md)
 - **可运行示例：** [`examples/`](examples/)
 
 ## 📚 核心功能指南
