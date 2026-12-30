@@ -87,6 +87,12 @@ Use this section as two progressive steps: start with read-only market queries, 
 ### Step 1: Minimal Read-Only Example (No Private Key Required)
 
 ```java
+import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.apis.Info;
+import io.github.hyperliquid.sdk.model.info.L2BookResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class QuickStartReadOnly {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuickStartReadOnly.class);
@@ -95,8 +101,8 @@ public class QuickStartReadOnly {
         try (HyperliquidClient client = HyperliquidClient.builder().build()) { // Defaults to mainnet
             Info info = client.getInfo();
             L2BookResponse l2Book = info.queryL2Book("ETH");
-            LOGGER.info("Top ask: {}", l2Book.getLevels().get(0).get(0));
-            LOGGER.info("Top bid: {}", l2Book.getLevels().get(1).get(0));
+            LOGGER.info("Top bid: {}", l2Book.getLevels().get(0).get(0));
+            LOGGER.info("Top ask: {}", l2Book.getLevels().get(1).get(0));
         }
     }
 }
@@ -116,6 +122,13 @@ export HYPERLIQUID_PRIVATE_KEY="0xYourPrivateKey"
 ```
 
 ```java
+import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.apis.Exchange;
+import io.github.hyperliquid.sdk.model.order.*;
+import io.github.hyperliquid.sdk.utils.JSONUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class QuickStartTrade {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuickStartTrade.class);
@@ -240,6 +253,9 @@ BorrowLendReserveStateResponse reserve = info.queryBorrowLendReserveState(0);
 LOGGER.info("USDC borrow rate: {}", reserve.getBorrowYearlyRate());
 
 // Reserve states for all tokens
+List<BorrowLendReserveStateEntry> allReserves = info.queryAllBorrowLendReserveStates();
+```
+
 ### Trading (`Exchange` API)
 
 Orders are immutable and protocol-level. There is no builder and no implicit
@@ -312,14 +328,15 @@ actions return `ExchangeActionResponse`. The raw escape hatch is
 **Builder Codes:**
 
 ```java
-exchange.approveBuilderFee(builderAddress, "0.001");
+exchange.approveBuilderFee(builderAddress, "0.001%");
 PlaceOrderResponse response = exchange.placeOrder(
         request,
-        PlaceOrderOptions.of(new BuilderFee(builderAddress, 10))
+        PlaceOrderOptions.of(new BuilderFee(builderAddress, 1))
 );
 ```
 
-`BuilderFee.fee` is in tenths of basis points (`10` is `1 bp`). See
+`BuilderFee.fee` is in tenths of basis points (`1` is `0.001%`; `10` is
+`1 bp`). See
 `BuilderFeeOrderExample` for the complete flow.
 
 

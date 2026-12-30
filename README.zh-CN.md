@@ -55,6 +55,12 @@
   `queryXxx`。
 - typed API 未覆盖时才使用 `postInfo` / `postAction`。
 
+## 🛠️ 安装部署
+
+- **环境要求**: JDK `21+`，Maven 或 Gradle。
+- **Maven**:
+
+```xml
 <dependency>
     <groupId>io.github.heiye115</groupId>
     <artifactId>hyperliquid-java-sdk</artifactId>
@@ -75,6 +81,12 @@ implementation 'io.github.heiye115:hyperliquid-java-sdk:0.3.0' // 建议替换�
 ### 第一步：最小只读示例（不需要私钥）
 
 ```java
+import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.apis.Info;
+import io.github.hyperliquid.sdk.model.info.L2BookResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class QuickStartReadOnly {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuickStartReadOnly.class);
@@ -83,8 +95,8 @@ public class QuickStartReadOnly {
         try (HyperliquidClient client = HyperliquidClient.builder().build()) { // 默认主网
             Info info = client.getInfo();
             L2BookResponse l2Book = info.queryL2Book("ETH");
-            LOGGER.info("最优卖价: {}", l2Book.getLevels().get(0).get(0));
-            LOGGER.info("最优买价: {}", l2Book.getLevels().get(1).get(0));
+            LOGGER.info("最优买价: {}", l2Book.getLevels().get(0).get(0));
+            LOGGER.info("最优卖价: {}", l2Book.getLevels().get(1).get(0));
         }
     }
 }
@@ -104,6 +116,13 @@ export HYPERLIQUID_PRIVATE_KEY="0x您的私钥"
 ```
 
 ```java
+import io.github.hyperliquid.sdk.HyperliquidClient;
+import io.github.hyperliquid.sdk.apis.Exchange;
+import io.github.hyperliquid.sdk.model.order.*;
+import io.github.hyperliquid.sdk.utils.JSONUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class QuickStartTrade {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuickStartTrade.class);
@@ -230,7 +249,6 @@ List<BorrowLendReserveStateEntry> allReserves = info.queryAllBorrowLendReserveSt
 ```
 
 ### 交易 (`Exchange` API)
-### 交易 (`Exchange` API)
 
 订单是不可变的协议请求；没有 Builder，也没有普通下单时的隐式仓位推断。
 
@@ -300,14 +318,15 @@ IOC 批量动作。部分平仓、限价平仓和追踪止损属于业务层或�
 **Builder Codes：**
 
 ```java
-exchange.approveBuilderFee(builderAddress, "0.001");
+exchange.approveBuilderFee(builderAddress, "0.001%");
 PlaceOrderResponse response = exchange.placeOrder(
         request,
-        PlaceOrderOptions.of(new BuilderFee(builderAddress, 10))
+        PlaceOrderOptions.of(new BuilderFee(builderAddress, 1))
 );
 ```
 
-`BuilderFee.fee` 的单位是 tenths of basis points（`10` 表示 `1 bp`）。
+`BuilderFee.fee` 的单位是 tenths of basis points（`1` 表示 `0.001%`，
+`10` 表示 `1 bp`）。
 完整流程见 `BuilderFeeOrderExample`。
 
 ### 实时数据 (WebSocket)
