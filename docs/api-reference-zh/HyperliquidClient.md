@@ -32,6 +32,7 @@
 | `Set<String> getAvailableAddresses()` | `Set<String>` | 所有主钱包地址（不可变集） |
 | `int getWalletCount()` | `int` | 钱包数量 |
 | `String getSingleAddress()` | `String` | **第一个**钱包的主地址；无钱包抛 `HypeError` |
+| `void close()` | void | 释放 SDK 持有的 WebSocket/HTTP 资源；作为终止操作 |
 
 ## 实例方法 — 运行时增删钱包
 

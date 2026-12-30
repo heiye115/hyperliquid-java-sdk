@@ -1224,19 +1224,6 @@ public class Info {
     }
 
     /**
-     * Query user funding rate history with optional end time.
-     * <p>
-     * This is a convenience method that calls
-     * {@link #queryUserFundingHistory(String, long, Long)} with a null value
-     * for endMs, allowing the API to use its default end time.
-     * </p>
-     *
-     * @param address User address
-     * @param startMs Start milliseconds
-     * @param endMs   End milliseconds (optional, can be null)
-     * @return JSON response
-     */
-    /**
      * Query user funding rate history.
      *
      * @param address User address
@@ -2132,7 +2119,7 @@ public class Info {
         return Long.parseLong(postInfo(payload("maxBuilderFee", "user", user, "builder", builder)).asString());
     }
 
-    // ==================== New official endpoints (0.3.0) ====================
+    // ==================== Additional official endpoints ====================
 
     /**
      * Query a user's authentication state.

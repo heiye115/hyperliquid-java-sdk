@@ -32,6 +32,7 @@ Facade that wires read-only `Info`, one or more alias-bound `Exchange` instances
 | `Set<String> getAvailableAddresses()` | `Set<String>` | All primary wallet addresses (immutable set) |
 | `int getWalletCount()` | `int` | Number of wallets |
 | `String getSingleAddress()` | `String` | Primary address of the **first** wallet; throws if empty |
+| `void close()` | void | Releases owned WebSocket/HTTP resources; intended terminal operation |
 
 ## Instance methods — add/remove wallets at runtime
 

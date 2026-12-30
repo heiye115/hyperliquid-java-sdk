@@ -117,6 +117,7 @@ public class QuickStartTrade {
             );
 
             PlaceOrderResponse order = exchange.placeOrder(request);
+            order.requireSuccess();
             LOGGER.info("Order response: {}", JSONUtil.writeValueAsString(order));
         }
     }
@@ -139,8 +140,7 @@ The `HyperliquidClient.builder()` provides a fluent API for configuration.
 // Full configuration example
 HyperliquidClient client = HyperliquidClient.builder()
         // Network selection
-        // Default is mainnet for compatibility; call mainNetUrl()/testNetUrl()
-        // explicitly whenever possible
+        // Default is mainnet; call mainNetUrl()/testNetUrl() explicitly whenever possible
         .mainNetUrl()
 
         // --- Wallet Management ---

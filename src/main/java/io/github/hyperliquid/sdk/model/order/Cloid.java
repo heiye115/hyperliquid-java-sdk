@@ -28,7 +28,7 @@ public class Cloid {
     private final String raw;
 
     /**
-     * Compatible with old interface: get raw string.
+     * Get the raw Cloid wire string.
      *
      * @return raw Cloid string
      */

@@ -115,6 +115,7 @@ public class QuickStartTrade {
             );
 
             PlaceOrderResponse order = exchange.placeOrder(request);
+            order.requireSuccess();
             LOGGER.info("下单响应: {}", JSONUtil.writeValueAsString(order));
         }
     }
@@ -137,7 +138,7 @@ public class QuickStartTrade {
 // 完整配置示例
 HyperliquidClient client = HyperliquidClient.builder()
         // 网络选择
-        // 为兼容旧代码默认仍连接主网；新代码建议显式调用 mainNetUrl()/testNetUrl()
+        // 默认连接主网；建议显式调用 mainNetUrl()/testNetUrl()
         .mainNetUrl()
         
         // --- 钱包管理 ---
