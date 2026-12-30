@@ -23,6 +23,8 @@
   `OrderWithTpSlBuilder`。
 - 市价执行是显式的：IOC limit + 调用方选择滑点价格
   （`computeSlippagePrice`）。
+- `closeAllPositions()` 使用与官方一致的 5% 默认滑点；需要覆盖时调用
+  `closeAllPositions(String slippage)`。全局和币种级滑点 setter 已删除。
 - Info：用 `queryClearinghouseState` 替代 `userState`；公开读方法统一
   `queryXxx`。
 - typed API 未覆盖时才使用 `postInfo` / `postAction`。

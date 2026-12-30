@@ -14,7 +14,7 @@ public final class CloseAllPositionsExample {
                 .skipWs(true)
                 .disableAutoWarmUpCache()
                 .build()) {
-            System.out.println(client.getExchange().closeAllPositions());
+            System.out.println(client.getExchange().closeAllPositions("0.01"));
         }
     }
 }

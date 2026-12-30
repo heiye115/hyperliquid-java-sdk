@@ -21,8 +21,6 @@
 | `String getVaultAddress()` | 当前 vault/subaccount 地址 |
 | `void setVaultAddress(String vaultAddress)` | 指定 vault/subaccount |
 | `void setExpiresAfter(Long expiresAfter)` | 默认 action 过期时间 |
-| `void setDefaultSlippage(String slippage)` | 全局滑点 |
-| `void setDefaultSlippage(String coin, String slippage)` | 币种级滑点 |
 
 ## 订单
 
@@ -43,7 +41,8 @@
 | `TwapCancelResponse twapCancel(String coinName, long twapId)` | TWAP 撤单 |
 | `TrailingStopResponse trailingStop(...)` | 官方 trailing-stop action |
 | `ExchangeActionResponse scheduleCancel(Long timeMs)` | 定时撤单 |
-| `BulkPlaceOrderResponse closeAllPositions()` | 一键平掉所有非零永续仓位 |
+| `BulkPlaceOrderResponse closeAllPositions()` | 使用默认 5% 滑点平掉所有非零永续仓位 |
+| `BulkPlaceOrderResponse closeAllPositions(String slippage)` | 使用调用方指定的滑点平掉所有非零永续仓位 |
 | `String computeSlippagePrice(...)` | 显式计算滑点价格 |
 
 `PlaceOrderRequest.limit(...)` 必须提供限价。市价类执行应使用 IOC limit
@@ -165,8 +164,6 @@ BulkPlaceOrderResponse bulkResponse = exchange.placeOrders(bulk);
 String getVaultAddress()
 void setVaultAddress(String vaultAddress)
 void setExpiresAfter(Long expiresAfter)
-void setDefaultSlippage(String slippage)
-void setDefaultSlippage(String coin, String slippage)
 String computeSlippagePrice(String coin, boolean isBuy, String slippage)
 String computeSlippagePrice(String coin, boolean isBuy, String slippage, String referencePx)
 ```
@@ -178,6 +175,7 @@ PlaceOrderResponse placeOrder(PlaceOrderRequest request)
 PlaceOrderResponse placeOrder(PlaceOrderRequest request, PlaceOrderOptions options)
 BulkPlaceOrderResponse placeOrders(BulkPlaceOrderRequest request)
 BulkPlaceOrderResponse closeAllPositions()
+BulkPlaceOrderResponse closeAllPositions(String slippage)
 ModifyOrderResponse modifyOrder(ModifyOrderRequest request)
 ModifyOrderResponse modifyOrder(ModifyOrderRequest request, Long expiresAfter)
 ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request)

@@ -6,6 +6,7 @@ import io.github.hyperliquid.sdk.model.order.InstrumentType;
 import io.github.hyperliquid.sdk.model.order.PlaceOrderRequest;
 import io.github.hyperliquid.sdk.model.order.Side;
 import io.github.hyperliquid.sdk.model.order.Tif;
+import io.github.hyperliquid.sdk.error.HypeError;
 import io.github.hyperliquid.sdk.utils.JSONUtil;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
@@ -23,6 +24,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -106,6 +108,32 @@ public class CloseAllPositionsWireTest {
         assertEquals("100000", action.path("orders").get(0).path("s").asString());
         assertEquals("47500", action.path("orders").get(0).path("p").asString());
         assertTrue(action.path("orders").get(0).path("r").asBoolean());
+    }
+
+    @Test
+    void closeAllPositionsUsesCallerSlippage() {
+        RoutingInterceptor interceptor = new RoutingInterceptor();
+        try (HyperliquidClient client = client(interceptor)) {
+            client.getExchange().closeAllPositions("0.01");
+        }
+
+        JsonNode order = interceptor.bodies.stream()
+                .filter(body -> body.contains("\"type\":\"order\""))
+                .map(JSONUtil::readTree)
+                .map(body -> body.path("action").path("orders").get(0))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("49500", order.path("p").asString());
+        assertTrue(order.path("r").asBoolean());
+    }
+
+    @Test
+    void closeAllPositionsRejectsInvalidSlippage() {
+        RoutingInterceptor interceptor = new RoutingInterceptor();
+        try (HyperliquidClient client = client(interceptor)) {
+            assertThrows(HypeError.class, () -> client.getExchange().closeAllPositions("-0.01"));
+        }
+        assertEquals(0, interceptor.bodies.size());
     }
 
     @Test

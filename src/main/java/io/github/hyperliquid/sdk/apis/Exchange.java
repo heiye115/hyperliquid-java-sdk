@@ -32,7 +32,6 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static io.github.hyperliquid.sdk.utils.Signing.MAINNET_MULTISIG_CHAIN_ID;
 
@@ -58,6 +57,12 @@ import static io.github.hyperliquid.sdk.utils.Signing.MAINNET_MULTISIG_CHAIN_ID;
  * </ul>
  */
 public class Exchange {
+
+    /**
+     * Default maximum slippage for retained market-like position closing, matching
+     * the official SDK's default of 5%.
+     */
+    public static final String DEFAULT_SLIPPAGE = "0.05";
 
     /**
      * User API wallet
@@ -110,17 +115,6 @@ public class Exchange {
     public void setExpiresAfter(Long expiresAfter) {
         this.expiresAfter = expiresAfter;
     }
-
-    /**
-     * Default slippage, used to calculate slippage price (string)
-     */
-    private final Map<String, String> defaultSlippageByCoin = new ConcurrentHashMap<>();
-
-    /**
-     * Default slippage, used to calculate slippage price (string, e.g., "0.05" for
-     * 5%)
-     */
-    private volatile String defaultSlippage = "0.05";
 
     /**
      * Construct Exchange client.
@@ -2124,26 +2118,8 @@ public class Exchange {
     }
 
     /**
-     * Set global default slippage ratio.
-     *
-     * @param slippage Slippage ratio (string, e.g., "0.05" for 5%)
-     */
-    public void setDefaultSlippage(String slippage) {
-        this.defaultSlippage = slippage;
-    }
-
-    /**
-     * Set default slippage ratio for specified coin (overrides global).
-     *
-     * @param coin     Coin name
-     * @param slippage Slippage ratio (string)
-     */
-    public void setDefaultSlippage(String coin, String slippage) {
-        if (coin != null)
-            this.defaultSlippageByCoin.put(coin, slippage);
-    }
-    /**
-     * Close every non-zero perp position with one bulk IOC action.
+     * Close every non-zero perp position with one bulk IOC action using the
+     * SDK's default slippage.
      *
      * <p>This is the only position-management convenience retained by the SDK.</p>
      *
@@ -2151,6 +2127,31 @@ public class Exchange {
      * @throws HypeError when there are no non-zero positions to close
      */
     public BulkPlaceOrderResponse closeAllPositions() {
+        return closeAllPositions(DEFAULT_SLIPPAGE);
+    }
+
+    /**
+     * Close every non-zero perp position with one bulk IOC action using the
+     * caller-provided slippage.
+     *
+     * <p>This is the only position-management convenience retained by the SDK.</p>
+     *
+     * @param slippage slippage ratio as a decimal string (for example, {@code "0.01"} for 1%)
+     * @return bulk order response
+     * @throws HypeError when there are no non-zero positions to close or slippage is invalid
+     */
+    public BulkPlaceOrderResponse closeAllPositions(String slippage) {
+        if (slippage == null || slippage.isBlank()) {
+            throw new HypeError("closeAllPositions slippage cannot be null or empty.");
+        }
+        try {
+            if (new BigDecimal(slippage).signum() < 0) {
+                throw new HypeError("closeAllPositions slippage cannot be negative: " + slippage);
+            }
+        } catch (NumberFormatException e) {
+            throw new HypeError("closeAllPositions slippage must be a decimal number: " + slippage, e);
+        }
+
         ClearinghouseStateResponse state = info.queryClearinghouseState(resolvePositionAccountAddress());
         if (state == null || state.getAssetPositions() == null || state.getAssetPositions().isEmpty()) {
             throw new HypeError("No positions to close.");
@@ -2177,7 +2178,7 @@ public class Exchange {
             String slippagePrice = computeSlippagePrice(
                     position.getCoin(),
                     closeSide.isBuy(),
-                    resolveSlippage(position.getCoin())
+                    slippage
             );
             closeOrders.add(PlaceOrderRequest.reduceOnlyLimit(
                     InstrumentType.PERP,
@@ -2204,14 +2205,6 @@ public class Exchange {
         }
         return apiWallet.getPrimaryWalletAddress().toLowerCase();
     }
-
-    /**
-     * Resolve configured slippage for a coin.
-     */
-    private String resolveSlippage(String coin) {
-        return defaultSlippageByCoin.getOrDefault(coin, defaultSlippage);
-    }
-
 
     /**
      * Determine if current network is mainnet.

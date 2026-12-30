@@ -26,6 +26,9 @@
   `OrderWithTpSlBuilder` with immutable protocol requests.
 - Market-like execution is explicit: IOC limit + caller-selected slippage
   price (`computeSlippagePrice`).
+- `closeAllPositions()` uses the official-style 5% default; use
+  `closeAllPositions(String slippage)` to override it. Global and per-coin
+  slippage setters are removed.
 - Info: use `queryClearinghouseState` instead of `userState`; all public
   Info reads now follow `queryXxx`.
 - Use `postInfo` and `postAction` only when the typed API has not exposed an

@@ -287,6 +287,8 @@ CancelOrdersResponse cancelled = exchange.cancel("ETH", oid);
 
 ```java
 BulkPlaceOrderResponse closed = exchange.closeAllPositions();
+// Or explicitly override the default 5% slippage.
+// BulkPlaceOrderResponse closed = exchange.closeAllPositions("0.01");
 ```
 
 This is the only position helper retained in the SDK core. It reads positions

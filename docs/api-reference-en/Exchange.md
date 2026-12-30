@@ -21,8 +21,6 @@ Maps to Hyperliquid `POST /exchange`. Obtain the instance with
 | `String getVaultAddress()` | Current vault/subaccount address |
 | `void setVaultAddress(String vaultAddress)` | Target vault/subaccount |
 | `void setExpiresAfter(Long expiresAfter)` | Default action expiration |
-| `void setDefaultSlippage(String slippage)` | Global slippage for explicit price helpers |
-| `void setDefaultSlippage(String coin, String slippage)` | Per-coin slippage override |
 
 ## Orders
 
@@ -43,7 +41,8 @@ Maps to Hyperliquid `POST /exchange`. Obtain the instance with
 | `TwapCancelResponse twapCancel(String coinName, long twapId)` | TWAP cancel |
 | `TrailingStopResponse trailingStop(...)` | Protocol trailing-stop action |
 | `ExchangeActionResponse scheduleCancel(Long timeMs)` | Scheduled cancellation |
-| `BulkPlaceOrderResponse closeAllPositions()` | Close all non-zero perp positions |
+| `BulkPlaceOrderResponse closeAllPositions()` | Close all non-zero perp positions with the default 5% slippage |
+| `BulkPlaceOrderResponse closeAllPositions(String slippage)` | Close all non-zero perp positions with caller-provided slippage |
 | `String computeSlippagePrice(...)` | Explicit slippage-price helper |
 
 `PlaceOrderRequest.limit(...)` requires a limit price. Market-like execution is
@@ -168,8 +167,6 @@ Signatures use SDK model types. Constructors are intentionally not shown; build
 String getVaultAddress()
 void setVaultAddress(String vaultAddress)
 void setExpiresAfter(Long expiresAfter)
-void setDefaultSlippage(String slippage)
-void setDefaultSlippage(String coin, String slippage)
 String computeSlippagePrice(String coin, boolean isBuy, String slippage)
 String computeSlippagePrice(String coin, boolean isBuy, String slippage, String referencePx)
 ```
@@ -181,6 +178,7 @@ PlaceOrderResponse placeOrder(PlaceOrderRequest request)
 PlaceOrderResponse placeOrder(PlaceOrderRequest request, PlaceOrderOptions options)
 BulkPlaceOrderResponse placeOrders(BulkPlaceOrderRequest request)
 BulkPlaceOrderResponse closeAllPositions()
+BulkPlaceOrderResponse closeAllPositions(String slippage)
 ModifyOrderResponse modifyOrder(ModifyOrderRequest request)
 ModifyOrderResponse modifyOrder(ModifyOrderRequest request, Long expiresAfter)
 ModifyOrderReceipt modifyOrderTracked(ModifyOrderRequest request)

@@ -282,6 +282,8 @@ CancelOrdersResponse cancelled = exchange.cancel("ETH", oid);
 
 ```java
 BulkPlaceOrderResponse closed = exchange.closeAllPositions();
+// 也可以显式覆盖默认 5% 滑点。
+// BulkPlaceOrderResponse closed = exchange.closeAllPositions("0.01");
 ```
 
 这是 SDK 核心保留的唯一仓位便捷方法。它会读取持仓并提交一个 reduce-only
