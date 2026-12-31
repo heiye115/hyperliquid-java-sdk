@@ -83,7 +83,6 @@ public class HypeHttpClient {
         long startedAt = System.nanoTime();
         try {
             requestJson = JSONUtil.writeValueAsString(payload);
-            logRequest(path, payload, requestJson);
             RequestBody body = RequestBody.create(requestJson, JSON_MEDIA_TYPE);
             Request request = new Request.Builder()
                     .url(url)
@@ -91,6 +90,7 @@ public class HypeHttpClient {
                     .header("User-Agent", USER_AGENT)
                     .post(body)
                     .build();
+            logRequest(path, payload, request, requestJson);
 
             try (Response response = client.newCall(request).execute()) {
                 ResponseBody responseBodyObj = response.body();
@@ -98,6 +98,7 @@ public class HypeHttpClient {
                 int statusCode = response.code();
                 long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000L;
                 if (!response.isSuccessful()) {
+                    logResponse(path, payload, response, elapsedMs, responseBody);
                     String errorMsg = String.format("HTTP %d: %s", statusCode, responseBody);
 
                     if (statusCode >= 400 && statusCode < 500) {
@@ -106,7 +107,7 @@ public class HypeHttpClient {
                         throw new HypeError.ServerHypeError(statusCode, errorMsg);
                     }
                 }
-                logSuccess(path, payload, statusCode, elapsedMs, responseBody);
+                logResponse(path, payload, response, elapsedMs, responseBody);
                 try {
                     return JSONUtil.readTree(responseBody);
                 } catch (JacksonException e) {
@@ -119,27 +120,31 @@ public class HypeHttpClient {
         }
     }
 
-    private void logRequest(String path, Object payload, String requestJson) {
+    private void logRequest(String path, Object payload, Request request, String requestJson) {
         switch (logMode) {
             case OFF -> {
             }
             case BASIC -> log.debug("POST {} (started)", path);
             case SUMMARY -> log.debug("POST {} request type={}", path, requestType(payload));
             case FULL -> {
-                log.debug("POST: {} ", baseUrl + path);
-                log.debug("Request: {}", requestJson);
+                log.debug("POST {} request headers={} body={}",
+                        request.url(), request.headers(), requestJson);
             }
         }
     }
 
-    private void logSuccess(String path, Object payload, int statusCode, long elapsedMs, String responseBody) {
+    private void logResponse(String path, Object payload, Response response,
+                             long elapsedMs, String responseBody) {
         switch (logMode) {
             case OFF -> {
             }
-            case BASIC -> log.debug("POST {} -> HTTP {} ({} ms)", path, statusCode, elapsedMs);
+            case BASIC -> log.debug("POST {} -> HTTP {} ({} ms)",
+                    path, response.code(), elapsedMs);
             case SUMMARY -> log.debug("POST {} type={} -> HTTP {} actionStatus={} ({} ms)",
-                    path, requestType(payload), statusCode, actionStatus(responseBody), elapsedMs);
-            case FULL -> log.debug("Response: {}", responseBody);
+                    path, requestType(payload), response.code(),
+                    actionStatus(responseBody), elapsedMs);
+            case FULL -> log.debug("POST {} -> HTTP {} ({} ms) response headers={} body={}",
+                    path, response.code(), elapsedMs, response.headers(), responseBody);
         }
     }
 

@@ -24,8 +24,9 @@ public enum HttpLogMode {
     SUMMARY,
 
     /**
-     * Log complete request and response bodies. Opt in explicitly; this may
-     * expose account activity in logs.
+     * Log complete request and response details, including URL, headers,
+     * bodies, HTTP status and duration. Opt in explicitly; this may expose
+     * account activity and signed action payloads in logs.
      */
     FULL
 }
