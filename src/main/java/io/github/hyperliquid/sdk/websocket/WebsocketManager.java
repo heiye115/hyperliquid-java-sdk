@@ -8,14 +8,14 @@ import io.github.hyperliquid.sdk.utils.JSONUtil;
 import okhttp3.*;
 import okio.ByteString;
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * Manages a single WebSocket connection to Hyperliquid's public WS API ({@code wss://host/ws}).
@@ -30,7 +30,7 @@ public class WebsocketManager {
     /**
      * Logger
      */
-    private static final Logger LOG = Logger.getLogger(WebsocketManager.class.getName());
+    private static final Logger log = LoggerFactory.getLogger(WebsocketManager.class);
 
     /**
      * Original API root URL (http/https), used for network availability detection
@@ -384,6 +384,8 @@ public class WebsocketManager {
                 reconnectAttempts = 0;
                 backoffMs = initialBackoffMs;
                 stopNetworkMonitor();
+                log.debug("WebSocket connected url={} activeSubscriptions={}",
+                        wsUrl, subscriptions.size());
                 notifyConnected();
                 // Re-subscribe
                 for (ActiveSubscription activeSubscription : subscriptions.values()) {
@@ -402,12 +404,12 @@ public class WebsocketManager {
                         try {
                             activeSubscription.callback.onMessage(msg);
                         } catch (Exception cbEx) {
-                            LOG.log(Level.WARNING, "WebSocket callback exception, identifier=" + identifier, cbEx);
+                            log.warn("WebSocket callback exception identifier={}", identifier, cbEx);
                             notifyCallbackError(identifier, msg, cbEx);
                         }
                     });
                 } catch (JacksonException e) {
-                    LOG.log(Level.FINE, "Failed to parse WS message: " + text, e);
+                    log.debug("Failed to parse WebSocket message length={}", text.length(), e);
                 }
             }
 
@@ -425,6 +427,14 @@ public class WebsocketManager {
                 if (!disconnectClaimed) {
                     disconnectClaimed = true;
                     connected = false;
+                    int httpStatus = response == null ? -1 : response.code();
+                    if (stopped) {
+                        log.debug("WebSocket connection failed after stop url={} httpStatus={}",
+                                wsUrl, httpStatus, t);
+                    } else {
+                        log.warn("WebSocket connection failed url={} httpStatus={}",
+                                wsUrl, httpStatus, t);
+                    }
                     notifyDisconnected(-1, String.valueOf(t), t);
                     if (!stopped) {
                         scheduleReconnect(t, null, null);
@@ -444,6 +454,13 @@ public class WebsocketManager {
                 if (!disconnectClaimed) {
                     disconnectClaimed = true;
                     connected = false;
+                    if (stopped) {
+                        log.debug("WebSocket closed after stop url={} code={} reason={}",
+                                wsUrl, code, reason);
+                    } else {
+                        log.warn("WebSocket disconnected url={} code={} reason={}",
+                                wsUrl, code, reason);
+                    }
                     notifyDisconnected(code, reason, null);
                     if (!stopped) {
                         scheduleReconnect(null, code, reason);
@@ -466,7 +483,7 @@ public class WebsocketManager {
             try {
                 webSocket.send(JSONUtil.writeValueAsString(payload));
             } catch (Exception e) {
-                LOG.log(Level.FINE, "Failed to send ping message", e);
+                log.debug("Failed to send ping message", e);
             }
         }
     }
@@ -494,7 +511,7 @@ public class WebsocketManager {
             try {
                 webSocket.close(1000, "stop");
             } catch (Exception e) {
-                LOG.log(Level.FINE, "Error while closing WebSocket on stop", e);
+                log.debug("Error while closing WebSocket on stop", e);
             }
             webSocket = null;
         }
@@ -526,14 +543,14 @@ public class WebsocketManager {
             client.dispatcher().executorService().shutdown();
             client.connectionPool().evictAll();
         } catch (Exception e) {
-            LOG.log(Level.FINE, "Error while shutting down WebSocket client", e);
+            log.debug("Error while shutting down WebSocket client", e);
         }
 
         try {
             networkClient.dispatcher().executorService().shutdown();
             networkClient.connectionPool().evictAll();
         } catch (Exception e) {
-            LOG.log(Level.FINE, "Error while shutting down network client", e);
+            log.debug("Error while shutting down network client", e);
         }
     }
 
@@ -549,7 +566,7 @@ public class WebsocketManager {
             try {
                 webSocket.close(1001, "reconnect");
             } catch (Exception e) {
-                LOG.log(Level.FINE, "Error while closing WebSocket for reconnect", e);
+                log.debug("Error while closing WebSocket for reconnect", e);
             }
             webSocket = null;
         }
@@ -563,6 +580,8 @@ public class WebsocketManager {
                 connect();
             }
         }, nextDelay, TimeUnit.MILLISECONDS);
+        log.debug("WebSocket reconnect scheduled url={} attempt={} delayMs={}",
+                wsUrl, reconnectAttempts + 1, nextDelay);
 
         reconnectAttempts++;
         // Backoff growth is constrained by two limits: internal limit and external configuration limit
@@ -639,7 +658,8 @@ public class WebsocketManager {
             } catch (Exception e) {
                 // Only return false on the last attempt failure
                 if (attempt == maxRetries - 1) {
-                    LOG.log(Level.FINE, "Network detection failed, retried " + maxRetries + " times", e);
+                    log.debug("Network probe failed url={} retries={} error={}",
+                            url, maxRetries, e.toString());
                     return false;
                 }
                 // Not the last attempt, wait and retry
@@ -780,7 +800,7 @@ public class WebsocketManager {
                 try {
                     action.accept(listener);
                 } catch (Exception e) {
-                    LOG.log(Level.WARNING, "Listener callback threw exception: " + listener, e);
+                    log.warn("Listener callback threw exception listener={}", listener, e);
                 }
             }
         }
@@ -807,10 +827,12 @@ public class WebsocketManager {
     }
 
     private void notifyNetworkUnavailable() {
+        log.debug("WebSocket network became unavailable url={}", wsUrl);
         notifyListeners(connectionListeners, l -> l.onNetworkUnavailable(wsUrl));
     }
 
     private void notifyNetworkAvailable() {
+        log.debug("WebSocket network became available url={}", wsUrl);
         notifyListeners(connectionListeners, l -> l.onNetworkAvailable(wsUrl));
     }
 
@@ -911,7 +933,7 @@ public class WebsocketManager {
         if (!isDedicated && requiresDedicatedConnection(subscription)) {
             String dedicatedKey = buildDedicatedKey(subscription);
             WebsocketManager dedicated = dedicatedConnections.computeIfAbsent(dedicatedKey, k -> {
-                LOG.info("Creating dedicated WebSocket connection for: " + k);
+                log.debug("Creating dedicated WebSocket connection key={}", k);
                 return createDedicatedManager();
             });
             // Atomic init + increment via single computeIfAbsent
@@ -936,16 +958,20 @@ public class WebsocketManager {
 
     private void sendSubscribe(JsonNode subscription) {
         if (webSocket == null || !connected) {
-            LOG.log(Level.FINE, "Skipped subscribe (not connected): " + subscription);
+            log.debug("Skipped subscribe because WebSocket is not connected identifier={}",
+                    toIdentifier(subscription));
             return;
         }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("method", "subscribe");
         payload.put("subscription", subscription);
         try {
-            webSocket.send(JSONUtil.writeValueAsString(payload));
+            boolean queued = webSocket.send(JSONUtil.writeValueAsString(payload));
+            if (!queued) {
+                log.warn("Failed to queue subscribe message identifier={}", toIdentifier(subscription));
+            }
         } catch (Exception e) {
-            LOG.log(Level.FINE, "Failed to send subscribe message: " + subscription, e);
+            log.warn("Failed to send subscribe message identifier={}", toIdentifier(subscription), e);
         }
     }
 
@@ -1058,16 +1084,20 @@ public class WebsocketManager {
 
     private void sendUnsubscribe(JsonNode subscription) {
         if (webSocket == null || !connected) {
-            LOG.log(Level.FINE, "Skipped unsubscribe (not connected): " + subscription);
+            log.debug("Skipped unsubscribe because WebSocket is not connected identifier={}",
+                    toIdentifier(subscription));
             return;
         }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("method", "unsubscribe");
         payload.put("subscription", subscription);
         try {
-            webSocket.send(JSONUtil.writeValueAsString(payload));
+            boolean queued = webSocket.send(JSONUtil.writeValueAsString(payload));
+            if (!queued) {
+                log.warn("Failed to queue unsubscribe message identifier={}", toIdentifier(subscription));
+            }
         } catch (Exception e) {
-            LOG.log(Level.FINE, "Failed to send unsubscribe message: " + subscription, e);
+            log.warn("Failed to send unsubscribe message identifier={}", toIdentifier(subscription), e);
         }
     }
 
@@ -1304,7 +1334,7 @@ public class WebsocketManager {
     private void scheduleDedicatedClose(String key, WebsocketManager dedicated) {
         if (scheduler.isShutdown()) {
             // Scheduler already shut down — close immediately instead of scheduling
-            LOG.info("Closing dedicated WebSocket connection immediately (scheduler shut down): " + key);
+            log.debug("Closing dedicated WebSocket connection immediately schedulerShutdown=true key={}", key);
             subscriptionRouting.entrySet().removeIf(e -> e.getValue() == dedicated);
             dedicated.stop();
             dedicatedConnections.remove(key);
@@ -1314,7 +1344,7 @@ public class WebsocketManager {
         scheduler.schedule(() -> {
             AtomicInteger ref = dedicatedRefCount.get(key);
             if (ref != null && ref.get() <= 0) {
-                LOG.info("Closing idle dedicated WebSocket connection for: " + key);
+                log.debug("Closing idle dedicated WebSocket connection key={}", key);
                 // Clean up subscriptionRouting — remove all entries pointing to this dedicated manager
                 // to prevent memory leaks and stale routing after the connection is closed.
                 subscriptionRouting.entrySet().removeIf(e -> e.getValue() == dedicated);
